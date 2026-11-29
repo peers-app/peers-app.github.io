@@ -80,11 +80,18 @@ can't connect, check its internet access, open an awake device that holds your d
 Your devices don't all have to run the same Peers release. In **Network**, open a device's
 **Details**. **Peers Release** shows the release and sync protocol reported for that connection.
 
-A newer release can send changes that an older release doesn't understand. The older device
-keeps them and passes them on to your other devices. Until it updates, it may show a row as it
-was before, or not show a row at all. Once it updates, it applies what it kept. Editing the same
-field on the older device before then replaces a change it couldn't show, as any later edit
-does.
+A newer release can make a kind of change to your data that an older release doesn't
+understand. An older device on sync protocol 1 or later keeps those changes and passes them on
+to your other devices. Until it updates, it may show a row as it was before, or not show the
+row at all. Once it updates, it applies what it kept. Editing the same field on the older
+device before then replaces a change it couldn't show, as any later edit does.
+
+A newer release can also add a feature whose data an older release has nowhere to keep. An
+older device doesn't keep that feature's data or pass it on to your other devices, and
+everything else syncs as usual. It gets the data once it updates, and so do devices that sync
+through it. So update a device before you rely on it for a new feature. A device on 0.34.2 or
+earlier can also stop getting other updates from a device that has such data, until it
+updates.
 
 *Sync protocol 0* in **Details** can mean the peer runs an older release or reported a protocol
 number this device couldn't read. This device sends it only the kinds of change protocol 0

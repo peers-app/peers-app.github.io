@@ -424,6 +424,50 @@ each direct sync connection. A device that meets it can still relay changes to d
 release accepts. Peers Services relays device messages but doesn't sync groups, so the minimum
 doesn't affect it.
 
+### System tables across releases
+
+A release's system tables are defined in its code, so a device learns a new system table, or a
+new field on one, only when it updates.
+
+- **A new synced system table.** A device on a release after 0.34.2 defers a peer's rows for
+  a system table its release doesn't have. It applies the rest of each pull, doesn't store
+  those rows or pass them on, and keeps its sync position for that peer. Until it updates to
+  a release with the table, each pull from that peer lists everything since that position
+  again, and a device that syncs only through it waits for the rows too. A device on 0.34.2
+  or earlier fails any pull that offers it a row of the new table. So update the group's
+  devices to a release that defers before you ship the table. Otherwise, raise
+  `SYNC_PROTOCOL`, don't serve the table's changes to peers below it, and reset sync
+  positions at the new release's first start, as for a new kind of change, so devices that
+  update list what they missed. If the table syncs in shared groups, raise `SYNC_PROTOCOL`
+  and use that reset even when every device already defers unknown tables. A device that
+  keeps only a Reader's identity rows still passes on its position for the Reader's device,
+  and the Reader's other device can take that position past a row it deferred. After the
+  reset it lists the row again, and takes no position from a device on the earlier protocol.
+  It can still take the position from a device on the new release that doesn't have the row
+  yet, and miss the row.
+- **A local-only system table made synced.** An older device skips incoming rows for that
+  table. A later change from the same peer moves its position past a skipped row, so it
+  misses the row after updating. It also passes that position on, so a device on the new
+  release can miss the row too. If you keep the table name, raise `SYNC_PROTOCOL` and use the
+  same first-start reset. An updated device then lists what it skipped, and a device on the
+  new release takes no position from an older one. If you use a new table for the synced
+  data, follow the new-table rule above.
+- **A synced system table removed.** List its name in `retiredSystemTableNames`
+  (`peers-sdk/src/data/orm/retired-tables.ts`). Devices on the new release then skip changes
+  older peers still offer for that table, and don't serve the ones they hold. Without the
+  entry, a device that defers one of those rows holds its sync position for the peer that
+  offered it, and a pull from a device on the new release fails when it reaches one of the
+  table's rows in that device's change log.
+- **A new field on a synced system table.** A device on an earlier release stores rows
+  without the field. Its change log keeps the row as it came and passes it on. A whole-row
+  save on that device erases the field for every device. Every save of a signed row is a
+  whole-row save. Make the field optional, and have the release publish its value again once
+  the group's devices update. On an unsigned table, an ordinary save of an unchanged row can
+  send no change. Save the current row with `saveAsSnapshot: true` on a device that has the
+  value. Sign and save a signed row again the same way, through its table's `signAndSave`,
+  as `peers groups resign --all` does. Rows a device stored before it updated stay without
+  the field until they're written again. Peers doesn't yet refill them from the change log.
+
 ## Desktop update signal
 
 Desktop apps treat the version `peers-services` reports as the newest release
