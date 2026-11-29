@@ -186,7 +186,15 @@ Its due date brings it back when it's needed: in Due Soon, in Desk's **Plan the 
 Calendar. Queued stays for the tasks waiting to be picked up. A task set to repeat with **No
 Schedule** has no next date to bring it back, so it goes to the top of Queued instead.
 
-Before Tasks 0.33.27, a completed repeating task went to the top of Queued.
+A repeat set to **After Completed** counts its next date from when you complete it, and one set
+to **After Due Date** from its due date. Completing a task before its due date always moves it
+past that day. If counting from today would land on or before the current due date, Tasks counts
+from the due date instead: a task due every Thursday, due this Thursday and done on Sunday, moves
+to the Thursday after. One that already lands later keeps that date: a task due every 5 days
+after it's completed, due in 3 days and done today, moves to 5 days from today.
+
+Before Tasks 0.33.27, a completed repeating task went to the top of Queued. Before 0.33.30, an
+After Completed task done early could come back on the due date it already had.
 
 ## Closing a task with subtasks
 
