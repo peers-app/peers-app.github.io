@@ -336,6 +336,92 @@ Rules of thumb:
 - Do not announce a desktop or npm client until `https://peers.app` is running
   the commit you just pushed.
 
+## Sync protocol
+
+Each device states its sync protocol (`SYNC_PROTOCOL` in `peers-sdk/src/device/sync-protocol.ts`)
+and its Peers release in the signed connection handshake. Releases before protocol 1 count as
+protocol 0. Older devices and Peers Services verify the signed handshake and ignore the new
+fields, so deployment can proceed in either order. Keep `syncProtocol` a whole number from 0
+through 1,000,000 and `peersVersion` to at most 64 characters. Protocol 1 reads the fields
+independently and keeps the connection if either is unreadable. A missing or unreadable
+`syncProtocol` counts as protocol 0, so the peer receives only the kinds of change protocol 0
+knows. A missing or unreadable `peersVersion` leaves the release unreported.
+
+Raise `SYNC_PROTOCOL` in a release that changes what devices send each other while syncing:
+
+- **A new attribute on change records.** Devices from protocol 1 on keep attributes they don't
+  know and pass them on. A new attribute must be safe for an older device to ignore. If it
+  isn't, use a new `op`, or raise the minimum. Don't put `NaN`, `Infinity` or `-Infinity`
+  anywhere in an attribute: the change log stores them as `null`, as it does in any value. An
+  older device refuses a pull that filters on a field it doesn't know. Protocol 1 drops
+  attributes named `$attributes` or `__proto__`. Devices on protocol 0 strip all new attributes.
+  If another device first receives that copy, a later pull from the original source leaves
+  the missing attribute unfilled while the device holds the change.
+- **A new kind of change (`op`).** Devices from protocol 1 on store and pass on a change whose
+  `op` they don't know (a name of 1 to 64 characters), and don't apply it (`isKnownChangeOp`).
+  A change refused by protocol 1's `changeRecordSchema` cannot travel through those devices.
+  Keep every existing field at its declared type. In particular, an unreadable `appliedAt`,
+  `createdAt` or `changeId` at the end of a page can prevent a peer from fetching the next page.
+  Use a finite number when the operand itself is a number. A protocol-1 relay serves a bare
+  `Infinity`, `-Infinity`, or `NaN` as `null`.
+  - **Handle a later write at the same path or above.** A user on an older device can overwrite
+    the operation by editing the same field or saving the whole row. While the device is waiting
+    for a record's root, it can still pass on both a child operation and the write that would
+    replace it.
+  - **It can't bring back a deleted row.** A change with the new `op` made after a row's delete
+    is kept beside the delete, but an older device still holds the row as deleted and drops
+    ordinary edits made after that. An `op` that needs to do this raises the minimum.
+  - **At `/`, use it only to create a row.** An older device that holds the operation at `/`
+    and no `set` or `delete` at `/` for the row takes the row as one only the newer release can
+    build. It keeps the row's changes and stops asking other devices for the missing root. To
+    change a row that exists, use a path below `/`.
+  - **It's safe to apply to a row that already has its effect.** A root (`set` at `/`) is served
+    as the row is now, with the changes made after it still active. A device that builds the
+    row from history applies those to it again.
+  - **It doesn't create a persistent variable on its own.** An older device keeps a variable's
+    changes only when a `set` root tells it the variable's scope.
+  - **The release that adds it rebuilds the rows.** At its first start, it rebuilds from
+    history every row that has an active change of that `op`: older builds stored those rows
+    without it.
+  - **Keep the new operation away from protocol 0** (releases through 0.34.0). Such a device
+    doesn't keep it. Beside a root it understands, it skips the change. A row-shaped value at
+    `/` it stores as the row. For a row it holds as deleted, or whose root it doesn't hold, its
+    pull fails at that change and never gets past it. Devices from protocol 1 on serve a
+    protocol-0 device only the kinds of change it knows (`PROTOCOL_0_CHANGE_OPS`; keep that
+    rule, and that list, as they are). So set the new release's minimum to 1 or more, or update
+    every protocol-0 device in the groups that will use the operation first. The minimum covers
+    only the new release's own connections. Devices from protocol 1 on also pull from other
+    sources when they sync through a protocol-0 device. They list those in their network info
+    apart from the devices they elect (`extraSourceDeviceIds`), so elections don't count them,
+    and a listed device notifies them of its changes. Keep that split while any device on
+    protocol 1 remains. Even two directly connected protocol-1
+    devices can use the older device as their only sync route to each other. The operation
+    waits until they use a route that can carry it. Update the group's protocol-0 devices
+    before rollout to remove that dependency.
+  - **Account for sync positions on upgrade.** Protocol 1 ignores a protocol-0 peer's
+    positions for other devices. Once that peer updates to protocol 1, it can pass on a
+    position beyond an operation it missed, and a device that always ran protocol 1 can take
+    that position from it. Nothing stored says which devices hold such a position. So at the
+    new release's first start, reset sync positions on every device, not only on those that
+    ran protocol 0. Each device then lists every source's changes again and stores only the
+    ones it lacks. Devices take positions only from peers on their own protocol or a later
+    one, from protocol 1 on, so a device on the new release doesn't take one from a
+    protocol-1 peer.
+    The missing change check can find skipped operations on a connected peer. Use **Repair**
+    for the gaps it reports. An operation beyond the last pull position is still waiting for
+    sync and won't appear in the report. See [Network diagnostics](./Network-Diagnostics.md#missing-change-check).
+- **A new `ChangeTrackingV2` column.** The change log gains an optional column in place
+  when the existing columns still match. Changing a column's type, nullability or primary key
+  can copy the whole log at upgrade. When promoting an attribute to a column, account for
+  older rows in queries. Reading one returns its value, but filtering on the column misses it.
+
+Raise `MIN_SYNC_PROTOCOL` when older devices can't take part safely. A device then neither pulls
+from nor serves a device below it, in any group, and logs "update Peers on that device". The
+connection stays up, so App Updates still reaches the older device. The minimum applies to
+each direct sync connection. A device that meets it can still relay changes to devices its own
+release accepts. Peers Services relays device messages but doesn't sync groups, so the minimum
+doesn't affect it.
+
 ## Desktop update signal
 
 Desktop apps treat the version `peers-services` reports as the newest release

@@ -75,6 +75,27 @@ The phone app keeps its Peers Services connection up by reconnecting automatical
 can't connect, check its internet access, open an awake device that holds your data, and use
 **Connections → Troubleshoot**.
 
+## Devices on different Peers releases
+
+Your devices don't all have to run the same Peers release. In **Network**, open a device's
+**Details**. **Peers Release** shows the release and sync protocol reported for that connection.
+
+A newer release can send changes that an older release doesn't understand. The older device
+keeps them and passes them on to your other devices. Until it updates, it may show a row as it
+was before, or not show a row at all. Once it updates, it applies what it kept. Editing the same
+field on the older device before then replaces a change it couldn't show, as any later edit
+does.
+
+*Sync protocol 0* in **Details** can mean the peer runs an older release or reported a protocol
+number this device couldn't read. This device sends it only the kinds of change protocol 0
+understands. Check both devices for Peers updates.
+
+Rarely, a release can't work safely alongside much older devices. A device on that release then
+stops syncing with them and logs which one to update ("update Peers on that device"). In that
+device's **Details**, **Peers Release** says *Too old for this device to sync with*. Everything
+else still works over the connection, including updates and diagnostics, so you can update the
+older device from another one ([Update another device](./App-Updates.md#update-another-device)).
+
 ## What is encrypted, on which transport
 
 Peers authenticates both devices and encrypts all traffic after connection
