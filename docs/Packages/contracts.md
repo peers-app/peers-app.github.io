@@ -344,6 +344,12 @@ caller. For example, `accessLevel: AccessLevel.Reader` and
 `remoteAccessLevel: AccessLevel.Writer` let group Writers call from another device.
 Omit `remoteAccessLevel` to deny other accounts unless they are Self-trusted.
 
+**Taking mail from other people.** A remote call needs a shared group and both people online.
+To let people you share no group with reach a tool, or to reach someone whose devices are
+offline, mark the tool with `mail` and send it calls through [System Mail](../System/Mail.md):
+they wait until one of the recipient's devices can be reached, then run there as a call from
+the sender. `mail` is policy, like `remoteAccessLevel`, so it can change on a frozen version.
+
 **Who may call.** The receiving device verifies the caller's identity and authorizes every call:
 
 1. The caller's signing and box keys must match a valid, known, self-signed user record.
