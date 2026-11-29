@@ -90,9 +90,14 @@ in packages' [signed tables](../Packages/declaring-a-package.md#signed-tables), 
 that aren't running on this device, since other devices check those signatures against your
 current key (see [Groups](./Groups.md#who-can-change-what)). Let your other devices sync with
 this device before you rotate: a change they haven't sent yet is signed with the old key and
-won't be accepted. If rotation warns that some package rows couldn't be re-signed, Peers tries
-them again when it restarts; a row it still can't re-sign is signed with the new key the next
-time you change it. Your profile also carries the old key's signed
+won't be accepted. Before anything changes, a rotation also makes sure this device's copy of
+your signed rows is complete; if it can't (a database error, say), a routine rotation stops
+without changing anything, so try again, while one for a compromised or lost key goes ahead and
+leaves those rows as they were signed. When you publish the document by hand, that check comes
+before the document is shown, and if the host restarts before you confirm, confirming changes
+nothing: start the rotation again and publish the new document it shows. If rotation warns that some package rows couldn't be
+re-signed, Peers tries them again when it restarts; a row it still can't re-sign is signed with
+the new key the next time you change it. Your profile also carries the old key's signed
 handover to the new one, so the memberships others granted to your old key still count for the
 new key, even on devices that never saw the rotation. A recovered key has no handover: after a
 recovery, ask each group's founder or an Admin to re-sign your membership. When a device is paired again onto an account whose

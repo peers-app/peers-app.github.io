@@ -210,12 +210,25 @@ declare [indexes](#indexes) for the fields you query by, declare the fields that
 [`signedBy`](#signed-tables), and raise `versionNumber` when its fields
 or indexes change.
 
-**When devices run different versions.** Add fields to synced tables as optional. On an
-unsigned table, you can also add a required field with a fixed default such as `.default(false)`.
-Peers uses it for existing rows and new rows from devices on an earlier version. Choose a JSON
-value the field's type accepts. For a computed value, a date, or an id with no valid default,
-add an optional field and fill it in your package's code. New fields on [signed tables](#signed-tables)
-and tables on a contract version that [also implements](./contracts#evolving-stable-contracts-with-alsoimplements)
+**When devices run different versions.** Every device keeps every field of a row, whatever
+version of your package it runs. Each version reads the fields it declares, and its saves change
+only those: a row's other fields keep their values. So an earlier version of your package keeps
+working after a newer one reaches the group, rolling back to an earlier version loses nothing,
+and two builds that use the same `versionNumber` both work. When a device updates your package,
+its rows already have the values other devices saved in the new fields.
+
+Add fields to synced tables as optional. On an unsigned table, you can also add a required field
+with a fixed default such as `.default(false)`. A version that declares the field reads the
+default in rows that lack it, such as rows saved on an earlier version, and filters on it too;
+saving such a row unchanged doesn't write the default into it, as long as the field's schema
+returns the default unchanged: an object default whose keys have defaults of their own
+(`z.object({ theme: z.string().default("light") }).default({})`), or a default a transform
+changes, is written by the first save of each such row. Give the field the full value instead
+(`.default({ theme: "light" })`). Choose a JSON value the field's type accepts. A text default
+can't contain a NUL character (`"\0"`) or an unpaired surrogate; registering such a table fails.
+For a computed value, a date, or an id with no valid default, add an optional field and fill it
+in your package's code. New fields on [signed tables](#signed-tables) and
+tables on a contract version that [also implements](./contracts#evolving-stable-contracts-with-alsoimplements)
 an earlier version must be optional.
 
 On a synced table, Peers refuses a version that adds a required field without such a default,
@@ -225,19 +238,44 @@ row with different values. The error names the field. Local-only tables can add 
 
 Peers also refuses a version that changes a field's type or array shape, on any table. Add a
 field with a new name instead. Devices can skip releases, so reserve a removed field's name for
-its original type.
+its original type. A version doesn't see a value of another type in a field it declares (one an
+earlier dev build saved, say). The row keeps that value until that version saves one of its own
+in the field. An id is stored as text, though, so a field declared as an id shows text another
+build saved there.
 
-Once a newer version of a table syncs to a device, an earlier version of your package there
-can't use that table until the device updates your package. Screens that use the table directly
-can still save rows. A whole-row save there (`saveAsSnapshot`, or any save to a signed table)
-keeps the values the device has received for the new fields. Like any whole-row save, it can
-overwrite a newer edit that hasn't reached the device yet. When your package updates, the device
-fills in the new fields from the values it has received. A device running an older release of
-Peers leaves the new fields out of a whole-row save, which can erase their values on every device,
-so keep Peers up to date on all of them.
+When a version removes a field, the field's values stay in the rows, and a version that
+declares it again sees them. To get rid of the values, clear the field in a version that still
+declares it.
 
-**Changing fields copies the table.** When a version adds, removes, reorders or changes a field,
-each device copies the whole table the first time your package uses it after updating. A new
+A whole-row save (`saveAsSnapshot`, or any save to a signed table) also changes only the fields
+its version declares. Like any whole-row save, it replaces the row on every device with this
+device's copy, so it can overwrite an edit that hasn't reached the device yet, in any field of
+the row. Limits when versions differ:
+
+- An earlier version can read a row holding an enum value it doesn't know, but its schema
+  refuses to save that row. Add a new field rather than widen an enum that earlier versions
+  check.
+- A key added inside an object field is dropped by an earlier version's save, unless that
+  version's schema keeps unknown keys (`.passthrough()`).
+- An earlier version that requires an id field (a file's, say) reads a row without one as an
+  empty id, which its schema refuses to save. Keep an id field required once it is, or give
+  every row a value.
+- Before deleting a row you may restore (`restoreIfDeleted`), keep a copy from a version that
+  shows every value you need. Restore it through a version that can write those values. The same
+  applies when moving a row by saving a copy elsewhere (into another group, say) and deleting
+  the original. Fields missing from the copy go with the delete, including fields a later
+  version added or the newest version dropped.
+
+Whether a table syncs is the group's choice: `localOnly` changes only with a higher
+`versionNumber`, and a device on an earlier version follows it. An earlier version that keeps the
+table local-only with a unique index can't follow a newer one that syncs it, so the device refuses
+that version's tables until the package is updated. Devices running an older release
+of Peers don't keep fields their version doesn't declare, so keep Peers up to date on all of
+them.
+
+**Changing fields copies the table.** When the version a device runs has other fields than the
+one before it (an update that adds, removes or changes a field, or a rollback), the
+device copies the whole table the first time your package uses it. A new
 index alone doesn't copy it. While the copy runs, the device's other data calls wait for it, your
 package's and other apps' alike, and it needs about the table's size in free storage. Rough copy
 times, for rows of about 500 bytes:
@@ -430,8 +468,8 @@ yet as its defaults instead of seeding one. A table is signed from its first ver
 with the same `signedKey` and primary key: a later version that adds, removes, or changes
 `signedBy`, `signedKey`, or `primaryKeyName` fails to load wherever an earlier version was
 installed. Add new columns as optional fields without defaults so existing rows keep verifying.
-A device still on an earlier version holds back rows saved with the new columns, and takes
-them as soon as it updates your package.
+A device still on an earlier version stores rows saved with the new columns as they are, and
+when their owner saves one there, the new columns keep their values under the new signature.
 To sign rows an existing table holds,
 declare a new signed table and have owners save their rows into it. In a group, a signed table
 can't be deleted (the Data Explorer's Delete refuses it), and its rows stay when the package is

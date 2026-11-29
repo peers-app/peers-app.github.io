@@ -40,7 +40,7 @@ What doesn't survive storage:
 - A string that spells one of the serializer's markers comes back as the marked value. For example, `"__UNDEFINED"` becomes `undefined`, and `"__DATE tomorrow"` becomes an invalid Date. Until the serializer escapes these, don't store arbitrary user text that starts with two underscores inside object or array fields.
 - Keys named `__this_ref` or starting with `__DOLLAR_`, and a first array element that starts with `__this_ref:`, are reserved for the serializer's own bookkeeping and don't come back as written.
 
-A field whose schema Peers can't map to one of its types, such as `z.record()`, `z.union()` or `z.any()`, is written the same way, but reads currently return the stored text rather than the value: an object comes back as its JSON, and a number or boolean as a string. Use `z.object()` or an array for structured data until that's fixed.
+A field whose schema Peers can't map to one of its types, such as `z.record()`, `z.union()` or `z.any()`, is written the same way. In a package table, a read returns the value as it was saved: an object, a number or a boolean comes back as one. A filter or sort on such a field sees only its text values, so use a typed field for anything you query by. Rows saved by an earlier release of Peers keep the text they were stored as: an object comes back as its JSON, and a number or boolean as a string.
 
 ## Local-only tables
 
@@ -53,7 +53,7 @@ A package declares one by setting `localOnly: true` in `defineTable` (see **[Tab
 A later schema version can switch a table either way. Changing the flag is a schema change, so it needs a higher `versionNumber`.
 
 - **Synced to local-only:** each device keeps the rows it has and stops sending the table's changes once it has the new definition. It deletes its change rows for the table when it loads the table under that definition; a device that doesn't run the package keeps them, unsent.
-- **Local-only to synced:** when a device loads the table under the new definition, it records its existing rows with a near-zero timestamp, so they sync but any real write wins. Where two devices hold a row with the same primary key, one copy wins. A device still on the older version doesn't apply the table's changes from other devices; it gets them on a later sync, after it loads the newer version. A device that kept change rows from before the table went local-only (because it never loaded that version) sends them with their original timestamps, so its copy of those rows wins.
+- **Local-only to synced:** when a device loads the table under the new definition, it records its existing rows with a near-zero timestamp, so they sync but any real write wins. Where two devices hold a row with the same primary key, one copy wins. A device that has the newer definition follows it the next time the package loads, even on an earlier version of the package; until then it doesn't apply the table's changes from other devices, and gets them on a later sync. A device that kept change rows from before the table went local-only (because it never loaded that version) sends them with their original timestamps, so its copy of those rows wins.
 
 ## Retired system tables
 
