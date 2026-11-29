@@ -359,7 +359,9 @@ Raise `SYNC_PROTOCOL` in a release that changes what devices send each other whi
   the missing attribute unfilled while the device holds the change.
 - **A new kind of change (`op`).** Devices from protocol 1 on store and pass on a change whose
   `op` they don't know (a name of 1 to 64 characters), and don't apply it (`isKnownChangeOp`).
-  A change refused by protocol 1's `changeRecordSchema` cannot travel through those devices.
+  Give it a name no release has used. Protocol 0 also knows `patch-text`, a text patch no
+  release creates, which devices from protocol 1 on store and pass on without applying, so
+  don't reuse that name. A change refused by protocol 1's `changeRecordSchema` cannot travel through those devices.
   Keep every existing field at its declared type. In particular, an unreadable `appliedAt`,
   `createdAt` or `changeId` at the end of a page can prevent a peer from fetching the next page.
   Use a finite number when the operand itself is a number. A protocol-1 relay serves a bare
