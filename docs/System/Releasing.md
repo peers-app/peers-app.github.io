@@ -426,8 +426,8 @@ doesn't affect it.
 
 ### System tables across releases
 
-A release's system tables are defined in its code, so a device learns a new system table, or a
-new field on one, only when it updates.
+A Peers release defines its system tables in code. A device can preserve a new field on a
+table it knows before it updates to the release that declares the field.
 
 - **A new synced system table.** A device on a release after 0.34.2 defers a peer's rows for
   a system table its release doesn't have. It applies the rest of each pull, doesn't store
@@ -458,15 +458,34 @@ new field on one, only when it updates.
   entry, a device that defers one of those rows holds its sync position for the peer that
   offered it, and a pull from a device on the new release fails when it reaches one of the
   table's rows in that device's change log.
-- **A new field on a synced system table.** A device on an earlier release stores rows
-  without the field. Its change log keeps the row as it came and passes it on. A whole-row
-  save on that device erases the field for every device. Every save of a signed row is a
-  whole-row save. Make the field optional, and have the release publish its value again once
-  the group's devices update. On an unsigned table, an ordinary save of an unchanged row can
-  send no change. Save the current row with `saveAsSnapshot: true` on a device that has the
-  value. Sign and save a signed row again the same way, through its table's `signAndSave`,
-  as `peers groups resign --all` does. Rows a device stored before it updated stay without
-  the field until they're written again. Peers doesn't yet refill them from the change log.
+- **A new field on a synced system table.** Make it optional: a required one shows its fill
+  in rows written before it, and a signed row read with that fill no longer verifies. A
+  device on a release after 0.34.5 keeps a field its release doesn't declare: it stores the
+  field with the row, serves it, keeps it in its own saves, and signs it with the row. A
+  device on 0.34.5 or earlier stores rows without the field, though its change log can still
+  pass on the original value. A whole-row save on that device erases the field for every
+  device, and every save of a signed row is a whole-row save. If a signature covers the new
+  value, the older device's copy fails verification. Its group authority can then omit that
+  member or group. If any group devices run 0.34.5 or earlier, have the release publish the
+  field's value again once they update. On an unsigned table, an ordinary save of an
+  unchanged row can send no change.
+  Save the current row with `saveAsSnapshot: true` on a device that has the value. For a
+  signed row, use its table's `signAndSave`. The `peers groups resign --all` command covers
+  groups, memberships, packages and package versions. A user's profile needs its owner's
+  signature. Rows stored without the field stay that way until they're written again.
+- **A field changed or removed on a synced system table.** Keep each field's declared type,
+  and don't add a value to an enum: add a field instead. A device on an earlier release
+  refuses a synced row that holds a value its release's schema doesn't accept. It keeps the
+  change and applies it once it updates. Until then it shows the row as it was before, or
+  not at all.
+  Leave optional fields optional and unused fields in the definition. Removing a field leaves
+  its values in existing rows and can force the first build to process every affected row in memory at
+  once. On a table created before whole rows, the declaration can be the only record that
+  distinguishes a date, object or array from text. Removing it can turn the value into text
+  and invalidate a signature. If a field becomes required, stored rows missing it show the
+  fixed default recorded in the field metadata, or the type's empty value. A Zod default is a
+  function and supplies no fixed value for that fill. A device whose release requires the
+  field refuses a synced row written without it when the field has no default.
 
 ## Desktop update signal
 

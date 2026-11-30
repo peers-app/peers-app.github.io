@@ -86,6 +86,12 @@ to your other devices. Until it updates, it may show a row as it was before, or 
 row at all. Once it updates, it applies what it kept. Editing the same field on the older
 device before then replaces a change it couldn't show, as any later edit does.
 
+A newer release can add a detail to something your devices already share, such as a new
+setting on a group. A device on a release after 0.34.5 keeps that detail and passes it on, and
+its own edits leave it in place, even before it updates. A device on 0.34.5 or earlier drops
+it from its copy, and its edits can remove it for every device, so update those devices before
+you rely on the new setting.
+
 A newer release can also add a feature whose data an older release has nowhere to keep. An
 older device doesn't keep that feature's data or pass it on to your other devices, and
 everything else syncs as usual. It gets the data once it updates, and so do devices that sync
