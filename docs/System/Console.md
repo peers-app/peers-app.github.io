@@ -47,6 +47,7 @@ Devices.pc.Tasks.describeTask(id)                  // a tool on your PC, by its 
 Users.blair.devices                                // the people here, and their devices
 Groups.home.members                                // your groups, and who's in each
 use("Home")                                        // move to a group; use() goes back to Personal
+help(Tasks.writeTask)                              // what something is; also help("Tasks.writeTask")
 help()                                             // everything else
 ```
 

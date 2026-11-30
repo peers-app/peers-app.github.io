@@ -387,14 +387,17 @@ vars (observables) and events are on it by camelCase name: `Tasks.tasks`, `Tasks
 start from one: `Devices.pc.Tasks.describeTask(id)`.
 Through them you read and write tables, run tools, and read vars and events, as yourself, at
 your own level in the group. `peers eval` runs one piece of code and prints the
-value of its last expression as JSON, for scripts. What the code prints with `console.log` or
-`print` goes to stderr, so stdout holds only that JSON.
+value of its last expression as JSON, for scripts. A contract, table, tool or var prints as what
+it is instead, as at the prompt, so `peers eval 'Tasks.writeTask'` shows the tool's arguments.
+What the code prints with `console.log` or `print` goes to stderr, so stdout holds only the
+result.
 
 ```bash
 peers repl                 # Personal
 peers repl -c Home         # a group, by name or id
 peers eval 'Tasks.tasks.count()'
 peers eval 'var open = Tasks.tasks.list({ status: "Queued" }); open.length'
+peers eval 'Tasks.writeTask'                     # its arguments, with each enum's values
 ```
 
 At the prompt:
@@ -416,7 +419,9 @@ Devices.pc.Tasks.describeTask(id)                  // a tool on your PC
 Users.blair.devices                                // the people here, and their devices
 Groups.home.members                                // your groups, and who's in each
 peers.Devices.devices.list({ trustLevel: 100 })    // the table behind Devices
+TasksScreen.timerRunning()                         // read a var; timerRunning(true) writes it
 use("Home")                                        // move to a group; use() goes back to Personal
+help(Tasks.writeTask)                              // what something is; also help("Tasks.writeTask")
 help()                                             // everything else
 ```
 
@@ -463,8 +468,14 @@ help()                                             // everything else
   brackets, as in `Tasks.tools["list-tasks"]`. When two members in the same list would get the
   same camelCase name, use their declared spellings.
 - **Printing.** A contract, a table or a tool prints as what it is: its members, its fields
-  and methods, or how to call it. An array of rows prints as a table; `json(_)` shows the last
-  result in full.
+  and methods, or how to call it. An argument or field with a fixed set of values shows them
+  (`operation: "create" | "update" | "delete"`), and an object's fields are listed under it.
+  `help(x)` gives the same text for a value or its name (`help("Tasks.tasks")`), and a word
+  says where members by that name are. An array of rows prints as a table; `json(_)` shows the
+  last result in full.
+- **Vars.** `TasksScreen.timerRunning()` reads a var from its app each time, and
+  `TasksScreen.timerRunning(true)` writes a writable one: the call waits for the app, and a
+  write it refuses throws.
 - **A tool takes one object, or its arguments' values in order.** Printing a tool shows the
   order: `describeTask({ taskId, subtaskDepth?, includeComments?, commentLimit? })`, so
   `describeTask(id, 0)` is `describeTask({ taskId: id, subtaskDepth: 0 })`. One object is the

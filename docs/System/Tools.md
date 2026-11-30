@@ -250,6 +250,12 @@ current context's registry and provider policy:
 | `listTools` | `{query?, limit?}` | `{tools: IToolCatalogEntry[]}` (default 100, maximum 500) |
 | `getTool` | `{toolIdOrName, runnableOnly?}` | `{tool?: IToolCatalogEntry}` |
 | `invokeTool` | `{toolId, args?, providerPackageId?, fallbackToDefaultProvider?}` | `{result}` |
+| `callMember` | `{contractId, version, member, name, operation, args?, dataContextId?}` | `{result}` |
+
+`callMember` is only for a package acting for the person under a delegate grant: one table
+method, a var's `get` or `set`, or a tool's `run`, on a contract an installed package provides
+(see [running code as the person](./Delegates.md#running-code-as-the-person)). The person's own
+UI and CLI call contracts directly, so it refuses them.
 
 Entries include `toolId`, all equal `aliases`, descriptive schemas, catalog state
 and identity, the requested `target`, live provider information, and `availability`.
@@ -273,7 +279,7 @@ lookup fail on multiple distinct targets; equal aliases form one target. With
 The contract is local-only. A package may call it only with the person's
 [delegate grant](./Delegates.md) for that group, in work the person started on this device: its
 calls then run as the person, capped at the grant's level, and reach only the tools installed
-packages provide. Otherwise all three tools reject package callers. Invocation also rejects
+packages provide. Otherwise every catalog tool rejects package callers. Invocation also rejects
 device callers, missing identity, a mismatched data context, unresolved/quarantined identities,
 and targets on the catalog itself.
 Only the four documented invocation keys are accepted; any other key, such as a payload

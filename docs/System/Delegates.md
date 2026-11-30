@@ -5,18 +5,22 @@ sidebar_position: 7
 # System Delegates
 
 A **delegate grant** lets one package act for you in one group, up to a level you choose. With
-it, the package can use the tools your other apps provide, such as Tasks, Calendar and Notes, as
-you. It goes through the [System Tool Catalog](./Tools.md#system-tool-catalog), the same way
-`peers tools run` does.
+it, the package can use what your other apps provide, such as Tasks, Calendar and Notes, as
+you: their tools, their tables and their vars. It goes through the
+[System Tool Catalog](./Tools.md#system-tool-catalog), the same way `peers tools run` does.
 
 Only you turn a grant on or off. A package can ask for one, but it can't give itself one.
 
 ## What a grant lets a package do
 
-- **Run the tools installed packages provide in that group, as you.** The tools see the call as
-  yours: a task the package creates is "created by" you.
-- **Up to the grant's level:** Read only (Reader), Read and write (Writer), or Admin. A tool that
-  needs more than that is refused. No grant goes above your own role in the group.
+- **Use what installed packages provide in that group, as you:** run their tools, call their
+  tables' methods, and read and write their vars. They see the call as yours: a task the package
+  creates is "created by" you.
+- **Up to the grant's level:** Read only (Reader), Read and write (Writer), or Admin. A tool or
+  table method that needs more than that is refused; reading a var needs Reader, and writing one
+  Writer. No grant goes above your own role in the group.
+- **No subscriptions or events yet.** A package acting for you reads and writes; it can't
+  subscribe to a table's changes, a var or an event as you.
 - **Not Peers' own tools.** A grant doesn't reach Peers' own tools, such as signing in, pairing
   devices, installing packages, folders, files and notifications, and it changes nothing about
   them. A package uses the system contracts open to packages, such as System Files, System
@@ -41,9 +45,9 @@ Each package that asks gets an **Acts for you** setting:
 | Choice | The package may |
 |---|---|
 | Off | Use only what it could use before: its own data, and the contracts it consumes as itself |
-| Read only | Run tools that need Reader |
-| Read and write | Run tools that need Writer or less |
-| Admin | Run tools that need Admin or less, for an hour, until tomorrow (midnight), or always |
+| Read only | Run tools and table methods that need Reader, and read vars |
+| Read and write | Run tools and table methods that need Writer or less, and write vars |
+| Admin | Run tools and table methods that need Admin or less, for an hour, until tomorrow (midnight), or always |
 
 Admin for a while goes back to the grant's own level when it ends: Read and write, unless you'd
 chosen another. The setting says when, for example "Admin until 3:40 PM, then Read and write",
@@ -130,14 +134,62 @@ if (grant) {
 - Without a grant, keep working with what the package consumes as itself, and tell the person
   what turning on Acts for you would add.
 
+### Running code as the person
+
+A package can also reach the person's apps the way [`peers eval`](./CLI.md#repl) and the
+[Console](./Console.md) do: each contract a global by name, with its tables, tools and vars.
+`DelegateSession` runs code that way, for one of the package's calls, under the grant. Operator's
+assistant works like this. Consume the Contract Catalog as well:
+
+```ts
+import { SystemContractCatalog } from "@peers-app/peers-sdk/define";
+import { DelegateSession } from "@peers-app/peers-sdk/delegate";
+
+pkg.consumes(SystemContractCatalog);
+
+// In a tool's handler, during a call the person made:
+const session = await DelegateSession.open(ctx, { packageId });
+try {
+  const { value } = await session.run(`
+    const rows = await Tasks.tasks.list({ status: "Queued" }, { pageSize: 20 });
+    return rows.map(({ taskId, title }) => ({ taskId, title }));
+  `);
+  const about = session.help("Tasks.writeTask"); // a tool's arguments, as text
+} finally {
+  session.dispose();
+}
+```
+
+- **The globals** are the contracts installed packages provide in the package's group: not
+  Peers' own, and not the package's. `session.overview()` lists them, a line each, and
+  `session.help(name)` describes one, or one of its members.
+- **The code** awaits its calls. It's one expression, whose value is the result, or statements
+  that `return` it. It runs in a sandbox of its own that sees only the globals, `help`,
+  `contracts`, `contract`, `json`, `newid`, `print` and `console.log`, not the package's code or
+  its `ctx`.
+- **Limits:** a run makes at most 200 calls and takes at most a minute; one call returns at most
+  a million characters of JSON. Past any of them it stops with an error that says what to ask for
+  instead. A loop that never waits on a call can't be stopped, so don't run code you didn't
+  mean to.
+- **A failed run** throws a `DelegateRunError` with the message, what the code printed before it
+  failed, and how many calls it made.
+- **Open a session per call, and dispose it when the call ends.** Its calls are part of the
+  call that opened it, so one kept for later is refused.
+
+To call one member without code, use `callMember` on the catalog:
+`SystemToolCatalog(ctx).tools.callMember({ contractId, version, member: "table", name: "Tasks", operation: "list", args: [{ status: "Queued" }] })`.
+`member` is `table`, `observable` (with `get` or `set`) or `tool` (with `run` and one object).
+
 ### What your tools see
 
-A delegate call arrives at a package's tool as the person's own call. The tool's
-[access level](./Tools.md#policy) is checked against the grant's level. So:
+A delegate call arrives at a package's tool or table as the person's own call. The tool's
+[access level](./Tools.md#policy), or the table method's
+([who can call a table's methods](../Packages/declaring-a-package.md#table-method-access)), is checked against the grant's level. So:
 
-- describe your tools for agents as well as people;
-- give each tool the level that fits what it does;
-- mark package-internal tools `private`, so they stay out of the catalog.
+- describe your tools and tables for agents as well as people;
+- give each tool and table method the level that fits what it does;
+- mark package-internal tools `private`, and hide table methods only your own code should call,
+  so they stay out of an agent's reach.
 
 ## Related
 
