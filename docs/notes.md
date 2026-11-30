@@ -98,14 +98,16 @@ group's.
 journal's name. Today, and a day you pick in the month, show every journal's page so you can
 write in any of them; other days show the pages with something written.
 
-A journal's page is titled by its day. In Notes, a page from a journal other than Journal shows
-the journal's name after the day ("Monday, November 16, 2026 · Work"), so two pages for one day
-read apart.
+A journal's page is titled by its journal's name and its day: "Work · Mon, 2026-11-16", and
+"Journal · Mon, 2026-11-16" for Journal's. The name comes first, so two journals' pages for one day
+read apart wherever the title shows: a link to the page, search, and the `<` picker, where the
+journal's name or the day (`2026-11-16`) finds it. Pages written before Notes 0.1.12 take this
+title the first time Notes opens on a device with 0.1.12.
 
 ### Renaming and archiving
 
 Click a journal's pencil (on a phone, **Edit** in the journal menu) to rename it, or to
-**Archive** it. An archived journal is listed apart and left out of All journals; its pages stay,
+**Archive** it. A renamed journal's pages take its new name in their titles. An archived journal is listed apart and left out of All journals; its pages stay,
 and you can still open it. **Restore** puts it back. Journal itself can't be renamed or archived.
 
 ### On each device
@@ -138,12 +140,14 @@ its group.
 1. Find the journal and that day's page: `notes-journals` with a `date`, in your personal space.
    Each journal comes with its `groupId` and the day's `pageId`.
 2. Read the page in the journal's group: `notes-get` with that `pageId`.
-3. Write it there: `notes-save` with `noteId` set to the `pageId` and `journalDate` set to the day.
+3. Write it there: `notes-save` with `noteId` set to the `pageId`, `journalDate` set to the day,
+   and `journalName` set to the journal's name, which titles the page ("Work · Mon, 2026-11-16").
+   Without it, a page keeps the name its title has, and a new one is titled by its day alone.
 
 ```bash
 peers tools run notes-journals '{"date": "2026-11-16"}'
 peers tools run notes-get '{"noteId": "<pageId>"}' -c <groupId>
-peers tools run notes-save '{"note": {"noteId": "<pageId>", "journalDate": "2026-11-16", "body": "…"}}' -c <groupId>
+peers tools run notes-save '{"note": {"noteId": "<pageId>", "journalDate": "2026-11-16", "journalName": "Work", "body": "…"}}' -c <groupId>
 ```
 
 Always write a journal's page by its `pageId`. `notes-journal-page` gives only Journal's page,
@@ -153,6 +157,9 @@ later refuse a page that isn't that journal's.
 
 `notes-journal-save` makes a journal (`name` and `groupId`) or renames one (`journalId` and
 `name`), and `notes-journal-archive` archives or restores one; run both in your personal space.
+After a rename, run `notes-journal-titles` (`journalId` and `name`) in the journal's group to
+retitle its pages. Notes does it too, the next time it opens. Only the titles change: not the
+text, nor when a page was edited.
 
 ## For packages that use Notes
 
@@ -162,6 +169,10 @@ installed. Read the `Notes` and `Journals` tables through it, and write through 
 - **Journal's pages** have ids from `idFromKey("notes:journal:<date>")`, in your personal space.
   Another journal's are `idFromKey("notes:journal:<journalId>:<date>")`, in the journal's group, or
   take them from `notes-journals` with a `date`.
+- **A page's title** is its journal's name and its day, "Work · Mon, 2026-11-16". Send
+  `journalName` with `notes-save` when you write a page, and use the same text as a link's label:
+  `[Work · Mon, 2026-11-16](peers://note/<pageId>)`. A Notes older than 0.1.12 drops
+  `journalName` and titles the page "Monday, November 16, 2026".
 - **Groups on an older Notes.** Each group runs its own Notes version. One older than 0.1.4 has
   no journals: a call to its `Journals` table fails with "does not expose table 'Journals'", and
   its tools drop fields they don't know. Show Journal alone in that case, and write pages by id.
