@@ -52,8 +52,10 @@ issued so far. Use it if a code has leaked.
 From any Identity section choose **Use invite**, then paste the link or code,
 or use **Scan QR** on a device with a
 camera. Peers verifies the inviter's signature and expiry and shows who is
-inviting you before you accept. Pick a trust level for the new contact at the
-same time; you can change it later from the person's details.
+inviting you before you accept. The new contact gets the
+[default trust](./Trust.md#without-a-level-set), New User for their first week
+and then Known, unless you pick a level there; you can change it later from the
+person's details.
 
 Links opened on a device where Peers is installed go straight to this screen.
 See [Invites](./Invites.md#opening-an-invite-link) for what happens when a link
@@ -74,8 +76,9 @@ of a group from that group's members.
 ## Trust
 
 Saving a contact does not grant them anything beyond the ability to address you
-on the Peers network. Trust remains an explicit local choice that you set on the
-contact. Setting it to **Self** gives that account full control of your devices; see
+on the Peers network. Trust remains a local choice that you set on the contact.
+Until you set one, a contact is New User for their first week, then Known (see
+[Trust](./Trust.md#without-a-level-set)). Setting it to **Self** gives that account full control of your devices; see
 [Trust](./Trust.md) for what that means and when to use it (a shared kitchen or family hub
 signed in to its own account).
 

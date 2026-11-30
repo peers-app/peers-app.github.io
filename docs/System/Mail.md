@@ -157,18 +157,26 @@ The recipient's trust in the sender decides what happens to mail, against the to
 | Untrusted or Malicious | is dropped |
 
 The level is the one the recipient gave the sender (**Contacts →** the person **→ Trust
-level**). When they haven't given one, anyone in their contacts, or in a group they share,
-counts as Known. Anyone else is Unknown. A positive trust level applies only to mail signed
-with a key the recipient knows for that person. Blocking the user ID also blocks requests
-claiming that ID.
+level**). When they haven't given one, a contact or someone in a group they share is New User
+for their first week, then Known (see [Trust](./Trust.md#without-a-level-set)). Anyone else is
+Unknown. A positive trust level applies only to mail signed with a key the recipient knows for
+that person. Blocking the user ID also blocks requests claiming that ID.
+
+A tool where people write to each other, such as Threads' direct messages, can set `minTrust`
+to `TrustLevel.NewUser`, so a new contact's mail runs in their first week rather than waiting.
+A request runs by itself once the sender's trust reaches the tool's `minTrust`, whether someone
+sets a level or the week runs out, as long as it hasn't expired by then. The device that received
+it checks every few minutes, so a request that arrived on a laptop that then sleeps waits for the
+laptop.
 
 Setting `minTrust` to `TrustLevel.Unknown` lets a stranger's call run immediately. Until
 the recipient knows that person's key, their user ID and name are claims in their
 self-signed profile. Take that into account before using either to grant access.
 
-A message request waits on the recipient's device until they decide. Show requests for your
-tools in your own screen with `listRequests({ contractId })`, passing your contract's id so you
-list only your own (each comes with its `args` and preview). Accepting or
+A message request waits on the recipient's device until they decide, unless it runs by itself as
+above or expires first. Show requests for your tools in your own screen with
+`listRequests({ contractId })`, passing your contract's id so you list only your own (each comes
+with its `args` and preview). Accepting or
 blocking is the person's decision, made from a screen (your package's, or the Peers Console),
 never by package code: your screen can call `acceptSender` and `blockSender` through System
 Mail, and your package's tools can't. `acceptSender` makes the sender a Known contact and runs

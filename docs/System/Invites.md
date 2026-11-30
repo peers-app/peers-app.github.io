@@ -163,8 +163,9 @@ confirm.
 
 - A signed token proves *who issued it*; it does not prove who is holding it.
   Treat unused one-off links like a key and send them to one person.
-- Accepting a contact invite sets a trust level you choose; the default is the
-  lowest. Trust is always a local decision.
+- Accepting an invite leaves the new contact at the default trust, New User for
+  their first week and then Known, unless you pick a level. Trust is always a
+  local decision.
 - Group approvals include the group's encryption secret boxed to the joiner, so
   a new member can read and write group data immediately. Only an Admin or
   Owner who holds the secret can produce an approval.

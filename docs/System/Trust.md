@@ -9,6 +9,23 @@ Every account keeps its own trust level for each account it knows. You set it on
 contact: **Contacts →** the person **→ Trust level**. It is stored in your personal data,
 so all of your devices use the same setting.
 
+## Without a level set
+
+Most people never get a level by hand. Until you set one:
+
+- **Your contacts and the people in your groups** are **New User** for their first week, then
+  **Known**. The week starts when you first saw them: when one of their devices first reached
+  one of yours, or when their membership in a group you share was signed, whichever came first.
+  If Peers has neither on record, they count as Known.
+- **Everyone else** is **Unknown**, a former group member included.
+
+A level you set always wins. A contact's trust control shows the default as, for example,
+**Known (default)**, and in the first week the day they become Known. **Use the default** clears
+a level you set. Deleting a contact clears the level you gave them.
+
+Below Self, trust decides what happens to [mail](./Mail.md#who-may-mail) someone sends you: what
+runs at once and what waits as a request.
+
 ## Self means full control
 
 **Self** is the highest level. A device that trusts an account as Self lets that account
