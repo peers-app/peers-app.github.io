@@ -176,11 +176,11 @@ self-signed profile. Take that into account before using either to grant access.
 A message request waits on the recipient's device until they decide, unless it runs by itself as
 above or expires first. Show requests for your tools in your own screen with
 `listRequests({ contractId })`, passing your contract's id so you list only your own (each comes
-with its `args` and preview). Accepting or
-blocking is the person's decision, made from a screen (your package's, or the Peers Console),
-never by package code: your screen can call `acceptSender` and `blockSender` through System
-Mail, and your package's tools can't. `acceptSender` makes the sender a Known contact and runs
-their waiting mail; it drops waiting requests for the same user ID signed with a different key.
+with its `args` and any preview the sender supplied). The person accepts or blocks a sender from
+the Peers Console or the CLI. System Mail's `acceptSender` and `blockSender` refuse calls from
+package handlers and isolated screens. `acceptSender` records at least Known trust and lets the
+sender's waiting requests run. Peers adds the sender to Contacts when their profile is available.
+It drops waiting requests for the same user ID signed with a different key.
 `blockSender` sets them to Untrusted and drops what of theirs is waiting.
 
 ## What to expect

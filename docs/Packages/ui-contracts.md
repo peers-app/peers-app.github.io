@@ -231,7 +231,9 @@ comments panel can be nothing at all.
 ## Sizing, theme and keyboard
 
 - A view fills its box (`height="fill"`, the default) and scrolls inside it, or takes its own
-  height with `height="content"`.
+  height with `height="content"`. A view that takes its own height is exactly as tall as its
+  content and never scrolls, so a menu that reaches past its edge, such as the mention picker
+  under the last line of an editor, is cut off there.
 - A piece adapts to its box, not the window: `usePieceSize()` gives the box's size.
 - A view sits on the embedding screen's surface: Peers paints nothing under it, so give a
   background only to the parts of your piece that need one. A popover has the page's background.

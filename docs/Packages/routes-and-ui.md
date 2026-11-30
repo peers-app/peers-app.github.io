@@ -179,30 +179,18 @@ home indicator: the room they take is outside your tab. So:
 
 ## Global overlays
 
-Screens render inside the active tab and unmount when you switch tabs. When a package needs UI that stays visible **across all tabs and apps** — a floating widget, a persistent indicator, a heads-up panel — it can register a **global overlay** instead.
+UI that stays visible **across all tabs and apps**, such as a running timer or an assistant's
+button, is a [global widget](./global-widgets): declare it in `src/package.ts` with
+`pkg.globalWidgets`, and Peers draws it over every app from startup, in a frame of its own.
 
-`registerGlobalOverlay(id, Component)` (from `@peers-app/peers-ui`) adds a component to a registry that the root layout host renders above every layout, alongside the command palette. Register it from your `src/uis.ts` so it runs once when the UI bundle first loads:
-
-```typescript
-import { registerGlobalOverlay } from "@peers-app/peers-ui";
-import { MyOverlay } from "./ui/my-overlay";
-
-declare const exportUIs: (uis: IPeersPackageUIs) => void;
-exportUIs(uis);
-
-if (typeof window !== "undefined") {
-  registerGlobalOverlay("my-package-overlay", MyOverlay);
-}
-```
-
-Key points:
-
-- **The overlay owns its own visibility.** The host always mounts a registered overlay; the component decides when to render (return `null` to hide). This is how it can appear only under certain conditions — for example, the Tasks app's timer overlay appears only on desktop, while a timer is running, and when you are not on the Tasks tab.
-- **`id` is stable and de-duplicated.** Re-registering with the same `id` replaces the prior entry; `unregisterGlobalOverlay(id)` removes it.
-- **Loading is lazy.** Because overlays register from the UI bundle, they become available the first time the package's UI is loaded (i.e. the first time one of its screens is opened).
-- **From an isolated screen, an overlay draws only inside that screen.** Overlays over every app are for the few packages that still run in the Peers window ([Isolated screens](./isolated-screens#packages-that-still-run-in-the-peers-window)) until packages can declare global widgets.
-- **Position above content, below modals.** Overlays typically use `position: fixed`. Keep their `z-index` below the command palette (`1050`) so modal navigation stays on top.
-- **Over the tab strip, add `peers-window-no-drag`.** In the desktop app Peers has no title bar: the window's buttons sit on the tab strip (at its left end on a Mac, its right end on Windows and Linux), and the strip's empty space moves the window. That holds even under something drawn on top of the strip, so clicks there would move the window instead of reaching your element. Put the `peers-window-no-drag` class on an element of yours that can cover the strip, such as a full-screen view. Bootstrap's `position-fixed` class, modals and offcanvas panels already opt out.
+`registerGlobalOverlay(id, Component)` from `@peers-app/peers-ui` is older. From an isolated
+screen, an overlay draws only inside that screen; over every app it works only for the few
+packages that still run in the Peers window
+([Isolated screens](./isolated-screens#packages-that-still-run-in-the-peers-window)). In either
+case, over the tab strip, add `peers-window-no-drag`: in the desktop app Peers has no title bar,
+the window's buttons sit on the tab strip, and the strip's empty space moves the window, even
+under something drawn on top of it. Bootstrap's `position-fixed` class, modals and offcanvas
+panels already opt out, and Peers opts global widgets out.
 
 ## Route matching
 

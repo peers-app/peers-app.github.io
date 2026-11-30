@@ -925,9 +925,8 @@ function GroupWithLook({ groupId, fallback }: GroupRowProps) {
   stripe beside text in the normal text color.
 - `Icon` draws any icon reference (`bi:house-fill`, one emoji) or Bootstrap class.
 - People change a group's look in Peers: the group switcher's menu, and **Info → Change color
-  and icon** on the group's page. It's rare, so a package only shows looks and doesn't need a way
-  in of its own. If you do add one, `openGroupAppearanceDialog(groupId)` opens Peers' dialog on
-  **Just for me**. Packages can read looks but not save them.
+  and icon** on the group's page. Packages, their screens included, can read looks but not save
+  them, so a package only shows looks and doesn't add a way in of its own.
 
 When your package sends an icon to another app through a package contract, keep writing a
 Bootstrap class so older versions of the receiving app can still draw it. Calendar 0.1.14 and
@@ -1208,6 +1207,8 @@ export default definePackage((pkg) => {
 - `pkg.requestsDelegate({ level, why })` asks the person to let the package act for them
   through the Tool Catalog, up to `level` ([System Delegates](../System/Delegates.md)). It
   grants nothing by itself.
+- `pkg.globalWidgets` lists what the package draws over every app
+  ([Global widgets and commands](./global-widgets)).
 - `pkg.onStart(fn)` runs background work when the worker starts ([below](#background-work)).
 
 ## Declaring a contract other packages implement

@@ -91,12 +91,16 @@ your other devices, but your device refuses, before it sends anything, every pac
 to a system contract on another device (System Packages,
 System Host Shell, App Updates, Device Operations, and the rest).
 
-**Current limitation:** forwarded package-contract calls still arrive as the sending user;
-the package identity and consume limits do not cross devices. A Self-level tool in a
-package contract can therefore run with that user's authority on the target. The
-system-contract refusal does not solve this broader authority propagation problem.
+Update both devices for the receiving device to recognize calls from a package's handlers
+and isolated screens as that package's calls. With an older version on either device, a
+package tool can receive the call as the sending user.
 
-This restriction applies to remote calls from both sandboxed and privileged packages.
+The receiving device enforces its own limits on a package's use of another package's tools.
+Peers currently has no setting for those limits. A tool that requires Self can still run
+when the sending user has that authority on the receiving device.
+
+The refusal of system contracts applies to remote calls from both sandboxed and privileged
+packages.
 Use `ctx.callRemoteTool` from a handler for remote package-contract tools.
 
 A coding agent that runs the `peers` CLI on your device acts as you, locally and on your

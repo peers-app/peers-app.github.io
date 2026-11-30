@@ -359,9 +359,12 @@ the sender. `mail` is policy, like `remoteAccessLevel`, so it can change on a fr
    both access levels on the selected provider's tool. The package must be loaded in that group.
 
 Packages cannot call system contracts on another device. The user's own UI and CLI calls
-can reach remote system contracts where those contracts permit it. Forwarded package calls
-currently arrive as the sending user; package identity and consume limits do not cross
-devices. See [Trust](../System/Trust.md) for that limitation.
+can reach remote system contracts where those contracts permit it. Update both devices when
+your handler or isolated screen calls a tool on a target device. The target then treats the
+call as your package's, at the sending user's role, and applies its own limits on that
+contract. With an older version on either device, the target treats the call as the sending
+user's own. A tool called through System Mail runs as the person who sent the mail. See
+[Trust](../System/Trust.md).
 
 ### Local UI-to-host contracts
 
@@ -373,8 +376,13 @@ a connection, and reattaches
 subscriptions after reconnecting. `useRows` and `useTool` from `@peers-app/peers-ui` keep
 React views current. Tests can use `mockHostContract` from `@peers-app/peers-sdk/testing`.
 
-A screen's calls act as its package, at the signed-in user's role: they reach the contracts
-the package provides and the ones it declares with `pkg.consumes(...)`, and nothing else. See
+A screen can call the contracts its package provides or consumes. When a screen calls as its
+package, it uses the signed-in user's role and has the same consume limits on another
+package's tools as its worker. Peers currently has no setting for these limits.
+On this device the screen calls System Mentions, System Groups, System Contract Catalog and
+System Files as the user. Omit the target device for these four. Without a declaration,
+an isolated screen has read-only access to Peers' built-in providers for all four. Declaring
+System Groups still gives the screen only read access to Peers' group looks. See
 [Isolated screens](./isolated-screens) and
 [Using the contract from a UI](./declaring-a-package#using-the-contract-from-a-ui).
 

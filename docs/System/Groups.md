@@ -177,16 +177,18 @@ and looks, and saves a look. It answers only on the device itself.
 | `setGroupAppearance({ groupId, layer, look })` | Replaces one layer: `mine` for your own, `everyone` for the group's (admins only; not for Personal). |
 
 - A caller in Personal sees every group you're in; a caller in a group sees only that group.
-- The reads need Reader; `setGroupAppearance` needs Writer in the context it's called in
-  (Personal, where you have every right, for Peers and the CLI). Packages can't set a look, and a
-  package's screen can't either.
+- The read tools need Reader. `setGroupAppearance` needs Writer in the context you call it in.
+  Peers' group controls use Personal. The CLI defaults to Personal and uses the group you name
+  with `-c <groupId>`. Package handlers and isolated screens can only read Peers' group looks,
+  even when the package declares System Groups.
 - `listGroups`, `groups` and `shown` give only values this Peers can draw: `bi:<name>` or one
   emoji, a palette name or lowercase `#rrggbb`, plus `colorHex`. `everyone` and `mine` are
   checked the same way, but keep an icon from another set, so an editor sends it back unchanged.
 - Packages may read, but only for you: a call acting for someone else, or arriving from another
   device, is refused. Saving is for you (the UI, the CLI, an agent). A package can't save a look,
-  even one acting for you under an [Acts for you grant](./Delegates.md); it opens the
-  color-and-icon dialog instead. For packages, see
+  even one acting for you under an [Acts for you grant](./Delegates.md). A color-and-icon dialog
+  opened from an isolated screen can't save your picks either: to change a look, open the dialog
+  from the group switcher or Group details. For packages, see
   [Groups, colors and icons](../Packages/declaring-a-package.md#groups-colors-and-icons).
 
 ## Who can change what

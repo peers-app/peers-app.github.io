@@ -15,20 +15,24 @@ What a screen reaches, and how, is what this page is about.
 
 ## What your screen reaches
 
-- **The contracts your package declares.** A screen's `hostContract` calls act as your package:
-  they reach the contracts it provides and the contracts it consumes (`pkg.consumes(...)`, API and
-  UI), at the user's role in each group. A call to anything else is refused with `Permission
-  denied: package … doesn't consume …`. Declare every contract your screens use, including system
-  contracts such as System HTTP or System Files when you call them yourself.
+- **The contracts your package declares.** A screen's `hostContract` calls reach the contracts
+  your package provides and consumes (`pkg.consumes(...)`, API and UI). Except for the four system
+  contracts below, it calls as your package, at the user's role in each group. Declare any other
+  contract your screens use, including System HTTP, or the call is refused with `Permission
+  denied: package … doesn't consume …`. When both devices are up to date, another device treats
+  your screen's tool calls as your package's, just as it treats your handler's. See
+  [Remote tool calls across devices](./contracts#remote-tool-calls-across-devices).
 - **What Peers' own components use.** Mention chips and the editor's mention picker, group colors
   and icons, pieces, and `useFileUrl` work in every screen without declaring anything. Without a
-  declaration, a screen can only read through those contracts (System Mentions, System Groups,
-  System Contract Catalog and System Files). To save a file from a screen, declare System Files
-  (`pkg.consumes(SystemFiles)`). Otherwise the save is refused with `Permission denied: 'startSave'
-  needs Writer (40): package … doesn't consume …, so its screens can only read it`. A group's
-  color and icon are set only in Peers, never by a package.
-- **Contracts that refuse packages refuse your screens too.** System Packages, App Updates and the
-  other admin contracts aren't for packages; the Packages screen and the CLI use them.
+  declaration, the built-in providers for System Mentions, System Groups, System Contract Catalog
+  and System Files give the screen read-only access. To save a file from a screen, declare
+  System Files (`pkg.consumes(SystemFiles)`). Otherwise the save is refused with `Permission denied: 'startSave'
+  needs Writer (40): package … doesn't consume …, so its screens can only read it`. A screen
+  reaches these four as the signed-in user, on this device. Omit the target device when calling
+  them. An isolated screen can only read Peers' group looks, even when your package declares
+  System Groups. People change colors and icons in the group switcher or Group details.
+- **Admin tools.** A tool that refuses package callers also refuses a screen calling as its
+  package. Use Peers or the CLI for System Packages and App Updates.
 - **The tables Peers shares with screens, read only.** `Groups`, `GroupMembers`, `Users`,
   `Devices`, `Packages` and `PackageVersions` can still be read from a screen, and your own
   package's tables read and written. Other legacy calls, such as `dbQuery` or writes to those
@@ -53,7 +57,8 @@ What a screen reaches, and how, is what this page is about.
   opens in the browser, and a `#path` link navigates your tab.
 - Your own keyboard shortcuts work while your screen has focus. A ⌘ or Ctrl key your screen doesn't
   handle (it doesn't call `preventDefault`) goes on to Peers, so ⌘K and the other app shortcuts work
-  from inside your screen. Call `preventDefault` for a shortcut you take over.
+  from inside your screen. Call `preventDefault` for a shortcut you take over. For a shortcut that
+  works from any app, register a [command](./global-widgets#commands).
 - `alert`, `confirm`, file inputs, downloads and the clipboard work.
 
 ## What a screen can't do
@@ -63,8 +68,9 @@ What a screen reaches, and how, is what this page is about.
   Call System HTTP from your provider code instead. Images and media from the web still load.
 - Load scripts, styles or fonts from URLs. Bundle what your screen needs into your UI bundle.
 - Embed frames of its own.
-- Draw over other apps. `registerGlobalOverlay` from a screen draws only inside your own screen
-  for now.
+- Draw over other apps. Declare a [global widget](./global-widgets) instead;
+  `registerGlobalOverlay` from a screen draws only inside your own screen.
+- Use the microphone or the camera: a frame's origin is opaque, and browsers refuse it media.
 
 ## Styles
 
@@ -94,9 +100,9 @@ reaching the screen around it.
 
 ## Packages that still run in the Peers window
 
-Tasks, Operator, Voice Hub and Family Hub still run in the Peers window, for things isolated
-screens can't do for them yet (an overlay over every app, the microphone, other apps' widgets by
-id). Every other package, yours included, runs isolated.
+Operator, Voice Hub and Family Hub still run in the Peers window, for things isolated screens
+can't do for them yet (the microphone, a secret variable written from a screen, other apps'
+widgets by id, Family Hub's web pages). Every other package, yours included, runs isolated.
 
 ## Testing
 
@@ -107,6 +113,7 @@ selector that starts with `peers-frame:<frameId> >>> `.
 
 ## Related topics
 
+- [Global widgets and commands](./global-widgets)
 - [Routes and UI](./routes-and-ui)
 - [UI contracts](./ui-contracts)
 - [Contracts](./contracts)
