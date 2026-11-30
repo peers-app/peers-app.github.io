@@ -64,6 +64,13 @@ is opened elsewhere.
 Once someone is a contact, they can be invited into any of your groups directly
 with no new link: see [Groups](./Groups.md#joining-a-group).
 
+## Remove a contact
+
+Open the person under **Identity → People** and choose **Delete** from the menu beside
+**Save**. Peers forgets them on all your devices, along with the trust level you gave them. If
+you still share a group, they stay in it and on your people list as a group member: take them out
+of a group from that group's members.
+
 ## Trust
 
 Saving a contact does not grant them anything beyond the ability to address you
