@@ -7,8 +7,8 @@ title: App updates
 
 The desktop app updates itself from the Peers release feed. This page covers when
 updates download and install, the per-device settings, the update badge, and updating
-another device remotely. The PWA and headless hosts do not update themselves; a browser
-picks up a new PWA build when the page reloads.
+another device remotely. The PWA updates itself from peers.app (see [The PWA](#the-pwa));
+headless hosts do not update themselves.
 
 ## Default: install on restart
 
@@ -112,6 +112,28 @@ The section is hidden when the device cannot restart itself (PWA, headless), run
 without App Updates, or does not trust you as Self.
 If a device is unreachable, **Retry** checks it again. After a restart request, the panel
 refreshes its status for up to three minutes, waiting for each response before polling again.
+
+## The PWA
+
+The PWA (Peers at peers.app in a browser, or installed on a phone's Home Screen) keeps a
+copy of itself on the device and opens from it, so it starts without waiting for the
+network: on a weak signal, on Wi-Fi that has no internet, or offline. That holds once you
+have signed in in that browser, or opened the installed app; a first visit and the
+peers.app pages for signing up, your account and invites still need the network.
+
+- Each time it opens, and when you come back to it while it stays open (at most once an
+  hour), the PWA checks peers.app for a new version and downloads it in the background.
+- A downloaded version runs from the next time the PWA opens after it has fully closed:
+  every Peers tab and window in that browser, including the installed app (swipe it away
+  on a phone). Until then the version you're using keeps running; reloading the page
+  doesn't switch.
+- A phone can keep an installed app open in the background for days, so a new version can
+  take that long to reach it. To pick one up sooner, open the app online for a minute, then
+  close it and open it again.
+- On **Initialization failed** or **Something went wrong**, choose **Retry** or **Reload**.
+  If an update has already downloaded, it starts right away, even offline. Otherwise Peers
+  looks for an update and starts it if it downloads in time. If peers.app doesn't answer
+  within a few seconds, Peers reloads the version you're using.
 
 ## How devices hear about a release
 

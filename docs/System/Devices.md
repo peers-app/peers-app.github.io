@@ -134,7 +134,9 @@ connect to it, so update it on the device itself:
 
 - **Desktop app:** it checks the release feed at launch, downloads the update,
   and installs it the next time Peers quits (see [App updates](./App-Updates.md)).
-- **PWA:** reload the page.
+- **PWA:** it downloads the new version while it's open and runs it the next time it opens
+  after every Peers tab and window in that browser has closed, including the installed app
+  (see [App updates](./App-Updates.md#the-pwa)).
 - **Headless host:** it doesn't update itself. Rebuild it from a current
   `peers-headless` (`npm run build`) and start it again.
 

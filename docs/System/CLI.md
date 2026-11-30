@@ -565,6 +565,15 @@ size with `peers db query "PRAGMA page_count" --device <deviceId> -c <groupId>` 
 `PRAGMA page_size`), and its free pages with `PRAGMA freelist_count`. A phone's PWA is reachable
 only while it's open on screen.
 
+When its first screen shows, the PWA logs one `[Perf] startup` line with the time spent in each
+phase. In the `page` phase, `document` says how long the page took to arrive. A launch from the
+app's saved copy says `from cache`. A launch that tried the network says `from network`, even
+if the browser opened a saved page after the request failed. The time includes that wait.
+
+A `[PWA] New version downloaded` line means a new version is ready and runs from the next launch
+(see [App updates](./App-Updates.md#the-pwa)). Find them with
+`peers logs --device <deviceId> -q "[Perf] startup"` and `-q "[PWA] New version"`.
+
 ### `peers contacts`, `peers groups`, `peers invites` — Invites
 
 Manage groups and issue, accept, and review [invites](./Invites) from the terminal. These
