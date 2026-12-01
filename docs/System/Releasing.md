@@ -57,6 +57,20 @@ in `peers-electron/electron-builder.js`). npm publishing uses the login from
 built by the `Build and Release` workflow in `peers-electron` from Actions
 secrets when Step 3 pushes the tag.
 
+Every executable, DLL and native module in the Windows build is signed with
+Azure Trusted Signing (`peers-electron/azure-sign.js`), because Smart App
+Control (on by default on a fresh Windows 11) and App Control policies refuse
+to load an unsigned one. Before December 2026 only `Peers.exe` and its
+installer were signed, so Peers couldn't create an account on such a PC.
+
+- electron-builder signs `.exe` files, and `.dll` and `.node` files through
+  `win.signExts`.
+- The `afterSign` hook (`peers-electron/windows-binaries-signing.js`) then
+  signs anything still unsigned, such as `resources/peers-webrtc.exe`. It
+  fails the build if a binary still lacks a valid signature.
+- A file that already has a valid signature, such as Microsoft's
+  `d3dcompiler_47.dll`, keeps it.
+
 That workflow builds `peers-sdk`, `peers-device`, `peers-isolate` and
 `peers-cli` at the same tag, so a re-run rebuilds the same release. A
 re-run also uses the workflow file as it was at that tag. To rebuild a release
