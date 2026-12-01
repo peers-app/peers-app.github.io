@@ -37,6 +37,12 @@ the top, then its subtasks. The path above the page goes back up. Click the arro
 **done/total** count to zoom into it, or press ⌘] (Ctrl+] elsewhere) on it; ⌘[ or ⌘, zooms back
 out.
 
+The ← and → under the group picker go back and forward through every task you've selected and
+every page you've zoomed into, as in a browser: clicking or arrowing to a line, search, a link,
+and zooming in or out are each a step. Going back or forward zooms to that page and selects that
+task again; the details beside the page stay open or closed as they are. Your mouse's back and
+forward buttons do the same. The history starts over when Peers restarts.
+
 Each task's status is the shape of its bullet: a ring with a dot is in the Inbox, a half-filled
 ring is In Progress, a ring is Queued, a dashed ring is Backlog, a moon is snoozed, and a filled
 check is done. Click the bullet
