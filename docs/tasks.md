@@ -33,13 +33,13 @@ doesn't list it under a status, and can only change its status, not edit it.
 
 The page shows your top-level tasks, each group under its own heading when several groups are in
 view. Zoom into a task and it becomes the page: its status, title, group, progress and details at
-the top, then its subtasks. The path above the page goes back up. Click the arrow next to a task's
-**done/total** count to zoom into it, or press ⌘] (Ctrl+] elsewhere) on it; ⌘[ or ⌘, zooms back
-out.
+the top, then its subtasks. The path at the top, on a row of its own above the buttons, goes back
+up. Click the arrow next to a task's **done/total** count to zoom into it, or press ⌘]
+(Ctrl+] elsewhere) on it; ⌘[ or ⌘, zooms back out.
 
-The ← and → under the group picker go back and forward through every task you've selected and
-every page you've zoomed into, as in a browser: clicking or arrowing to a line, search, a link,
-and zooming in or out are each a step. Going back or forward zooms to that page and selects that
+The ← and → at the left of the row of buttons go back and forward through every task you've
+selected and every page you've zoomed into, as in a browser: clicking or arrowing to a line,
+search, a link, and zooming in or out are each a step. Going back or forward zooms to that page and selects that
 task again; the details beside the page stay open or closed as they are. Your mouse's back and
 forward buttons do the same. The history starts over when Peers restarts.
 
@@ -51,7 +51,7 @@ it folds away. Under each list, Backlog tasks fold into one **N later** line and
 one **N done** line; click either to show them, and **Hide** to fold them again. The first words
 of a task's details show under its title.
 
-**Show** (at the top right) picks what the outline shows:
+**Show** (the last buttons in the row above the page) picks what the outline shows:
 
 - **Open:** open tasks, with Backlog and done ones folded (the default).
 - **Now:** what's in progress, and the tasks above it, so you see where it sits.
@@ -114,10 +114,15 @@ ones, and tasks that already have subtasks come first. Each result shows its gro
 it's under. Tasks whose details match come after. You can also drag a task onto another in the
 outline.
 
-Your unlogged time and the **Details** button sit in the middle of the row above the page. Click
-the time to pause, resume or reset the timer (paused, you can type a new time), and to log the
+The row of buttons sits over the page's title: the menu (☰), your unlogged time and the
+**Details** button, then search and **Show** (Open, Now, Upcoming, All, Done). Click the time to
+pause, resume or reset the timer (paused, you can type a new time), and to log the
 time: to the current task (the one selected, or else the page's task), or to one of the open tasks
 you logged time to most recently. Completing a task logs the time to it, as before.
+
+The menu holds Tasks' settings for the computer you're on. **Timer overlay** floats the running
+timer and what's in progress over Peers' other apps while the timer runs; drag it where you like.
+It's off until you turn it on (Tasks 0.33.33 and later; before that it was on).
 
 Search (⌘P) finds open tasks by their title and details as you type, and closed ones by full text
 a moment later; pick one to go to it. Paste a task's id (or a `peers://task/` link) to find just
