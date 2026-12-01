@@ -12,9 +12,10 @@ It is separate from [Network Viewer](./Network-Diagnostics.md): Devices is
 where you name, pair, and forget installations; Network Viewer is the
 connection diagnostic.
 
-The current installation is marked **This device**. Every row shows its name,
-online/offline state, latest path when connected, and human-readable last seen
-time. Open a row for its ID and management actions. **Forget** stays on the
+The current installation comes first, marked **This device** on the right.
+Every other row shows its online/offline state and, when connected, its latest
+path there. Each row shows the device's name and when it was last seen. Open a
+row for its ID and management actions. **Forget** stays on the
 detail screen rather than being a dominant list action. For another desktop
 device, the detail screen also shows its app version and **Update & restart**
 (see [Update another device](./App-Updates.md#update-another-device)).
