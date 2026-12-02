@@ -44,7 +44,7 @@ A field whose schema Peers can't map to one of its types, such as `z.record()`, 
 
 ## Local-only tables
 
-A table whose metadata sets `localOnly` keeps its rows on the device that writes them. Peers records no change rows for it, so nothing about its rows syncs. System tables such as console logs and sync bookkeeping work this way.
+A table whose metadata sets `localOnly` keeps its rows on the device that writes them. Peers records no change rows for it, so nothing about its rows syncs. System tables such as sync bookkeeping work this way.
 
 For package tables, the schema still syncs through `TableDefinitions`. So every device in the group has its own, separate copy, and a device keeps the table out of sync even before it loads the package that declared it.
 

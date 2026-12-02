@@ -456,7 +456,7 @@ Timeouts scale with fleet size: `scaledTimeoutMs(n)` is `base + perDevice × n`.
   device's selected dev build to stable (or selects the existing stable build of that
   version) so other devices run it
 - `device.handle.onEvents(prefix, handler)`, `device.handle.waitForEvent(...)`
-- `device.handle.logs({ sinceMs, level, textSearch })` reads `ConsoleLogs`
+- `device.handle.logs({ sinceMs, level, textSearch })` reads the device's stored log lines ([Telemetry](Telemetry.md)); `textSearch` words must all appear in the message
 - `device.handle.connectedDevices()`, `verifiedPeers()`, `waitForPeer(deviceId)`
 - `device.handle.cli(["db", "tables"])` runs the real CLI against this device and
   returns stdout, rejecting on a non-zero exit; `device.handle.cliResult(args)`
@@ -502,7 +502,7 @@ Each run writes `artifacts/<name>-<timestamp>/`:
 | `sync-latency-*.json` | Convergence percentiles written by the scale scenarios |
 | `resources.json` | RSS per child at stop |
 | `connectivity-report.json` / `.md` | Opt-in Home bench metrics, timelines, medians and optional baseline comparison |
-| `failure/` | On a failed test: final mesh, last 200 `ConsoleLogs` rows per device, summary |
+| `failure/` | On a failed test: final mesh, last 200 log lines per device (`failure/logs`), summary |
 
 On success the directory is deleted unless `PEERS_HARNESS_KEEP=1` or the fleet
 was started with `keepArtifacts: true` (the scale scenarios do this because the

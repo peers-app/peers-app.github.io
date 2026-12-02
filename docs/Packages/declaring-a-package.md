@@ -1796,6 +1796,9 @@ provides the web platform basics that carry no authority:
 Timers return numeric ids. A timer or microtask callback that throws or rejects is logged with
 `console.error` instead of stopping the package. Package `console` output is recorded in the
 device's logs, as it is for privileged packages: `peers logs -p worker -s "<package name>"`.
+What a package logs as an object is recorded as the line's data, which metrics can read; a
+package can also declare its own metrics and triggers with `pkg.metrics` and `pkg.triggers`
+(see [Telemetry](../System/Telemetry.md#declaring-a-packages-metrics-and-triggers)).
 
 Anything that carries authority stays behind a contract: the network (System HTTP), files,
 processes, and other packages. There is no `fetch`, `process`, `require`, or `Buffer`.

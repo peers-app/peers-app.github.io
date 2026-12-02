@@ -505,7 +505,8 @@ you type.
 
 ### `peers logs` — Logs
 
-Query and tail console logs from the app.
+Query and tail the log lines a device stores. Each line has its text and the data logged with it;
+metrics, contract calls and alerts are in [Telemetry](Telemetry.md) (`peers eval 'peers.Telemetry.listMetrics()'`).
 
 ```bash
 # Show last 50 logs
@@ -532,6 +533,12 @@ peers logs -p electron
 # What a package's worker printed (privileged or sandboxed)
 peers logs -p worker -s "Kube Tools"
 
+# One kind of line, with its data
+peers logs --event sync.finished --full
+
+# Everything logged in one trace (a call and the calls it made)
+peers logs --trace <traceId>
+
 # Output as JSON for processing
 peers logs --json | jq
 
@@ -547,21 +554,26 @@ peers logs --device <deviceId> -f
 | `-f, --follow` | Follow mode — continuously show new logs |
 | `-l, --level <levels>` | Filter by log level(s), comma-separated: `debug`, `info`, `log`, `warn`, `error` |
 | `-e, --error` | Shorthand for `--level error` |
-| `-w, --warn` | Shorthand for `--level warn,error` |
-| `-p, --process <name>` | Filter by process: `electron`, `ui`, `headless`, or `worker` (package workers) |
-| `-s, --source <source>` | Filter by source: a module, or the package's name for `worker` lines |
-| `-q, --search <text>` | Search in log messages |
+| `-w, --warn` | Add `warn` to the levels shown |
+| `-p, --process <name>` | Filter by process: `electron`, `ui`, `pwa`, `headless`, `services`, or `worker` (package workers) |
+| `-s, --source <source>` | Filter by source: a module (`Mesh`, `Sync`), or the package's name for `worker` lines |
+| `--package <id>` | Lines a package's code wrote |
+| `-g, --group <id>` | Lines about a group |
+| `--event <name>` | Lines with this event, such as `sync.finished` |
+| `--trace <id>` | Lines written in one trace |
+| `-q, --search <text>` | Words that must all appear in the message |
 | `--since <minutes>` | Show logs from last N minutes |
 | `-n, --limit <count>` | Maximum logs to show (default: 50) |
-| `--full` | Show full context objects and stack traces |
+| `--full` | Show each line's data and trace in full |
 | `--json` | Output as JSON (one object per line) |
-| `-c, --context <id>` | Data context on the target; personal by default |
-| `--device <id>` | Query a directly connected device |
+| `--device <id>` | Read a directly connected device of yours |
+
+Lines belong to the device, not to a group, so `--context` is ignored.
 
 Follow mode polls serially and reports polling failures on stderr. A successful poll resets
 the failure count; three consecutive failures stop the command with a nonzero exit instead
 of leaving a disconnected or unauthorized session running silently. In `--json` mode,
-stdout remains newline-delimited log records.
+stdout remains newline-delimited log records, each with its `logId`.
 
 On the desktop app, unexpected failures are logged rather than shown as a popup, so an
 unattended device keeps running and the cause is in its log. That covers errors nothing
@@ -988,7 +1000,7 @@ The CLI makes Peers fully accessible to AI coding assistants and automation scri
 
 ## Architecture
 
-The CLI connects to the running Peers desktop app via a local WebSocket (Socket.IO). On first launch, the app writes an auth token to `~/peers/cli/cli-auth.json` that the CLI uses to authenticate. Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and `app restart|quit` call versioned system contracts over that socket. The `db` command still uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that desktop as a bridge to a versioned System Device Operations or System Logs contract over an existing verified device connection.
+The CLI connects to the running Peers desktop app via a local WebSocket (Socket.IO). On first launch, the app writes an auth token to `~/peers/cli/cli-auth.json` that the CLI uses to authenticate. Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and `app restart|quit` call versioned system contracts over that socket. The `db` command still uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that desktop as a bridge to a versioned System Device Operations or System Telemetry contract over an existing verified device connection.
 
 The Device Operations surface is deliberately portable: status, bounded read-only SQL, tool
 listing/lookup/execution, and logs. It does not expose arbitrary shell, filesystem, or

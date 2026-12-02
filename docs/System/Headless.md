@@ -257,7 +257,7 @@ move an existing WebRTC connection to it; see
 - Installs `peers-core` from the local bundle (S3 only
   when `--services-url` is not `none`)
 - Registers the Node isolated-package runtime
-- Captures console output into `ConsoleLogs`
+- Captures console output into its telemetry database (`<db>/telemetry`; see [Telemetry](Telemetry.md))
 - Serves the same socket.io RPC and system contracts the CLI already uses,
   including [System Packages](./Packages.md): `peers packages import`, `create`,
   `install`, `reload`, and `uninstall` work exactly as on Electron. The provider

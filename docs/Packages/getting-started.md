@@ -249,7 +249,9 @@ into the source: the artifact format does not distribute package-directory asset
 The provider uses the Node version shipped with its host (Electron's embedded Node on desktop).
 What the provider and its child processes write to standard output and standard error is
 recorded in the device's logs, as process `worker` with the package's name as the source
-(`peers logs -p worker -s "<package name>"`), and also goes to the host's output. Very long
+(`peers logs -p worker -s "<package name>"`), and also goes to the host's output. The provider's
+own `console` calls arrive as data: an object it logs is the line's data, which
+[metrics](../System/Telemetry.md) can read. Very long
 lines are cut, and more than 100 lines a second are dropped and counted. Contract traffic uses a
 separate channel, so logging doesn't interfere with it.
 

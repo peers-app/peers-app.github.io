@@ -310,9 +310,10 @@ observable supplies `missingChangeCount` for status displays.
 
 ## Reading remote logs
 
-Every directly connected device includes **Remote Console Logs** in its details. This
-reads that device's local logs over its current connection; the logs are not copied into
-the requesting device's database. The remote provider permits the request only when the
+Every directly connected device includes **Remote logs** in its details. This
+reads that device's stored log lines ([Telemetry](Telemetry.md)) over its current
+connection; the lines are not copied into the requesting device's database. The
+**Monitoring** app reads any of your devices the same way, with its device picker. The remote provider permits the request only when the
 verified caller has exact `TrustLevel.Self` in the provider's personal context. `Self`
 is full remote contract access, not a read-only diagnostics permission.
 
@@ -708,17 +709,23 @@ published protocols were known. Older devices leave `dialHints` out.
 `recipient-unknown` means this device has not yet received the target's verified identity.
 Keep the devices online so their device lists can catch up.
 
-Each attempt outcome and episode summary produces one `[Mesh]` line with a JSON
-payload; intermediate stages are available through the tool. Each admitted
-connection removal also emits a compact `[Mesh] lost` line immediately, with
-`deviceId`, `path`, `livedMs` since admission, and `replaced`. A replacement is
-logged but does not start a connection-loss episode. Filter and tail:
+Each attempt outcome and episode summary produces one `[Mesh]` line; intermediate
+stages are available through the tool. Each admitted connection removal also emits
+a compact `[Mesh] lost` line immediately, with `deviceId`, `path`, `livedMs` since
+admission, and `replaced`. A replacement is logged but does not start a
+connection-loss episode. The console shows each line with its JSON payload; the
+stored line carries the payload as data, with the event `mesh.attempt`,
+`mesh.episode` or `mesh.lost`. Filter and tail:
 
 ```bash
-peers logs --search '[Mesh]' --since 30 --full
-peers logs --device <phone-device-id> --search '[Mesh]' --since 30 --json
-peers logs --search '[Mesh]' --follow --full
+peers logs --source Mesh --since 30 --full
+peers logs --event mesh.attempt --device <phone-device-id> --since 30 --json
+peers logs --source Mesh --follow --full
 ```
+
+[Telemetry](Telemetry.md) keeps them as metrics too: `mesh.attempt.duration`,
+`mesh.attempt.failures` (by stage and reason), `mesh.lost` and
+`mesh.episode.duration`, for days after the lines are gone.
 
 Peers Services collects attempts and relay/churn counters but disables episodes
 and coverage measurement. Its episode lists are empty and percentile sample
