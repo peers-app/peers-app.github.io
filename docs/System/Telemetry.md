@@ -15,6 +15,19 @@ A metric is kept per minute, hour and day, with counts, sums, averages and perce
 the lines it came from: logs are kept for a week, minute rows for two days, hour rows for 90 days
 (30 on the PWA), and day rows indefinitely.
 
+If the telemetry database is damaged, Peers replaces it with a new, empty one at startup, and
+logs where the old one went:
+
+- **Desktop and Services** keep it beside the new one, as `…_telemetry.unusable-<time>.sqlite`
+  (with its `-wal` and `-shm`) in the databases folder, `~/peers/data/dbs/` on desktop.
+- **Headless** keeps it as `telemetry.unusable-<time>` in its data folder
+  (`~/peers/headless/data/` by default).
+- **The PWA** deletes it.
+
+A kept copy is only there in case you want to recover something from it; delete it when you
+don't. A database that's only busy or locked, or on a full disk, is kept and tried again next
+time, and until then metrics and alerts work in memory only.
+
 **Triggers** watch metrics. Each device checks them once a minute against its own metrics, and a
 trigger that fires notifies you, or calls a tool. When its condition stops holding it resolves, and
 its notification is withdrawn. When notifications are enabled, each firing gets its own,
