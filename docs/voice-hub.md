@@ -409,6 +409,16 @@ is done again. Within one request, the same change (the same item added, or the 
 made once, even if the assistant tries it again in a later step. Alike changes asked for together,
 such as "set two ten minute timers", are all made.
 
+A request that failed isn't tried again on its own: say "try that again" to retry it. When you
+only describe something ("I had decaf coffee", "it gave Isaac a point too"), nothing changes.
+Voice Hub says what it understood, and asks what you'd like changed. When you say something went
+wrong, it looks it up first (the list, or the points) and tells you what it finds, since it can't
+see what earlier requests changed. In an Interactive conversation your words are handed over
+once: when the assistant hands over a request without you saying anything new, Voice Hub doesn't
+run your last words again. To fix a mistaken points change, say "undo that" (Family Hub 0.7.0
+and later): it's removed as if it never happened, where giving or taking points back would still
+show in today's earned and lost.
+
 Cancel stops further discovery, model requests, and skill calls, and aborts active Voice Hub HTTP.
 An already-running skill may finish; cancellation does not undo changes it has made.
 
