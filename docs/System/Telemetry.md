@@ -104,6 +104,7 @@ To read another of your devices, start from it by name, as in
 | --- | --- |
 | `readLogs` | Stored lines, newest first. Filter by level, source, package, group, process, event, trace, words or time. Pass `after` (a `logId`) to follow new lines, oldest first, or `before` to page back. |
 | `clearLogs` | Delete this device's stored lines. Metrics stay. |
+| `ingestLogs` | How Peers' own window on this device stores the lines it logs. Packages and other devices can't call it. |
 | `listMetrics` | Every metric this device has: kind, unit, labels, series, when it last had a value. |
 | `queryMetric` | A metric over time: per `minute`, `hour` or `day` (chosen from the range unless you say), `count`, `sum`, `avg`, `min`, `max`, `last`, `p50`, `p90`, `p95`, `p99`, kept apart by the labels in `groupBy`, and with `histogram: true` the whole range's histogram. `where` keeps only the series whose labels equal its values; `exclude` leaves out those whose labels equal all of its values, as in `exclude: { contract: "System Telemetry" }` to leave out a monitor's own reads. |
 | `readSpans` | The latest contract calls, or only the slow (a second or more) and failed ones, which are kept a day. Filter by contract, provider, caller or trace. |

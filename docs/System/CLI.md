@@ -542,7 +542,7 @@ peers logs --trace <traceId>
 # Output as JSON for processing
 peers logs --json | jq
 
-# Read or follow a directly connected device's logs
+# Read or follow another of your devices' logs
 peers logs --device <deviceId>
 peers logs --device <deviceId> -f
 ```
@@ -566,7 +566,7 @@ peers logs --device <deviceId> -f
 | `-n, --limit <count>` | Maximum logs to show (default: 50) |
 | `--full` | Show each line's data and trace in full |
 | `--json` | Output as JSON (one object per line) |
-| `--device <id>` | Read a directly connected device of yours |
+| `--device <id>` | Read another of your devices, directly connected or through the mesh |
 
 Lines belong to the device, not to a group, so `--context` is ignored.
 
