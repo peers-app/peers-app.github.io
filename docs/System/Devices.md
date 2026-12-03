@@ -191,7 +191,10 @@ Two read-only system contracts list the devices and people a data context knows 
 - **System Devices** has one table, `Devices`: each device's `deviceId`, its owner's `userId`,
   the `name` you gave it, the `reportedName` it gives itself, its `trustLevel`, and when it was
   `firstSeen` and `lastSeen`. Your Personal one has every device you know of. A group's has its
-  members' devices.
+  members' devices. In a group, `lastSeen` estimates when the device was last connected, using
+  that device's clock. It updates on connection if the time is at least an hour old, then about
+  hourly while connected. A device that's running but not connected to that group can also
+  update it, for example when its network address changes.
 - **System Users** has one table, `Users`: each person's `userId` and `name`.
 
 You can read them with `get`, `list`, `count` and `findOne`, or follow them with `dataChanged`,
