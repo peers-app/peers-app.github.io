@@ -37,7 +37,9 @@ control it as fully as someone sitting at it:
   [System Host Shell](./Host-Shell.md) (`peers ui … --device`, `peers app restart --device`);
 - update and restart the app with [App Updates](./App-Updates.md#update-another-device);
 - query its database and run its tools with Device Operations
-  (`peers devices`, see the [CLI](./CLI.md)).
+  (`peers devices`, see the [CLI](./CLI.md));
+- read its logs, metrics and alerts with [System Telemetry](./Telemetry.md): Monitoring,
+  `peers logs --device`.
 
 Your own devices trust you as Self automatically: every device signed in to your account is
 you.

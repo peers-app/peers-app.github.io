@@ -45,18 +45,30 @@ If a package stops providing a metric you watch, or is still loading after a res
 values count until they leave the window or another owner takes over the metric. When you remove
 the last running copy of a package, Peers withdraws notifications from the package's own triggers.
 
-Metrics stay on the device that computed them. To see another of your devices, read it over the
-network: Monitoring's device picker, `peers logs --device`, or `Devices` in `peers eval` (below).
+Metrics stay on the device that computed them. You can read your other devices over the network
+with Monitoring, `peers logs --device`, or `peers eval`. You can also read a connected device
+that belongs to another account, such as a kitchen display, if it trusts you as
+[Self](./Trust.md#giving-self-to-another-account).
 
 ## The Monitoring app
 
-**Monitoring** (in Apps) shows one device's telemetry at a time. Pick the device at the top
-right: this one, or any of your own devices, which it reads over the network. It has six sections:
+**Monitoring** (in Apps) shows one device's telemetry at a time, and every device's at a glance
+in **All devices**. Pick the device at the top right: this one, any of your own devices, or
+another account's device that trusts you as Self while it's connected to this one. Another
+account's device is listed with the account's name first, as in "Blair · Laptop", or just
+"Kitchen" when the device has its account's name. Monitoring reads other devices over the
+network. If a device connects or its owner changes your access while Monitoring is open,
+choose **Refresh** in **All devices** to update the list. Monitoring has seven sections:
 
 - **Overview:**
   - errors, call p95 and failed dials over the last 24 hours, each with an hourly trend, and the
     telemetry database's size;
   - what's firing, and the latest firings.
+- **All devices** lists your devices, including offline ones, and the other accounts' devices
+  shown in the picker. Each row shows how many alerts are firing, errors and call p95 over the
+  last 24 hours, and the telemetry database's size. A row says when the device is unreachable,
+  refuses access, or runs a version without telemetry. Hover over the message for details.
+  Select a device's name to open its Overview.
 - **Metrics:** a chart of any metric over 1 hour to 30 days, with the statistic and the label to
   split it by, a histogram for distributions, and a table.
 - **Alerts:** each trigger's state and firings. Create, edit and delete your own triggers here.
@@ -82,7 +94,7 @@ peers logs -f                         # follow this device's lines
 peers logs -e --since 60              # errors in the last hour
 peers logs --event sync.finished      # one kind of line, with its data
 peers logs -p worker -s "Kube Tools"  # what one package's worker logged
-peers logs --device <deviceId> -f     # another of your devices
+peers logs --device <deviceId> -f     # follow a remote device's lines
 ```
 
 Everything else is in the **System Telemetry** contract, which `peers eval` reaches as
@@ -97,8 +109,10 @@ peers eval 'peers.Telemetry.alerts()'
 peers eval 'peers.Telemetry.status()'                           # database size, rows, stopped definitions
 ```
 
-To read another of your devices, start from it by name, as in
-`peers eval 'Devices.pc.peers.Telemetry.status()'` (see [Contracts at a prompt](CLI.md#repl)).
+To read another of your devices by name, use `peers eval 'Devices.pc.peers.Telemetry.status()'`.
+For a connected device on another account that trusts you as Self, use its device ID from your
+Personal context, as in `peers eval 'peers.Telemetry.on("<deviceId>").status()'`.
+See [Contracts at a prompt](CLI.md#repl).
 
 | Tool | What it does |
 | --- | --- |
