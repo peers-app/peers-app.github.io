@@ -62,7 +62,7 @@ on another device. The screenshot is still written on this one.
 | `reloadUI` | Reload the window, optionally bypassing the cache |
 | `screenshot` | PNG or JPEG of the window, base64, optionally scaled to `maxWidth` |
 | `quitApp`, `restartApp` | Quit or restart after replying |
-| `open` | An `http`, `https`, or `mailto` link in the browser, or a local path with the OS; other URL schemes are refused |
+| `open` | A link with the app the operating system has for it (the browser, the mail app, or another app, such as Obsidian for `obsidian://…`), or a local path with the OS. Script, data, file and network-share links (`javascript:`, `data:`, `file:`, `smb:` and a few others) are refused. It doesn't ask first: a link a person clicks in Peers asks before it opens another app |
 | `openInEditor` | A folder in VS Code (`code`) when installed, otherwise with the OS |
 | `copyVariableToClipboard` | A variable's value to the clipboard; decrypted on the host, never sent to the UI |
 
@@ -85,7 +85,7 @@ support up front.
 |---|---|
 | Desktop app | Everything |
 | Headless | `quitApp`, `restartApp` |
-| PWA | `open` (web links), `copyVariableToClipboard` |
+| PWA | `open` (links), `copyVariableToClipboard` |
 
 ## Related
 

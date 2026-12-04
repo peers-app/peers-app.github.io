@@ -60,11 +60,17 @@ the backticks (` ```js `), or pick it at the top right of the code block while t
 To leave a code block, press Enter three times at its end: the two empty lines go, and a new
 paragraph starts under it. In Threads, where Enter sends, it's Shift+Enter three times.
 
-**Web links.** Select some text, press ⌘⇧K (Ctrl+Shift+K on Windows and Linux), and type or
+**Links.** Select some text, press ⌘⇧K (Ctrl+Shift+K on Windows and Linux), and type or
 paste the address. Pasting an address over selected text links it too (the way to do it on a
-phone), and an address you type becomes a link by itself. Clicking a link opens it in your browser. With
+phone). Web and email addresses you type become links automatically. With
 the caret in a link, a box under it shows the address, with ✎ to change it and × to remove the
 link. ⌘K stays the command palette.
+
+Web links open in your browser and email links open in your mail app. For another app's link,
+such as an Obsidian note (`obsidian://open?vault=…`), Peers asks before opening it. Tick
+**Always open obsidian: links on this device** to skip that question for future Obsidian links.
+Choose **Ask again** in **Settings › Advanced** to restore it. A Peers link (`peers://note/…`,
+from **Copy link**) opens the note inside Peers. On desktop you can also open it from another app.
 
 ## Journals
 

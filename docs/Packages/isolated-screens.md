@@ -53,8 +53,9 @@ What a screen reaches, and how, is what this page is about.
 
 - `mainContentPath`, `goToTabPath`, `updateActiveTabTitle` and `closeCurrentTab` from
   `@peers-app/peers-ui` work as before: they act on your screen's own tab.
-- `openLink(url)` and `openMention(...)` work as before. A plain link to the web (`<a href="https://…">`)
-  opens in the browser, and a `#path` link navigates your tab.
+- `openLink(url)` and `openMention(...)` work as before. A plain link (`<a href="https://…">`,
+  another app's such as `obsidian://…`, or a `peers://` link) opens as
+  [`openLink`](./declaring-a-package#opening-a-link) opens it, and a `#path` link navigates your tab.
 - Your own keyboard shortcuts work while your screen has focus. A ⌘ or Ctrl key your screen doesn't
   handle (it doesn't call `preventDefault`) goes on to Peers, so ⌘K and the other app shortcuts work
   from inside your screen. Call `preventDefault` for a shortcut you take over. For a shortcut that

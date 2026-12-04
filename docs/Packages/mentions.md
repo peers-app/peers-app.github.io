@@ -133,6 +133,11 @@ A click on a chip finds the record in every group the user can read:
 Read the id (and `groupId`, if you declare `opensAnyGroup`) from the path with `mainContentPath`
 and show that record.
 
+A record's link opens the same way from outside Peers. In the desktop app, clicking
+`peers://note/<id>` in a browser, an email or another app (an Obsidian note, say) brings Peers to
+the front and opens the record. A link that starts Peers opens once it has loaded, and one that
+comes while the user is signing in opens once they're in.
+
 ## Mentions in your screens
 
 The editor and the markdown renderer in `@peers-app/peers-ui` handle mentions:

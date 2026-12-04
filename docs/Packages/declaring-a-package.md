@@ -1663,14 +1663,31 @@ export function newsIn(groupId: string) {
 
 ### Opening a link
 
-A UI opens a web page in the user's browser with `openLink` from `@peers-app/peers-ui`. It
-takes `http:`, `https:`, and `mailto:` links, and shows the user why when a link can't be opened:
+A UI opens a link with `openLink` from `@peers-app/peers-ui`, the same way Peers opens a link the
+user clicks:
+
+- **A web or mail link** (`http:`, `https:`, `mailto:`) opens in the browser or the mail app.
+- **Another app's link** (`obsidian://…`, `vscode://…`, `zoommtg://…`) opens after the user
+  confirms. Ticking **Always open obsidian: links on this device** skips the question for future
+  Obsidian links. **Settings › Advanced › Ask again** restores the question.
+- **A `peers://` link** opens inside Peers: a record's link (`peers://note/<id>`) opens the
+  record, as clicking its [mention](./mentions#opening-a-record) does.
+
+Script, data and file links (`javascript:`, `data:`, `file:`) and a few others that aren't safe to
+hand to the operating system are refused, and Peers shows the user why.
 
 ```tsx
 import { openLink } from "@peers-app/peers-ui";
 
 <button onClick={() => openLink(pullRequest.url)}>Open in GitHub</button>;
+<button onClick={() => openLink(vaultLink)}>Open in Obsidian</button>;
 ```
+
+Links in `MarkdownEditor` and `MarkdownWithMentions`, and plain `<a href>` links in an
+[isolated screen](./isolated-screens#navigation-links-and-the-keyboard), open this way too. A page
+can't open another app by itself: in the desktop app, navigating to a mail link or another app's
+link (setting `location.href`, or a link whose click your own handler stops) does nothing. Call
+`openLink`.
 
 ### Testing a UI
 
