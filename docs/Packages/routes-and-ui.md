@@ -147,6 +147,84 @@ Show a group with its own color and icon (`useGroups`, `GroupIcon`), and draw ic
 from data with `Icon`: see [Groups, colors and icons](./declaring-a-package.md#groups-colors-and-icons).
 peers-ui also exports the pickers Peers uses, `ColorPicker` and `IconPicker`.
 
+## Formatting in the markdown editor
+
+`MarkdownEditor` from `@peers-app/peers-ui` edits markdown text; [Mentions in your
+screens](./mentions.md#mentions-in-your-screens) covers its value, mentions, links and headings.
+By default it has a toolbar above the text. For a quieter editor, such as a message box or a
+document that should be just its text, hide the toolbar and offer formatting two other ways:
+
+```tsx
+import type { Observable } from "@peers-app/peers-sdk";
+import { type IEditorEffects, MarkdownEditor, MarkdownFormatRow } from "@peers-app/peers-ui";
+import { useRef, useState } from "react";
+
+// A press on your own button shouldn't take focus from the editor (and a phone's keyboard).
+const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
+
+function MessageBox(props: { text: Observable<string>; onMakeNote: (text: string) => void }) {
+  // One effects object per editor, kept for the editor's life.
+  const effects = useRef<IEditorEffects>({}).current;
+  const [showFormatting, setShowFormatting] = useState(false);
+  // Older Peers versions don't have the row.
+  const canFormat = typeof MarkdownFormatRow === "function";
+  return (
+    <>
+      <MarkdownEditor
+        value={props.text}
+        hideToolbar
+        selectionToolbar
+        selectionActions={[
+          {
+            iconClass: "bi-journal-plus",
+            label: "Make note",
+            onClick: () => props.onMakeNote(effects.getSelectedText?.() ?? ""),
+          },
+        ]}
+        effects={effects}
+      />
+      {canFormat && showFormatting ? <MarkdownFormatRow effects={effects} /> : null}
+      {canFormat ? (
+        <>
+          <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus}
+            onClick={() => setShowFormatting(!showFormatting)}>Aa</button>
+          <button type="button" onPointerDown={keepFocus} onMouseDown={keepFocus}
+            onClick={() => effects.insertText?.("@")}>@</button>
+        </>
+      ) : null}
+    </>
+  );
+}
+```
+
+- **`selectionToolbar`** shows a small bar over selected text: bold, italic, strikethrough, link
+  and code. It appears only with a mouse or trackpad, once the mouse button is up. On a touch
+  screen the system's own menu owns the selection, so show a `MarkdownFormatRow` there instead.
+- **`selectionActions`** adds your own buttons to that bar, after a divider. The selection stays
+  while one is clicked, so its handler can read and replace the selected text with
+  `effects.getSelectedText?.()` and `effects.replaceSelectionWithMention?.(...)`. They're on the
+  mouse bar only: on a touch screen, offer the same actions somewhere of your own.
+- **`MarkdownFormatRow`** is a row of the same buttons plus the three list kinds and quote, placed
+  wherever you want it, such as above a phone's keyboard behind an **Aa** button. Give it the
+  `effects` object you gave the editor. `formats` picks and orders the buttons (`INLINE_FORMATS`
+  and `ALL_FORMATS` are the two standard sets). Each button shows as on while the selection has
+  its format, and pressing it again takes the format off. Pressing one keeps the editor's focus,
+  selection and keyboard. **Link** is the exception: it opens the link field (as ⌘⇧K does),
+  where a link is added, edited or removed.
+- **`effects.insertText(text)`** types at the caret, in place of any selection, and focuses the
+  editor, as if the person had typed it. An **@** button inserts `@`: as with a typed `@`, the
+  mention picker opens once they type a name after it, if the `@` starts a word. It's there once
+  the editor has mounted, so call it with `?.`.
+
+The bar's and row's styles come with Peers' theme. Keyboard shortcuts work with or without
+them: ⌘B, ⌘I and ⌘⇧K (Ctrl on Windows and Linux), and markdown typed as you go (`**bold**`,
+`- ` for a list, `> ` for a quote).
+
+Older Peers versions ignore `selectionToolbar` and `selectionActions`, and have no
+`MarkdownFormatRow`, `INLINE_FORMATS`, `ALL_FORMATS` or `effects.insertText`: check
+`typeof MarkdownFormatRow === "function"` before showing an Aa or @ button, and call
+`effects.insertText?.(...)`.
+
 ## Keep your CSS to your own classes
 
 Your screens run in a frame of their own, so a stylesheet your UI bundle imports applies only
