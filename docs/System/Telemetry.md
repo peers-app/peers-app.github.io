@@ -8,8 +8,8 @@ own. Metrics come from three sources:
   they're written.
 - **Contract calls.** Every call Peers routes is timed, with no log line: which contract and
   operation, which package served it, who called, in which group, and whether it failed.
-- **Resource samples.** Once a minute: memory, CPU, event-loop delay, database sizes, and on the
-  PWA long tasks.
+- **Resource samples.** Once a minute: memory, CPU, event-loop delay, and on the PWA long tasks.
+  Database sizes every 15 minutes.
 
 A metric is kept per minute, hour and day, with counts, sums, averages and percentiles. It outlives
 the lines it came from: logs are kept for a week, minute rows for two days, hour rows for 90 days
@@ -144,8 +144,8 @@ definitions.
 | `calls.bytesIn`, `calls.bytesOut` | The size of a package's calls: its arguments, and the result it got back, in characters as sent. Same labels as `calls.duration`. |
 | `startup.ms` | How long the app took to start, by `stage` and process: `device-ready`, from the start of the device's startup (on the PWA, from the page opening), and on the PWA also `first-screen`. |
 | `startup.phase.ms` | On the PWA, how long each phase of the start took, by `phase`. |
-| `resource.rssMB`, `resource.heapMB`, `resource.cpuPercent`, `resource.eventLoopLagMs` | The process's memory, CPU and worst event-loop delay each minute. |
-| `resource.dbMB` | Each open database's size, by `name` (a group id, or `personal`). |
+| `resource.rssMB`, `resource.heapMB`, `resource.cpuPercent`, `resource.eventLoopLagMs` | The process's memory, CPU and worst event-loop delay each minute. The delay leaves out time the process wasn't running at all, such as a laptop asleep or an app the operating system paused in the background. |
+| `resource.dbMB` | Each open database's size, by `name` (a group id, or `personal`), read every 15 minutes. A trigger on it needs a window of 15 minutes or more. |
 | `resource.longTasks`, `resource.longTaskMs` | On the PWA, main-thread tasks over 50 ms. |
 | `logs.lines`, `logs.errors`, `logs.warnings` | Lines logged, by level, process, package and source; errors also by `error.name`. |
 | `sync.duration`, `sync.items` | Each sync with another device, by group. |
