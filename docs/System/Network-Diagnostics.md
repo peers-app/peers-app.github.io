@@ -150,6 +150,14 @@ A peer that isn't syncing the group (`… dropping it until it is ready`) is tri
 again with backoff for as long as the connection stays open, so you don't need to
 reconnect it.
 
+A group syncs with one device at a time. A peer that stops answering without closing its
+connection, such as a laptop that went to sleep, is pinged as soon as a call to it times
+out. If Peers receives a ping reply or other data from the device during the 10-second check,
+the connection stays open. If the device stays silent, Peers closes its connection (`Removing
+connection to …: no ping after a sync call to it timed out` in the log), so the group's
+syncs with other devices stop waiting on it. `sync.wait` in
+[Telemetry](./Telemetry.md#metrics-peers-keeps) shows how long syncs waited to start.
+
 Group details includes two synchronization actions:
 
 - **Sync now** notifies connected peers that the selected personal or group context may

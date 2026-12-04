@@ -149,6 +149,7 @@ definitions.
 | `resource.longTasks`, `resource.longTaskMs` | On the PWA, main-thread tasks over 50 ms. |
 | `logs.lines`, `logs.errors`, `logs.warnings` | Lines logged, by level, process, package and source; errors also by `error.name`. |
 | `sync.duration`, `sync.items` | Each sync with another device, by group. |
+| `sync.wait` | How long a sync waited to start, in milliseconds, by group. A slow device can delay changes from other devices in the same group. A sync records its wait when it finishes pulling changes, even if it reports an error afterward. A sync skipped because the group is caught up adds no sample. |
 | `mesh.attempt.duration`, `mesh.attempt.failures`, `mesh.lost`, `mesh.episode.duration` | Connection attempts, failures by reason, lost connections, and how long reaching every device took. |
 | `rpc.retries` | Calls retried after a timeout or an error. |
 
