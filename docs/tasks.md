@@ -118,7 +118,9 @@ The row of buttons sits over the page's title: the menu (☰), your unlogged tim
 **Details** button, then search and **Show** (Open, Now, Upcoming, All, Done). Click the time to
 pause, resume or reset the timer (paused, you can type a new time), and to log the
 time: to the current task (the one selected, or else the page's task), or to one of the open tasks
-you logged time to most recently. Completing a task logs the time to it, as before.
+you logged time to most recently. Completing a task logs the time to it, as before. Time spent in a
+meeting can go to the meeting instead: when Desk logs a meeting's time, it takes that time off
+this timer, so it isn't logged again to the next task.
 
 The menu holds Tasks' settings for the computer you're on. **Timer overlay** floats the running
 timer and what's in progress over Peers' other apps while the timer runs; drag it where you like.

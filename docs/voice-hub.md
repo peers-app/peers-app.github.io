@@ -403,6 +403,10 @@ tool's result and can continue with the required action before answering.
 A turn permits four rounds of skill calls, followed by a response-only summary. If a later model
 request fails after a skill succeeds, Voice Hub reports that the whole request was not completed.
 
+Voice Hub tells the assistant today's date, time and time zone, so "tomorrow", "Friday" and
+"12/24" mean what you'd expect. A date said without a year is the next one to come: in December,
+"January 5th" is next January.
+
 Each request acts only on what you just said. The conversation so far is there so that "add two
 more minutes to that", or "stop" after an alert, makes sense, but nothing an earlier request did
 is done again. Within one request, the same change (the same item added, or the same timer set) is
