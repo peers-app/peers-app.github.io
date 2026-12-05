@@ -815,7 +815,9 @@ event still completes the command. `watch` lists the grant first, then prints
 ### `peers delegates`: Delegate grants {#peers-delegates}
 
 Let a package act for you in a group, through [System Delegates](./Delegates.md). A grant
-covers one group on one device, up to a level no higher than your own role there.
+covers one group on one device, up to a level no higher than your own role there. A package
+installed in your Personal can have a grant in any of your groups; `<package>` is then found by
+name in Personal when the group doesn't have it.
 
 ```bash
 # Packages that act for you in Personal, on this device
@@ -834,7 +836,8 @@ peers delegates --device <deviceId>
 ```
 
 `--level` is `reader`, `writer` or `admin`. A raise with `--for` goes over the grant's own
-level, which is writer for a new grant. `--json` prints JSON for any of these verbs.
+level. For a new grant that's writer in personal and reader in a group. `--json` prints JSON
+for any of these verbs.
 
 ### `peers packages`: Packages
 

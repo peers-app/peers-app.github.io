@@ -255,7 +255,11 @@ current context's registry and provider policy:
 `callMember` is only for a package acting for the person under a delegate grant: one table
 method, a var's `get` or `set`, or a tool's `run`, on a contract an installed package provides
 (see [running code as the person](./Delegates.md#running-code-as-the-person)). The person's own
-UI and CLI call contracts directly, so it refuses them.
+UI and CLI call contracts directly, so it refuses them. It runs in the catalog's group, or, for a
+package in the person's Personal, in the group `dataContextId` names, when that's one of their
+groups: the call is then admitted there, under that group's grant and the person's role in it. It
+also reads System Contract Catalog's `listContracts` and `getContractDefinition` there, the only
+members of Peers' own it reaches, so a delegate session can list that group's contracts.
 
 Entries include `toolId`, all equal `aliases`, descriptive schemas, catalog state
 and identity, the requested `target`, live provider information, and `availability`.
