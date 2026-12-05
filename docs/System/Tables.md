@@ -57,8 +57,9 @@ A later schema version can switch a table either way. Changing the flag is a sch
 
 ## Retired system tables
 
-Some system tables belong to features Peers no longer has: `Assistants`, `Messages` and
-`Channels` (the old built-in Threads app), `Workflows`, `WorkflowRuns`, `WorkflowLogs`,
+Some system tables belong to features Peers no longer has: `Assistants` (the Operator package
+does that work now), `Messages` and `Channels` (the old built-in Threads app; the Threads package
+replaces it), `Workflows`, `WorkflowRuns`, `WorkflowLogs`,
 `ToolAccessApprovals` and `Embeddings`. Their rows stay in each device's storage, unread, and
 no longer sync: a device you add later doesn't receive them. A device on an older version may
 still send changes for them; a current device skips those changes and keeps syncing. The
