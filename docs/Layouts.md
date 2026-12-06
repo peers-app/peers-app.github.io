@@ -21,7 +21,7 @@ Switching takes effect immediately — no reload.
 
 The classic Peers shell: a tab strip across the top with one app per tab. This is the default and matches how Peers has always worked.
 
-On a computer the strip shows your group at its left end, then your tabs, and at its right end search (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>), notifications and the network status. In the desktop app Peers has no title bar: the strip is the window's top row, and dragging its empty space moves the window. On a Mac the window's buttons sit at the strip's left end. On Windows and Linux, minimize, maximize and close sit at its right end, and there's no menu bar: the ☰ at the strip's left end opens Peers' menu (File, Edit, View, Window and Help), and the menu's keyboard shortcuts work as before. The window's buttons stay in the strip at any zoom, and hide while the window is full screen.
+On a computer the strip shows your group at its left end, then your tabs, and at its right end Use Invite and Identity, search (<kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>K</kbd>), notifications and the network status. A blue count on Use Invite says how many invites wait for your answer, and selecting it then opens them in Identity's Activity. To keep Use Invite and Identity off the strip, pick **Tab bar: Simple** in the network status popover; they stay at the top of the popover. In the desktop app Peers has no title bar: the strip is the window's top row, and dragging its empty space moves the window. On a Mac the window's buttons sit at the strip's left end. On Windows and Linux, minimize, maximize and close sit at its right end, and there's no menu bar: the ☰ at the strip's left end opens Peers' menu (File, Edit, View, Window and Help), and the menu's keyboard shortcuts work as before. The window's buttons stay in the strip at any zoom, and hide while the window is full screen.
 
 See [Working with tabs](#working-with-tabs) for switching and arranging them.
 
@@ -64,7 +64,7 @@ To step through tabs in strip order instead, use **Next Tab** and **Previous Tab
 
 In a browser tab, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches the browser's own tabs instead, so use the desktop app, or the command palette, there.
 
-**On a phone**, the ☰ menu lists your open apps with the one you used most recently at the top.
+**On a phone**, the ☰ menu's first row holds Apps, then Use Invite and Identity (unless the tab bar is set to Simple), Search and Notifications. Under it, the menu lists your open apps with the one you used most recently at the top.
 
 - **Double-tap ☰** to jump straight back to the app you used before this one. Double-tap again to return.
 - A single tap opens the menu as usual.

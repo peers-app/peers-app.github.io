@@ -129,6 +129,9 @@ and text change. Something that goes away while the popover is open, such as a d
 disconnects, a sync error that clears, or an alert, stays faded for three seconds and then
 folds out. Something new folds in. The lists refresh as the status changes, and at least
 every five seconds; what's shown stays up while they load.
+**Tab bar** switches between two looks: **With shortcuts** (the default) also puts Use Invite
+and Identity on the tab bar, as icons left of Search (in the first row of the ☰ menu on a
+phone); **Simple** leaves them only here. The choice follows your account to all your devices.
 **Open Network Viewer** opens the full diagnostics screen.
 **Sync recovery** and a note about what needs attention appear only when records need
 attention or changes are missing (see [Missing change check](#missing-change-check)); the same

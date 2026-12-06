@@ -46,22 +46,27 @@ Share my profile**) is a long-lived, reusable variant that produces contact
 
 - **Direct** — the inviter picks an existing contact. The contact sees a
   ready-to-accept invite; no link changes hands. This is the simplest path once
-  two people are connected.
+  two people are connected. A contact who's already in the group, or already has
+  a direct invite to it waiting, can't be invited again: to offer a different
+  role, revoke the waiting invite in **Identity → Activity**, then send a new one.
+  If the contact has since joined through your link, you can take back the outstanding
+  direct invite and they stay in the group.
 - **Link, approve each join** — anyone with the link can *request* to join. The
   inviter approves or denies each request. Default lifetime seven days.
 - **Link, anyone joins** — anyone with the link is admitted automatically as
   long as the link is valid. Default lifetime one day, maximum 30 days. Use it
   for a quick "everyone in this room" moment and let it expire. The join screen
   may briefly show **Finishing your automatic join** while the request and
-  membership packet travel; no person needs to approve it.
+  membership packet travel; no person needs to approve it. Each automatic join
+  appears in your Activity history.
 
 Only Admin or Owner members can issue group invites, and a link cannot grant a
 role above the issuer's own.
 
 A link join completes through the person who issued that link, so one of their devices
-must become reachable before the link expires. If their identity keys change while your
-request is pending, ask for a fresh link. Another member cannot complete that request
-under a different identity.
+must become reachable before the link expires. Another member cannot complete that request
+under a different identity. Ask the inviter for a fresh link if their identity keys change
+while your request is pending, or if you want to ask again after a denial.
 
 ## Pending invites
 
@@ -73,11 +78,29 @@ synced across your devices. **Identity → Activity** is the one inbox:
 - **Waiting on others** — invites you sent and requests that are not yours to
   decide yet. Unsupported future device admissions stay here until actions
   exist.
-- **History** — accepted, declined, expired, and revoked rows.
+- **History** — accepted, declined, expired, and revoked rows. Activity opens on the
+  invites that wait; `#identity/activity?view=history` opens History. In a filtered
+  view, **Show all** clears the filter and keeps you on Pending or History.
 
 Section badges count only rows that need your attention. Resource screens link
 into Activity when relevant rows exist, but do not keep their own history. The
 CLI shows the same rows with `peers invites`.
+
+When someone invites you directly into a group, scans your profile code, or asks to join
+through a link that requires your approval, you get a loud notification, once, however many
+of your devices are on. Open it to answer in **Identity → Activity**, from whichever group
+you're in. Answering on any device clears the notification across your devices. It also
+clears when the invite expires, and when its sender takes it back and word of that reaches
+you; if it doesn't, the invite stays until it expires. These notifications use the `invite`
+kind.
+
+Each person can ask once through an approval link or profile code. To ask again after a
+denial, they need a fresh link or code.
+
+The blue count on the tab bar's **Use Invite** shortcut shows how many invites need your
+answer. Select it to open Activity. When none need an answer, it opens the page for pasting
+or scanning an invite. **Use Invite** in the network status popover always opens that page.
+See [Layouts](../Layouts.md).
 
 `#invites` opens Activity. `#invites/accept` and `#identity/activity/accept`
 open the shared paste-and-scan screen. Older `#contacts`, `#groups`, and

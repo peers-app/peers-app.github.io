@@ -9,7 +9,7 @@ title: Host shell
 window and shell: inspecting, driving, and screenshotting the UI; quitting and restarting the
 app; opening links, folders, and the code editor; and copying a variable to the clipboard.
 `peers ui` and `peers app quit|restart` use it, and so do the UI's **Open Local**,
-**Open Remote**, **Open Packages Directory**, and copy-value buttons.
+**Open Remote**, **Open packages folder** (in Packages' ⋯ menu), and copy-value buttons.
 
 ## From the CLI
 

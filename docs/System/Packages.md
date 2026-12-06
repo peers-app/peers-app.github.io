@@ -151,9 +151,10 @@ load also exits `1`, but the promotion itself is kept and the error starts with
 whose names end in `.git`, are resolved against the CLI's working directory; `~/` means your
 home folder, and other `~user` paths are rejected. Cloning accepts HTTP(S) URLs and
 `git@host:owner/repo` remotes; shell syntax and `.` or `..` path segments are rejected. An
-existing folder wins over a remote with the same spelling. The Packages screen's search box
-routes input the same way: a URL clones, a package id installs, anything else creates or
-imports a local package.
+existing folder wins over a remote with the same spelling. On the Packages screen,
+⋯ › **Add from a link or id…** takes a URL, which it clones, or a package id, which it
+installs. **New package** creates a local package, or imports its folder if one already
+exists. The search box only searches.
 
 Contract calls have no timeout, and `create` and `import <url>` run `npm install` and
 `npm run build`. If you stop the CLI partway through, the outcome is unknown. Check
@@ -209,8 +210,10 @@ The other runtime fields:
   restart clears the worker error.
 
 Runtime state is in memory. It describes the current process and starts again when Peers
-restarts, which reloads every package anyway. The Packages screen shows the status as a
-badge, and package details show the running version and the last error.
+restarts, which reloads every package anyway. In the Packages list, a healthy running package
+shows only its version and release tag. Any other status shows as a badge, such as **Waiting**,
+**Failed**, **Stopped** (unloaded on this device) or **Worker failed**. Open the package to see
+the running version and the last error.
 
 ### Waiting packages
 
@@ -251,7 +254,7 @@ calls until a replacement loads successfully.
 | Import | Registers an existing package folder, stores its path on this device, and installs its dev version. The folder must exist; import never scaffolds. Importing (or creating or cloning) on a device runs the folder's dev build on that device, even when another device already stored the same build. |
 | Create | Scaffolds a new package from the template, with a Git repository on `main`, or imports the folder if it already exists. A folder to scaffold may use only letters, digits, and `. _ - @ + ~ / \ :`, because the template step passes it to a shell. |
 | Clone | Clones a git repository, builds it, and imports it. Repositories outside `github.com/peers-app` start disabled; enable one with `peers packages install <packageId>`. |
-| Install | Re-enables a disabled package, or copies one into this context from another of your contexts, then loads it. On the Packages screen, enter the package id in the search box. Fails with the load error if the package does not run; it stays installed. Installing is an explicit choice on this device: when the selected version is dev, it becomes this device's own selection, and other devices still have to activate it themselves. |
+| Install | Re-enables a disabled package, or copies one into this context from another of your contexts, then loads it. On the Packages screen, choose ⋯ › **Add from a link or id…** and enter the package id. Fails with the load error if the package does not run; it stays installed. Installing is an explicit choice on this device: when the selected version is dev, it becomes this device's own selection, and other devices still have to activate it themselves. |
 | Activate | Selects a version for this device, or for the whole group with `scope: group`, then loads that exact version immediately. Explicit activation preserves the device's pin policy and clears any automatic compatibility fallback; later automatic resolution still uses the follow policy. Device scope with no version clears the override, so the device follows the group again. Fails with the load error if the selected version does not run; the selection is kept. A dev version can only be activated for this device; group scope refuses it, because dev builds never run on other devices until promoted. |
 | Reload | Reads the local build, then reloads the selected version even when unchanged. An identical release creates no dev version or device selection. Changed builds at a released number are refused: bump `version` in `package.json`, rebuild, and reload. Failures leave the previous code running ([details](../Packages/package-lifecycle.md)). |
 | Reload all | Checks every enabled package folder and reloads changed builds. Unchanged packages keep running. Released-number conflicts fail; the CLI exits `1` if any package fails. Page refresh does this by default and logs failures to the developer console. |

@@ -224,9 +224,10 @@ about **33 MB/s** (Node, production bounds, average block about 1.2 MB).
 
 ## Packages screen
 
-On the desktop app, the Packages list has a **Local folders** section: path,
-group, package, mode, created time, Revoke, and Add folder. Add folder asks
-for a group and a mode, then opens the OS folder picker.
+On the desktop app, **Folders packages may use**, below the Packages list,
+opens the folders this device has granted: path, group, package, mode, created
+time, Revoke, and Add folder. Add folder asks for a group and a mode, then
+opens the OS folder picker.
 
 A package's details page has a **Folders** tab filtered to grants for that
 package. Add folder there stores the package id on the new grant.

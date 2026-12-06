@@ -72,10 +72,12 @@ Secret values are stored encrypted at rest and are **never decrypted into the UI
 
 ## Variables screen (UI)
 
-The **Variables** screen lists pvars and has two tabs:
+The **Variables** screen lists pvars, with a filter above the list:
 
-- **User** — variables you created (`userCreated: true`). Type a name and press Enter to create a new one.
-- **System** — everything else: system and package-owned pvars (`userCreated` unset or `false`). This tab is browse/search only (no create). Selecting any variable opens the same detail screen.
+- **Yours** shows variables you created.
+- **Apps' and Peers'** shows variables that Peers and your apps use. A package variable shows its short name, with the owning package's name underneath when available.
+
+**New variable** creates one of yours: type its name (spaces become underscores) and choose **Create**. The search box only searches. Selecting any variable opens the same detail screen.
 
 ### Copy Value
 
