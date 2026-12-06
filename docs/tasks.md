@@ -130,11 +130,14 @@ task each get their own.
 Without Threads in the task's group, or with an older Threads, the details keep Tasks' own comments.
 
 To move a task under another, click its parent chip (**No parent**, or the parent's name) and type
-a few words of the new parent's title. Tasks whose titles match come first: the exact name, then
-titles that start with what you typed, then titles with every word. Open tasks come before closed
-ones, and tasks that already have subtasks come first. Each result shows its group and the tasks
-it's under. Tasks whose details match come after. You can also drag a task onto another in the
-outline.
+a few words of the new parent's title. Tasks that already have open subtasks come first, under
+**Projects and milestones**, then the rest under **Other tasks**. In each, titles that match come
+first: the exact name, then titles that start with what you typed, then titles with every word,
+with open tasks before closed ones; tasks whose details match come after. Each result shows its
+group, the tasks it's under and how many open subtasks it has, with the words you typed in bold.
+↑ and ↓ move through the results, Enter picks one and Esc closes the box. **Remove parent**, under
+the results, takes the task out from under its parent. You can also drag a task onto another in
+the outline. This picker needs Peers 0.34.15 or later.
 
 The row of buttons sits over the page's title: the menu (☰), your unlogged time and the
 **Details** button, then search and **Show** (Open, Now, Upcoming, All, Done). Click the time to

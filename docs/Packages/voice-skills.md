@@ -78,8 +78,8 @@ speech. When the person asked a question, Voice Hub's model answers from your to
 went wrong.
 
 **Expose a small contract** when your main one has tools a voice model shouldn't reach. Timers
-exposes Timer Controls (`set-timer`, `add-time`, `pause-timer`, `resume-timer`, `cancel-timers`,
-`list-timers`), not its main contract, whose `fire-timer` is the scheduler's callback. The small
+exposes Timer Controls (`set-timer`, `add-time`, `remove-time`, `pause-timer`, `resume-timer`,
+`cancel-timers`, `list-timers`), not its main contract, whose `fire-timer` is the scheduler's callback. The small
 contract's tools work for the assistant and the CLI too.
 
 ## Contextual widget
