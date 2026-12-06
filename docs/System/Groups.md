@@ -167,17 +167,20 @@ Peers doesn't draw it, so the group goes on showing the icon it would have witho
 ### System Groups
 
 System Groups (`00mwp7oetrqei28l7f4zz840n`, v1, dev) lists the user's groups with their names
-and looks, and saves a look. It answers only on the device itself.
+and looks, in the user's order, and saves a look or the order. It answers only on the device
+itself.
 
 | Member | What it does |
 |---|---|
-| `listGroups` | Personal first, then the groups by name: `groupId`, `name`, `personal`, and the `icon`, `color` and `colorHex` each is shown with. |
+| `listGroups` | Personal first, then the groups in [your order](#the-order-of-your-groups), then any it doesn't list by name: `groupId`, `name`, `personal`, and the `icon`, `color` and `colorHex` each is shown with. |
 | `groups` (observable) | The same list, kept current as groups are joined, left or renamed and as looks change. |
 | `getGroupAppearance({ groupId })` | Both layers, for an editor: `everyone` (the group's), `mine` (yours), `shown`, and `canEditEveryone`. |
 | `setGroupAppearance({ groupId, layer, look })` | Replaces one layer: `mine` for your own, `everyone` for the group's (admins only; not for Personal). |
+| `setGroupOrder({ groupIds })` | Saves the order your groups are listed in: their ids, Personal left out. `[]` goes back to name order. Returns `{ groupIds }` as saved. |
 
 - A caller in Personal sees every group you're in; a caller in a group sees only that group.
-- The read tools need Reader. `setGroupAppearance` needs Writer in the context you call it in.
+- The read tools need Reader. `setGroupAppearance` and `setGroupOrder` need Writer in the
+  context you call them in; `setGroupOrder` is called in Personal, since the order is yours.
   Peers' group controls use Personal. The CLI defaults to Personal and uses the group you name
   with `-c <groupId>`. Package handlers and isolated screens can only read Peers' group looks,
   even when the package declares System Groups.
@@ -188,8 +191,37 @@ and looks, and saves a look. It answers only on the device itself.
   device, is refused. Saving is for you (the UI, the CLI, an agent). A package can't save a look,
   even one acting for you under an [Acts for you grant](./Delegates.md). A color-and-icon dialog
   opened from an isolated screen can't save your picks either: to change a look, open the dialog
-  from the group switcher or Group details. For packages, see
+  from the group switcher or Group details. A package can't save the order either, even one
+  acting for you. For packages, see
   [Groups, colors and icons](../Packages/declaring-a-package.md#groups-colors-and-icons).
+
+## The order of your groups
+
+Peers lists your groups in the order you choose: in **Identity → Groups**, in the group switcher,
+and through [System Groups](#system-groups), which apps use to list groups. Personal is always
+first.
+
+- **Arrange them** in **Identity → Groups**: drag a group by the grip at its left edge. The new
+  order saves when you drop it. Searching hides the grips, since only the whole list can be
+  arranged.
+- **It's the same on all your devices.** The order is kept in Personal, as the `groupOrder`
+  variable ([Variables](./Variables.md#variables-peers-itself-uses)).
+- **A group you join later** goes after the ones you've arranged, by name, until you move it.
+  Until you arrange them at all, groups are listed by name.
+- **Apps** that list groups through System Groups show them in your order, unless they sort them
+  themselves.
+- **Older versions of Peers** list groups by name, and their group switcher in the order the
+  groups were made.
+
+**From the CLI or an agent**, list the ids in the order you want:
+
+```bash
+peers tools run setGroupOrder '{"groupIds":["<groupId>","<groupId>"]}'
+peers tools run setGroupOrder '{"groupIds":[]}'
+```
+
+The second puts every group back in name order. An id that isn't one of your groups yet (one
+this device hasn't synced) is kept in its place.
 
 ## Who can change what
 

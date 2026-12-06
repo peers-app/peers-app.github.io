@@ -45,6 +45,7 @@ Some pvars hold Peers' own state. Read and change them through the contract name
 | --- | --- | --- |
 | `groupAppearance` | `group` | A group's color and icon for everyone, `{ color?, icon? }`, set by its admins. See [Groups → Colors and icons](./Groups.md#colors-and-icons) and System Groups. |
 | `groupAppearance_<groupId>` | `groupUser` | Your own color and icon for one group (or Personal), synced across your devices. |
+| `groupOrder` | `user` | The order of your groups, as group ids (Personal left out), synced across your devices. See [Groups → The order of your groups](./Groups.md#the-order-of-your-groups). |
 
 ## Observable shape
 

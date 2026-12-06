@@ -914,7 +914,9 @@ function GroupWithLook({ groupId, fallback }: GroupRowProps) {
 }
 ```
 
-- `useGroups()` lists every group the person is in, with Personal first. `useGroup(groupId)`
+- `useGroups()` lists every group the person is in, with Personal first, then in the order they
+  put their groups in ([The order of your groups](../System/Groups.md#the-order-of-your-groups)).
+  Keep that order when you list groups, rather than sorting them by name. `useGroup(groupId)`
   gives one. Outside React, `groupsObservable()` is the same list as an observable.
 - `GroupIcon` draws a group's icon in its color, or with `variant="tile"` on a square of the
   color. An emoji keeps its own colors, so beside a name use the tile or add a `ColorDot`, or the
