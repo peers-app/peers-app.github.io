@@ -72,6 +72,8 @@ What a screen reaches, and how, is what this page is about.
 - Draw over other apps. Declare a [global widget](./global-widgets) instead;
   `registerGlobalOverlay` from a screen draws only inside your own screen.
 - Use the microphone or the camera: a frame's origin is opaque, and browsers refuse it media.
+- Make a folder grant. Place [Peers' folder picker](../System/Local-Folders.md#asking-for-a-folder-from-a-screen)
+  (`LocalFolderPicker`) instead: Peers draws the button, and your screen gets the grant.
 
 ## Styles
 

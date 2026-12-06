@@ -26,7 +26,7 @@ Grants live in the personal database and never sync.
 | Caller | What they can do |
 | --- | --- |
 | Operator (Packages UI, `peers fs`, headless `--folder`) | Create, list, and revoke every grant on this device. Pass `absolutePath` or, on the desktop, omit it and use the folder or file picker. |
-| Isolated package | Use and revoke only grants whose `packageId` is that package. Cannot create a grant, and cannot pass `absolutePath`. |
+| Isolated package | Use and revoke only grants whose `packageId` is that package. Cannot create a grant, and cannot pass `absolutePath`. Its screens get one through [Peers' folder picker](#asking-for-a-folder-from-a-screen). |
 
 An operator grant has no `packageId`. It is for the UI, the CLI, and startup
 flags. A package grant is created by the operator with `--package` (or the
@@ -221,6 +221,50 @@ The same bytes always cut in the same places. Inserting bytes in the middle of
 a file changes the block at the edit and at most the neighboring block, then
 the cut resynchronizes. On this development machine a 64 MB file indexed at
 about **33 MB/s** (Node, production bounds, average block about 1.2 MB).
+
+## Asking for a folder from a screen
+
+A package can't make a grant, its screens included: a screen's calls go out as its package.
+Instead the screen places `LocalFolderPicker` from `@peers-app/peers-ui` where its button
+goes. Peers draws that button itself, over the screen, so the screen's code can't click it. A
+click opens the OS picker, titled with your package and the group ("Mirror: choose a folder for
+Pow-wow"), and Peers grants what the person picks to your package in that group. Then
+`onPicked` gets the grant, as `requestGrant` returns it. It works like a browser's
+`<input type="file">`: your screen asks, Peers draws the control and the picker, and your screen
+gets only what was picked.
+
+```tsx
+import { LocalFolderPicker } from "@peers-app/peers-ui";
+
+<LocalFolderPicker
+  groupId={groupId}
+  label="Choose a folder"
+  onPicked={(grant) => startKeeping(grant.grantId)}
+  onError={(message) => setError(message)}
+/>
+```
+
+| Prop | What it does |
+| --- | --- |
+| `groupId` | The group the grant is for. Your package uses the folder there. |
+| `mode` | `"readwrite"` (the default) or `"read"`. |
+| `pick` | `"folder"` (the default), or `"files"`: one or more files in one folder, granted read-only and covering only them ([grants of picked files](#grants-of-picked-files)). |
+| `label`, `icon`, `variant`, `size` | The button's text (80 characters at most), a Bootstrap icon name (`null` for none), Bootstrap's button variant (`primary`, `secondary`, `outline-primary`, `outline-secondary` or `link`) and size (`sm` or `lg`). |
+| `offerExisting` | Adds a ▾ listing the folders your package already has on this device, in any group, so the person can use one here without the picker. Folders only. |
+| `disabled` | Shows the button disabled. |
+| `onPicked(grant)` | The grant is made. Pass its `grantId` to your provider code, which uses it with these tools. |
+| `onError(message)` | The grant failed. Cancelling the picker calls neither. |
+
+On the web app, which has no folders on this device, a click reports "Folders on this device need
+the Peers desktop app" through `onError`. A screen that still runs in the Peers window gives the
+package in `packageId`; in a frame, Peers uses your screen's own package and ignores it.
+
+Each grant is the person's choice, so a grant in another group is too: to use the same folder in
+a second group, offer `offerExisting` there and let the person pick it from the ▾.
+
+To hide the button, don't render the picker, or give it `display: none`. Peers draws its button
+wherever the picker takes up space in your screen, so `visibility: hidden` or `opacity: 0` (a
+button that shows only on hover, say) still leaves Peers' button showing and clickable.
 
 ## Packages screen
 
