@@ -30,7 +30,9 @@ Voice Hub does not run as a hidden background service. Closing its screen releas
    key is a package secret. Voice Hub's worker never receives it.
 4. Leave **Browser** selected for free, device-provided speech output, or select **OpenAI** for
    cloud voices. The default cloud voice is Fable at 1.2x.
-5. On desktop, enable wake listening if desired and allow microphone access when prompted.
+5. On desktop, enable wake listening if desired. The first time Voice Hub listens on a device,
+   Peers asks whether Voice Hub may use the microphone there; choose **Allow**. The operating
+   system may ask too.
 
 The default wake phrase is **Sterling**. You can also select **Operator**, **Duchess**, **Hey
 Duchess**, **Hey Operator**, or **Hey Woodhouse** for side-by-side testing. The detection threshold
@@ -320,8 +322,10 @@ Device tuning values are stored in a separate device-local persistent variable a
 
 ### The microphone does not start
 
-Allow microphone access in the operating system and Electron/browser permission settings, then
-reopen Voice Hub. Check that an input device is connected and not exclusively held by another
+Check that Voice Hub is allowed the microphone on this device: in Voice Hub's package details,
+**Microphone (this device)** should say Allowed (turn it on, or choose **Ask again**). Then allow
+microphone access in the operating system and Electron/browser permission settings, and reopen
+Voice Hub. Check that an input device is connected and not exclusively held by another
 application.
 
 ### The wake phrase does not activate

@@ -1211,6 +1211,8 @@ export default definePackage((pkg) => {
   grants nothing by itself.
 - `pkg.globalWidgets` lists what the package draws over every app
   ([Global widgets and commands](./global-widgets)).
+- `pkg.microphone = { reason }` lets the package's screens use the microphone, once the person
+  allows it on each device ([Isolated screens](./isolated-screens#the-microphone)).
 - `pkg.onStart(fn)` runs background work when the worker starts ([below](#background-work)).
 
 ## Declaring a contract other packages implement

@@ -43,7 +43,9 @@ pkg.provides(NewsVoiceSkill);
 - **`exposes`** lists contracts your package provides whose tools Voice Hub may call. Voice Skill
   itself has no tools. The rules are in
   [Exposing your contracts through a hub's contract](./declaring-a-package#exposing-your-contracts-through-a-hubs-contract).
-- **`widget`** is your widget in Voice Hub, or `null` when you have none ([below](#contextual-widget)).
+- **`widget`** says whether you have a widget in Voice Hub, with its title, icon and order, or is
+  `null` when you have none. The widget itself is a piece of the Voice Skill Widget UI contract
+  ([below](#contextual-widget)).
 - **The `contract add` command** works next to Voice Hub's source, as in the Peers repository.
   Without it, generate the copy from a skill's `dist/package.bundle.js` (add
   `--contract 00muxgugn6xvs8f2r80ru205t@2`) or from a running Peers with a skill installed: see
@@ -82,7 +84,45 @@ contract's tools work for the assistant and the CLI too.
 
 ## Contextual widget
 
-`widget` holds:
+Your widget is the `widget` view of **Voice Skill Widget**, a [UI contract](./ui-contracts) that
+Voice Hub declares in `voice-hub/src/contracts/voice-skill-widget.ts`. Voice Hub's cards and
+Family Hub's panel embed it from every Voice Skill provider that has one. It runs in a frame of its
+own, acting as your package, so it reads and writes through your own contracts.
+
+Generate your copy of the declaration, provide it, and implement the view in your UI bundle:
+
+```bash
+npx peers-package contract add ../voice-hub/src/contracts/voice-skill-widget.ts#VoiceSkillWidgetUI --name VoiceSkillWidgetUI
+```
+
+```ts
+// In definePackage:
+pkg.provides(VoiceSkillWidgetUI);
+```
+
+```tsx
+// src/ui/news-widget.tsx
+import { implementPiece, type PieceComponentProps } from "@peers-app/peers-ui";
+import type { VoiceSkillWidgetUI } from "../contracts/voice-skill-widget.v1"; // types only
+
+function NewsWidgetView({ props, emit }: PieceComponentProps<typeof VoiceSkillWidgetUI, "widget">) {
+  return <NewsWidget view={props.view} active={props.active} onStatus={emit.status} />;
+}
+
+export const NewsWidgetPiece = implementPiece<typeof VoiceSkillWidgetUI, "widget">(
+  "00mx0r56a7s0qbqhw7kbm2s0g",
+  1,
+  "widget",
+  NewsWidgetView,
+);
+```
+
+```ts
+// src/uis.ts
+exportUIs({ uis: [NewsScreenUI, NewsWidgetUI], pieces: [NewsWidgetPiece] });
+```
+
+Then say in Voice Skill's `widget` observable that you have one:
 
 ```json
 {
@@ -101,45 +141,36 @@ equal.
 Omit `appNavs` when the package should appear only as a widget. Voice Hub subscribes to `widget`
 while it's open, so changing it to another widget or to `null` updates the context picker.
 
-Give the widget a route in your routes bundle, next to your screen's. Voice Hub finds the package
-that owns a `peersUIId` through its route. Without one, the card shows "Could not find package
-that owns peersUIId" on any device where your screen hasn't been opened yet:
+`peersUIId` names the same component as a plain UI (`exportUIs({ uis: [...] })`), which hubs
+from before Voice Skill Widget show by that id; they also need a route for it in your routes
+bundle (`uiCategory: "other"`, path `package-nav/<packageId>/widget`). Keep both while hubs on
+older versions are in use. A current hub shows a skill without the piece that way too, while it
+runs in the Peers window.
 
-```ts
-const widgetRoute: IPeersUIRoute = {
-  packageId,
-  peersUIId: newsWidgetId,
-  path: `package-nav/${packageId}/widget`,
-  uiCategory: "other",
-};
-```
-
-Voice Hub renders the widget through `PeersUI` with these props:
+The view gets these props:
 
 ```json
 {
   "view": "summary",
-  "active": false,
-  "host": "voice-hub"
+  "active": false
 }
 ```
 
 `view` is `summary` on Overview and `focus` when the user or a voice action selects the context.
-A selected context's `focus` view fills the area under Voice Hub's chips, with no card, header or
-padding around it, so give it its own margins and let it use the width (a kiosk's is about 1200
-pixels). A widget set to Full on the Overview gets `focus` too, inside its card, a column wide.
-`active` is true for the focused widget. `host` lets a reusable UI make small host-specific choices
-without importing Voice Hub.
+A summary takes its own height. A selected context's `focus` view fills the area under Voice Hub's
+chips, with no card, header or padding around it, so give it its own margins and let it use the
+width (a kiosk's is about 1200 pixels). A widget set to Full on the Overview gets `focus` too,
+inside its card, a column wide. `active` is true for the focused widget. A widget can't tell which
+hub embeds it; give it options as props instead.
 
 Other hubs show your widget too. Family Hub's screensaver puts each widget's `focus` view beside
-its photos, with `active: true` and `host: "family-hub"`, for about 20 seconds at a time, then
-hides it (`display: none`) until its next turn. The screensaver covers the widget there, so taps
+its photos, with `active: true`, for about 20 seconds at a time, then
+hides it until its next turn. The screensaver covers the widget there, so taps
 don't reach it. A tap on it opens a second copy of the same focus view on its own, in a tall card
 about 760 pixels wide, covered until someone taps Edit; then it's in use until it goes untouched for
 20 seconds. Make the focus view read well at a glance without interaction, such as what's left on a
 list or what's next, keep it working while it's mounted but hidden, and let it fill a tall
-container. A dialog the view opens should be `position: fixed` in place, not portaled to
-`document.body`, so it stays above a full-screen host.
+container. A dialog the view opens stays inside the widget's box.
 
 A summary should be quick to mount, compact, and useful from cached or local state. Keep freshness
 in the provider rather than the view: Weather's provider books its next refresh through System
@@ -153,15 +184,29 @@ the package owns all domain UI and writes.
 
 After one of your tools succeeds, Voice Hub focuses your widget.
 
+### What your widget tells the hub
+
+Send `status` whenever what it says about itself changes. All of its fields are optional; until
+the first `status`, a hub treats your widget as not empty, not holding, and saying nothing about
+attention:
+
+| Field | Means |
+|---|---|
+| `empty` | Your summary has nothing to show. Voice Hub draws that card on one line beside its name. |
+| `hold` | Keep your widget in front for a while. |
+| `attention` | `true` while it needs attention, `false` once it doesn't ([Alert](#alert)). |
+| `attentionDetail` | While it needs attention, the line to say aloud. |
+
+```ts
+emit.status({ empty: false, hold: true, attention: true, attentionDetail: "Your Tea timer is done." });
+```
+
 Voice Hub returns a focused widget to Overview after about a minute with no voice turn or touch.
-To keep yours in front for a while, set `data-widget-hold="true"` on an element in it: Timers does
-while a timer is ringing or has 15 minutes or less to go. Voice Hub looks for the mark when the
-minute is up, and returns to Overview within a few seconds of it going away. While your summary
-card carries the mark, Voice Hub rests on your widget instead of Overview: another widget's quiet
-minute returns to yours, and a quiet Overview opens it. Use it only for what someone in the room
-needs to see soon. An empty summary can
-set `data-widget-empty="true"` on its root, and Voice Hub draws that card on one line beside its
-name.
+To keep yours in front for a while, send `hold: true`: Timers does while a timer is ringing or has
+15 minutes or less to go. Voice Hub checks it when the minute is up, and returns to Overview within
+a few seconds of your widget sending `hold: false`. While your summary holds, Voice Hub rests on
+your widget instead of Overview: another widget's quiet minute returns to yours, and a quiet
+Overview opens it. Use it only for what someone in the room needs to see soon.
 
 ## Alert
 
@@ -169,15 +214,14 @@ Emit `alert` when a skill needs the user's attention now. Its payload is `kind`,
 optional `detail`. Alerts work even when `widget` is `null`. When a widget is present, Voice Hub
 focuses it, marks its context, and ranks it first on
 Overview until the user opens it. To clear the mark once the matter is settled elsewhere (a timer
-dismissed on another device, say), set `data-widget-attention` on an element in your widget:
-`"true"` while it still needs attention, `"false"` once it doesn't. Voice Hub drops the mark when
-it goes from `"true"` to `"false"`. Without it, the mark stays until the user touches the widget. When `detail` is set and voice output is on, Voice Hub speaks it
+dismissed on another device, say), send `attention` in your widget's `status`: `true` while it
+still needs attention, `false` once it doesn't. Voice Hub drops the mark when it goes from `true`
+to `false`. Without it, the mark stays until the user touches the widget. When `detail` is set and voice output is on, Voice Hub speaks it
 once, with no tone before it; without a `detail`, it plays the done tone. If your widget says
-`data-widget-attention="true"` after that, Voice Hub listens for a few seconds so the user can just
+`attention: true` after that, Voice Hub listens for a few seconds so the user can just
 answer (the Command agent gets what they say, with your `detail` as the conversation's last line),
-then says it again while the widget still says `"true"`, for up to a minute. Put the line to
-repeat in `data-widget-attention-detail` on the same element; it can change as things do (Timers
-names every ringing timer). Your own alert sound waits until the repeating ends. Alerts wait for an active
+then says it again while the widget still says `true`, for up to a minute. Put the line to
+repeat in `attentionDetail`; it can change as things do (Timers names every ringing timer). Your own alert sound waits until the repeating ends. Alerts wait for an active
 voice turn and for each other. Voice Hub doesn't branch on `kind`: keep package-specific wording in
 `detail`.
 
