@@ -107,6 +107,28 @@ to resize it.
 When you've zoomed into a task, its own details are a click away: **Details** beside its progress,
 or click into its title or details on the page.
 
+### Discussions
+
+Where the task's group has Threads (0.6.0 and later), a task's details have a **Discussions**
+section instead of comments (Tasks 0.33.37 and later). Each task gets its own channel in Threads,
+which can hold any number of discussions, so a question, a plan and a side thread about the same
+task each get their own.
+
+- **Start one** in the box at the top of the section. The newest activity comes first, so a reply
+  brings its discussion back to the top.
+- **Each discussion** shows its opening post, with its latest reply under it. Click it to open
+  the whole discussion in place, reply there, and go back with **← Discussions**.
+- **Everything Threads does works here:** mentions, replies, quotes, reactions, photos, edits and
+  notifications. A notification names the task and opens it. Mention a Daemon in a discussion to
+  have it work on the task: its prompt says which task the discussion is about.
+- **A task's discussions stay out of Threads' channel list,** its Catch up and its unread counts.
+  They're in the task's group, and only the task shows them.
+- **Comments written before** stay with the task, read-only, folded under **N earlier comments**.
+- **History** follows: the time logged to the task, its status changes, and **Log time**, which
+  logs minutes to the task by hand.
+
+Without Threads in the task's group, or with an older Threads, the details keep Tasks' own comments.
+
 To move a task under another, click its parent chip (**No parent**, or the parent's name) and type
 a few words of the new parent's title. Tasks whose titles match come first: the exact name, then
 titles that start with what you typed, then titles with every word. Open tasks come before closed
@@ -320,8 +342,9 @@ does in Tasks.
   `pkg.consumes(TaskDetailsUI, { optional: true })`.
 - **Make the client in the task's group:**
   `hostUIContract<typeof TaskDetailsUI>("00mwx82nexo2a4jfj0holtsa2", 1, { dataContextId: groupId })`.
-- **Props:** `taskId`; `comments`, which is `all` (the default), `latest` (what people wrote, the
-  latest first, with Show earlier) or `none`; `closable`, for a close button; and
+- **Props:** `taskId`; `comments`, which is `all` (the default), `latest` (the newest discussion
+  with its latest reply and **Show N more discussions**, or, without Threads, the latest comment
+  with Show earlier) or `none`; `closable`, for a close button; and
   `focusDescription`, to put the keyboard in the description when it shows.
 - **Events:** `moved` (`{ taskId, groupId }`) when the task turns up in another group, so you can
   follow it; `closed` from its close button; and `open` for a task in its path, a subtask or a
