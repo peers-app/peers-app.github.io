@@ -123,6 +123,10 @@ before. Apps only show a group's look; you change it in Peers.
 The group switcher's menu also opens the dialog for the group you're in: **Color and icon for**
 *that group* (Peers 0.33.20 and later).
 
+Each group in the switcher's menu has a gear at the end of its row. It opens that group's page in
+**Identity → Groups** without switching to the group; Personal's opens **Identity → Groups**,
+where Personal is the first row (Peers 0.34.15 and later).
+
 The dialog says which one you're changing. **For everyone** and **Just for me** sit at the top,
 the line under them says who sees it, and the preview beside the group's name shows the group as
 everyone sees it or as you see it. Every pick saves at once. From the switcher it opens on
