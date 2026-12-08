@@ -56,6 +56,11 @@ an auth JSON. When that flag is set, the CLI will not auto-start Electron.
 Commands that need the desktop app start it when it is not running. With `--json`,
 that startup progress goes to stderr, so stdout holds only the command's JSON.
 
+A command keeps one connection to its host and doesn't reopen it. If the host goes away while
+the command waits for a reply (the app quit, restarted or crashed), that call fails with
+`Peers host disconnected`. `peers logs -f` then stops after three failed polls, and at
+`peers repl` every later call fails the same way, so leave and start it again.
+
 ## Git remotes
 
 The desktop app installs `git-remote-peers` beside `peers` in `~/.local/bin`, on macOS,
@@ -810,9 +815,10 @@ peers --auth-file ~/peers/cli/headless-auth.json fs grants --json
 ```
 
 `index` prints progress (`indexed done/total`) and a summary when the job
-finishes. It polls `getJob` every 1.5 seconds, so a missed `jobFinished`
-event still completes the command. `watch` lists the grant first, then prints
-`changed` events until Ctrl+C. `--json` prints JSON for any of these verbs.
+finishes. If the host quits or restarts while `index` or `assemble` is waiting
+for the result, the command reports `Peers host disconnected` and exits with
+status 1. `watch` prints changes to the grant until Ctrl+C.
+`--json` prints JSON for any of these verbs.
 `--mode` is `read` or `readwrite` (the default).
 
 ### `peers delegates`: Delegate grants {#peers-delegates}
@@ -1006,7 +1012,7 @@ The CLI makes Peers fully accessible to AI coding assistants and automation scri
 
 ## Architecture
 
-The CLI connects to the running Peers desktop app via a local WebSocket (Socket.IO). On first launch, the app writes an auth token to `~/peers/cli/cli-auth.json` that the CLI uses to authenticate. Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and `app restart|quit` call versioned system contracts over that socket. The `db` command still uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that desktop as a bridge to a versioned System Device Operations or System Telemetry contract over an existing verified device connection.
+The CLI connects to the running Peers desktop app via a local WebSocket (Socket.IO). Each time it starts, the app writes a new auth token to `~/peers/cli/cli-auth.json` that the CLI uses to authenticate. Whoever holds that token can act as you in Peers on this device, so on macOS and Linux only your account can read the file (mode `600`); `peers-headless` writes its auth file the same way. Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and `app restart|quit` call versioned system contracts over that socket. The `db` command still uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that desktop as a bridge to a versioned System Device Operations or System Telemetry contract over an existing verified device connection.
 
 The Device Operations surface is deliberately portable: status, bounded read-only SQL, tool
 listing/lookup/execution, and logs. It does not expose arbitrary shell, filesystem, or

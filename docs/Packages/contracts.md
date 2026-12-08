@@ -509,13 +509,18 @@ If a package needs a newer version of Peers, update Peers to use it.
   worker to run a variable watcher. See [Background work](./declaring-a-package#background-work).
 - **Subscriptions.** A running package subscribes with `ctx.subscribeConsumedEvent` or
   `ctx.subscribeConsumedTableEvent` for table `dataChanged`, including during `pkg.onStart`.
-  Each callback gets
-  that delivery's own `ctx`; return its asynchronous work so consumed calls finish within
-  the delivery. Subscriptions don't replay earlier changes. Set them up again on startup
-  after a consumer worker stops. A table subscription carries on when the providing package
-  is updated, through its new version; changes made during the switch aren't delivered, and
-  one whose table the new version no longer provides ends. Provider-side subscriptions to
-  other contracts' observables aren't supported yet; UI clients can subscribe to them.
+  Use the `ctx` passed to the callback and return its asynchronous work so its calls finish
+  within that delivery. The call that opens a subscription supplies its access. A subscription
+  opened outside a call, such as in `pkg.onStart`, uses the signed-in member's access in that
+  group when it opens. Its callbacks keep that access, and `ctx.callerUserId` identifies the
+  signed-in member. For example, a Reader's startup subscription to a table whose `list`
+  needs Admin is refused. A subscription opened as a Reader can't run a Writer tool from
+  its callback. Subscriptions don't replay earlier changes. Set them up again on startup
+  after a consumer worker stops. A table subscription carries on when the providing
+  package is updated, through its new version; changes made during the switch aren't
+  delivered, and one whose table the new version no longer provides ends. Provider-side
+  subscriptions to other contracts' observables aren't supported yet; UI clients can
+  subscribe to them.
 - **Package updates.** A call that an update of the providing package catches on its way goes
   to the new version: always for a table read (`get`, `list`, `count`, `findOne`) or an
   observable's value, and for any other call that hadn't reached the old version's code. A

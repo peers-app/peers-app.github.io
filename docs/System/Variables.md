@@ -79,6 +79,8 @@ The **Variables** screen lists pvars, with a filter above the list:
 
 **New variable** creates one of yours: type its name (spaces become underscores) and choose **Create**. The search box only searches. Selecting any variable opens the same detail screen.
 
+On the detail screen, a text value is edited as plain text and saved exactly as typed. It isn't markdown, so `_`, `*`, backticks and backslashes stay as they are; the description is markdown. A value that isn't text (a number, a boolean, an object) is shown read-only.
+
 ### Copy Value
 
 The variable detail screen has a **Copy Value** button. It copies the variable's value to the system clipboard **entirely on the host** (the server/main process) via the [System Host Shell](./Host-Shell.md) tool `copyVariableToClipboard({ persistentVarId, groupId? })` — the same approach used by "Copy Secret Key". For secret variables, the value is decrypted on the host and written straight to the clipboard; the plaintext is **never returned to or displayed in the UI**.

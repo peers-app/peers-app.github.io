@@ -64,9 +64,9 @@ Only Admin or Owner members can issue group invites, and a link cannot grant a
 role above the issuer's own.
 
 A link join completes through the person who issued that link, so one of their devices
-must become reachable before the link expires. Another member cannot complete that request
-under a different identity. Ask the inviter for a fresh link if their identity keys change
-while your request is pending, or if you want to ask again after a denial.
+must become reachable before the link expires. Another member cannot complete or deny that
+request under a different identity. Ask the inviter for a fresh link if their identity keys
+change while your request is pending, or if you want to ask again after a denial.
 
 ## Pending invites
 
@@ -186,6 +186,11 @@ confirm.
 
 - A signed token proves *who issued it*; it does not prove who is holding it.
   Treat unused one-off links like a key and send them to one person.
+- An answer to an invite (accepting, declining, denying, or taking it back) counts only
+  when it is signed with the key the invite names for the other person. Holding a link or
+  code lets someone use it for themselves; it doesn't let them answer someone else's
+  request, even under that person's user ID. The one exception is a one-off link nobody
+  has used yet, which whoever holds it can turn down.
 - Accepting an invite leaves the new contact at the default trust, New User for
   their first week and then Known, unless you pick a level. Trust is always a
   local decision.

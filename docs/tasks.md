@@ -231,6 +231,14 @@ from the due date instead: a task due every Thursday, due this Thursday and done
 to the Thursday after. One that already lands later keeps that date: a task due every 5 days
 after it's completed, due in 3 days and done today, moves to 5 days from today.
 
+A weekly repeat can name several days and skip weeks. It goes through the days of one week, then
+skips: every 2 weeks on Monday and Thursday comes back on Monday, on Thursday, then on the Monday
+two weeks after the first. Weeks start on Sunday. A repeat that skips weeks, counted from a day
+that isn't one of its days (a task completed on a Tuesday), goes to the first of its days in the
+week that many weeks on. With no day chosen, a weekly repeat keeps the weekday it counts from. A
+monthly repeat on a weekday of the month (**Monday of week 2**) skips as many months as it says,
+as one on a day of the month does.
+
 **Undoing a completion** (its bullet in the outline's **Done** view) puts the task back In
 Progress with the due date it had before, worked out from the schedule. A repeat set to **After
 Due Date** gets that date back exactly. One set to **After Completed** gets the day you completed

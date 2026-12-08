@@ -144,6 +144,9 @@ approves a new device from a headless host.
 The process binds a frontend socket on `127.0.0.1` and writes
 `~/peers/cli/headless-auth.json` (`port` + token). That path is separate from
 Electron's `~/peers/cli/cli-auth.json`, so a running desktop app is not stolen.
+The token lets its holder act as this host's user, so on macOS and Linux only the
+account that runs the process can read the file (mode `600`, wherever
+`--auth-file` puts it).
 
 Point the CLI at this host without hijacking Electron:
 

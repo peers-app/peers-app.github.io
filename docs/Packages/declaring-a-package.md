@@ -171,6 +171,9 @@ an operator object compares: `{ publishedAt: { $gte: since } }`. The operators a
 text itself, even one starting with `$`, so a value a user or another member typed can't change
 what a filter reads. To compare with another field of the same row, name it with `$col`:
 `{ readAt: { $lt: { $col: "updatedAt" } } }`. Any other object or a list as a value is refused.
+`null` as the value means the field is unset: `{ readAt: null }` and `{ readAt: { $eq: null } }`
+match rows without a value, `{ readAt: { $ne: null } }` matches rows that have one, and a `null`
+in an `$in` or `$nin` list counts the rows without a value in or out.
 
 `save` parses
 the row with the schema first, so defaults apply and an invalid row is rejected in the package.
