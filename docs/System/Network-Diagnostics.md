@@ -472,6 +472,15 @@ can fail on a busy Services instance. Reopening the introducing device is more u
 repeatedly restarting the new one. **Troubleshoot** shows recent connection attempts and
 whether some contexts are waiting for connection capacity.
 
+A reconnecting device can briefly refuse a mesh message. Peers may still deliver it through
+another device or once the direct connection is ready. A device logs
+`Error handling sendDeviceMessage No handler registered for event: sendDeviceMessage` when it
+was passing a message on, the device the message was for refused it, and no other route
+confirmed delivery. If the request changes something, check whether the change took effect
+before trying it again. If the error repeats, check the connection in **Network** on the
+device that logged it. On a desktop, **Troubleshoot** also shows its recent connection
+attempts.
+
 ## A direct Wi-Fi connection from the phone app
 
 The phone app connects straight to a desktop on the same Wi-Fi over WebTransport (see

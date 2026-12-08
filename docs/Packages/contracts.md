@@ -332,8 +332,9 @@ then go through the mesh again.
 target tool declares a longer `timeoutMs`. If the connection carrying a call drops, the call
 fails at once with `connection has been closed`; your next call takes whatever route is left.
 The same happens when Peers replaces a direct WebRTC connection with a faster WebSocket.
-A timeout or dropped connection doesn't prove the tool made no changes; calls that may already
-have run aren't automatically retried.
+A timeout or dropped connection doesn't prove the tool made no changes. A mesh call that fails
+with `Device <id> may have received the contract call, but its reply was lost` reached the
+device and may have run. Calls that may already have run aren't automatically retried.
 
 **Binary data.** Pass binary arguments and results as a `Uint8Array`. The receiving package gets
 its own copy.
