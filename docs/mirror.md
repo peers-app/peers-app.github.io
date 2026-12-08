@@ -53,9 +53,34 @@ Open a folder to see:
 - **Recent changes:** the last files changed, who changed them and when, deletions included.
 - **Not synced:** the patterns for files this folder leaves out, when it has any (below).
 
-The **⋯** menu pauses the folder on this device, asks Mirror to look it over again, opens this
-device's **Trash**, chooses what not to sync, removes the folder from this device, or stops
-syncing it for everyone.
+The **⋯** menu pauses the folder on this device, opens it in Finder or File Explorer, asks Mirror
+to look it over again, opens this device's **Trash**, chooses what not to sync, removes the
+folder from this device, or stops syncing it for everyone.
+
+## Open a folder or file
+
+When this computer keeps the folder and Mirror can find it, click **the folder's path** under
+its state, or choose **Open in Finder** (File Explorer on Windows, the file manager on Linux)
+from the **⋯** menu. A folder whose name has an extension, such as `Trip 2024.06`, is shown in
+its parent folder.
+
+In **Recent changes** or the list of conflict copies, click **a file's name** to open it.
+Common documents, pictures, audio and video open in their default apps. Other types, including
+scripts and installers, are shown in their folder. On a Mac this also applies to ZIP files,
+Finder aliases, and files set to open in a particular app. On Linux it applies to files marked
+executable. When clicking the name shows the file, the row tells you where to open it
+(“Shown in Finder” on a Mac). To go straight to the file's location, click **the folder icon**
+at the end of the row. The file manager selects it if possible.
+
+Rows marked **Deleted** have no open or show button. If a listed file hasn't arrived on this
+computer, or was moved or deleted here, clicking its name or folder icon explains that. On a
+phone the file list is read-only. A computer without a desktop reports “This device has no
+desktop to open it on.”
+
+The open buttons first appear in the Mirror 0.4.4 screen. If a click asks for a newer Peers,
+update Peers on this computer to a version newer than 0.34.15. If a click says the group's
+Mirror is too old, the folder's group still uses Mirror 0.4.3 or earlier: update Mirror in that
+group to 0.4.4 or later.
 
 ## When two devices change the same file
 
@@ -169,6 +194,11 @@ On the other side:
 - Files go to the device's **Received folder**. Mirror asks for one the first time, and you can
   change it under **Sent once**. A name already taken there gets a number
   (`report (2).pdf`); several files go in a folder named for the send.
+- Under **Sent once**, if an incoming send shows **Received** followed by a path, click the
+  send's name to open the file or the folder holding several files. The folder icon shows that
+  item in the Received folder. The same [file-opening rules](#open-a-folder-or-file) apply.
+  If you changed the Received folder after the send arrived, look for it in the folder you used
+  then.
 
 What to expect:
 
@@ -236,6 +266,7 @@ peers tools run mirror-list-files '{"folderId": "<folderId>", "conflicts": true}
 | `mirror-list-files` | A folder's files, newest change first; `conflicts: true` for conflict copies only. |
 | `mirror-pause` | Pause or resume a folder on this device. |
 | `mirror-sync-now` | Look a folder over again now. |
+| `mirror-open` | Pass `folderId` for a folder kept on this computer. Include `path` for an item inside it, or pass `sendId` alone for a received send. Add `reveal: true` to show the item in its folder. The result's `opened` value is `folder`, `app` or `revealed`. |
 | `mirror-detach` | Stop keeping a folder on this device. |
 | `mirror-remove-folder` | Stop syncing a folder for everyone. |
 | `mirror-set-ignore` | Set a folder's not-synced patterns (`patterns`, one per entry). |

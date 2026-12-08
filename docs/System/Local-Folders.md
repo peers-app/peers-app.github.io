@@ -7,7 +7,9 @@ sidebar_position: 10
 System Local Folders (`system.fs`) is the Runtime contract that lets an operator
 grant a package access to a directory on this device. The user's folder stays
 the storage. The host keeps a local index of content-defined blocks so it can
-serve byte ranges without copying the tree into the app data directory.
+serve byte ranges without copying the tree into the app data directory. On the
+desktop, a package can also open what it keeps there, in the file manager or the
+file's own app.
 [Mirror](../mirror.md), the folder-sync app, is built on it.
 
 The contract is **local-only**. Another device cannot call it, even on a
@@ -61,7 +63,7 @@ Every relative path is resolved inside the grant root:
   `assemble` writes `.peers/tmp/<manifest-key>.part` and a sibling state file.
 
 `move`, `trash`, `restore`, `purgeTrash`, `index`, and `assemble` require `mode: "readwrite"`.
-`list`, `stat`, `readRange`, `getFileBlocks`, and `listTrash` accept either mode.
+`list`, `stat`, `readRange`, `getFileBlocks`, `listTrash`, and `open` accept either mode.
 
 ## Grants of picked files
 
@@ -98,6 +100,7 @@ check is the authorization.
 | `list({ grantId, relPath?, recursive? })` | Directory entries (`kind`, `size`, `mtimeMs`, `inode`). Returns `{ entries }`. Skips `.peers`. |
 | `stat({ grantId, relPath })` | One entry. |
 | `readRange({ grantId, relPath, offset, length })` | Up to 256 KB, returned as base64. |
+| `open({ grantId, relPath?, reveal? })` | On the desktop, open a folder in the file manager or a file in its app, or show it in its folder. Returns `{ opened }`: `folder`, `app` or `revealed`. See [Opening a folder or file](#opening-a-folder-or-file). |
 | `index({ grantId, relPath?, relPaths? })` | Start a host index job for one file or directory (the whole grant when empty), or for up to 10,000 in `relPaths`. Returns `{ jobId }`. |
 | `getFileBlocks({ grantId, relPath })` | Indexed blocks for one file: `{ indexed, size?, mtimeMs?, blocks: [{ hash, size }] }`. Read mode is enough. `indexed` is false when the path has no row. |
 | `assemble({ grantId, relPath, blocks, mtimeMs?, mode?, sources?, expect?, keepVersions? })` | Start a host job that writes those blocks to `relPath`. Returns `{ jobId }`. See [Replacing a file](#replacing-a-file). |
@@ -130,6 +133,43 @@ different folder appearing at its path, it's watched again and `changed` reports
 `relPath`: changes made while it was away weren't seen one by one, so look the
 whole folder over. `stat` with an empty `relPath` gives the folder's own
 `inode`, to tell a folder that's back from a different one at the same path.
+
+## Opening a folder or file
+
+`open` lets a package's screen open a granted folder in Finder, Explorer or the Linux file manager,
+or a file in its default app. Omit `relPath` to open the grant root. A grant of picked files lets
+the screen open those files and their containing folder.
+
+- **A file opens in its app** when its extension is one of the document, picture, audio and
+  video types in `LOCAL_FOLDERS_OPEN_EXTENSIONS` (exported by `@peers-app/peers-sdk`): `pdf`,
+  `jpg`, `png`, `heic`, `txt`, `md`, `csv`, `docx`, `xlsx`, `pptx`, `mp3`, `mp4`, `mov` and the
+  like, in any capitals. Linux and other Unix platforms except macOS show a file with an execute
+  bit set. A Mac picks the app by the extension alone, so the bit doesn't count there (every file
+  on an exFAT or FAT drive has it). Instead, Peers shows a file in Finder when it's a Finder
+  alias, when it's set to open in a particular app (**Open with** in Get Info), when other Mac
+  file information could choose its app, or when Peers can't read that information.
+- **A ZIP archive** opens in its default app on Windows and, if it has no execute bit, on Linux.
+  On a Mac, Peers shows it in Finder so the person decides whether to extract it.
+- **A file is shown in its folder** when it's anything else: an app, a script, an installer, a
+  shortcut (`.exe`, `.bat`, `.ps1`, `.lnk`, `.command`, `.sh`, `.pkg`), a web page or an SVG, a
+  document format that can contain macros (including `.docm`, `.doc`, `.odt`, `.ods`, and
+  `.odp`), or a name with no extension.
+- **A pipe, socket or device** is shown in the file manager. On Linux, asking to show a pipe
+  or device fails with `Path is not a file or folder`.
+- **A folder opens in the file manager,** unless its name has an extension (`Foo.app` is a Mac
+  app, which opening would launch): then it's shown in its folder.
+- **`reveal: true`** asks the file manager to show the item and select it if possible.
+
+The result tells the screen which action Peers requested. A file manager may show the folder
+without highlighting the item. With a folder grant, a symbolic link follows the rules for its
+target, which must still be inside the grant. With a grant of picked files, replacing a picked
+file with a link to another file makes both opening and revealing it fail. A missing item in an
+available grant fails with the filesystem's `ENOENT` error.
+
+`open` is only on the desktop app: `peers-headless` fails it with `This device can't open
+files: it has no desktop`, and the PWA has no System Local Folders at all. Another device
+can't call it. A Peers that predates it (0.34.15 and earlier) fails with `Contract <id> does not
+provide tool 'open'`: say the screen needs a newer Peers.
 
 ## Jobs and the local index
 
@@ -316,7 +356,8 @@ npx peers-headless --db ~/peers/headless/server \
 ```
 
 `--folder` is repeatable. `:ro` is read-only; the default is readwrite. The
-same group, real path, and package are reused on the next start.
+same group, real path, and package are reused on the next start. `open` isn't
+available on headless: there's no desktop to open things on.
 
 That process is the always-on node for a folder: a laptop that is asleep cannot
 serve the files, and a headless host in the same group can hold the grant while
