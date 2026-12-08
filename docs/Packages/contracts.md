@@ -512,8 +512,14 @@ If a package needs a newer version of Peers, update Peers to use it.
   Each callback gets
   that delivery's own `ctx`; return its asynchronous work so consumed calls finish within
   the delivery. Subscriptions don't replay earlier changes. Set them up again on startup
-  after a consumer worker stops. Provider-side subscriptions to other contracts'
-  observables aren't supported yet; UI clients can subscribe to them.
+  after a consumer worker stops. A table subscription carries on when the providing package
+  is updated, through its new version; changes made during the switch aren't delivered, and
+  one whose table the new version no longer provides ends. Provider-side subscriptions to
+  other contracts' observables aren't supported yet; UI clients can subscribe to them.
+- **Package updates.** A call that an update of the providing package catches on its way goes
+  to the new version: always for a table read (`get`, `list`, `count`, `findOne`) or an
+  observable's value, and for any other call that hadn't reached the old version's code. A
+  tool call or write the old version had already started fails, since it may have acted.
 - **Permissions.** Declare every consumed contract and any provider restrictions with
   `pkg.consumes`. Set tool admission with `accessLevel`; declaring a dependency does not
   grant authority above the caller's limits. Owned-state access stays within the package

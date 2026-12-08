@@ -1585,13 +1585,16 @@ function Feeds() {
   change. It also reads once a remote subscription becomes live, covering changes missed
   during setup. Changes that arrive during a read cause one more read, not one per change.
 - **Connection.** Calls wait for the host connection (10 seconds by default). A tool or table
-  call still waiting for its reply when the connection is lost or replaced fails; the provider
-  may still have run it. Subscriptions and
-  observables wait as long as it takes and re-attach after a reconnect;
-  `subscribe(handler, { onReconnect })` reports when changes may have been missed, after the
-  replacement subscription is live. The returned subscription's `ready` promise reports whether
-  its initial attachment succeeded; unsubscribing before attachment resolves it to `false`. When
-  the initial attachment fails, the next one that goes live after a reconnect calls `onReconnect`.
+  call still waiting for its reply when the connection is lost or replaced fails. The provider
+  may still have run it. Subscriptions and observables wait as long as it takes for a connection
+  and re-attach on reconnect. If the provider is still loading, they retry after one second,
+  then two, then four, up to every two minutes.
+  For table changes and events, `subscribe(handler, { onReconnect })` calls `onReconnect` once
+  a retry or reconnect succeeds. Read again there to pick up changes missed during the gap.
+  The subscription's `ready` promise reports whether the initial attachment succeeded.
+  Unsubscribing stops retries and resolves a still-pending `ready` to `false`.
+  The client keeps each observable current until disposal. It retries a failed initial read
+  and refreshes the value automatically.
   Calls go to the active group unless the client names another
   ([Screens that show any group](#screens-that-show-any-group)); switching the active group
   reloads the window.

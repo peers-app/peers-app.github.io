@@ -22,6 +22,12 @@ What a screen reaches, and how, is what this page is about.
   denied: package … doesn't consume …`. When both devices are up to date, another device treats
   your screen's tool calls as your package's, just as it treats your handler's. See
   [Remote tool calls across devices](./contracts#remote-tool-calls-across-devices).
+- **A new version arriving.** When a device gets a new version of your package, its screen can
+  open a moment before the device has loaded that version in the group. Its calls then wait for
+  the load, up to about 10 seconds. If the version still hasn't loaded, the screen reaches only
+  the four system contracts below, and only to read, even ones your package declares. Its other
+  calls are refused with the same `Permission denied` until it has; a retry after that goes
+  through.
 - **What Peers' own components use.** Mention chips and the editor's mention picker, group colors
   and icons, pieces, and `useFileUrl` work in every screen without declaring anything. Without a
   declaration, the built-in providers for System Mentions, System Groups, System Contract Catalog
