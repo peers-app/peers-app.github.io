@@ -191,11 +191,14 @@ or an indirect network path is not available to `--device`.
 
 ### `peers files` — File storage {#files}
 
-Each account keeps its file contents in its own encrypted database on the device. Older builds
-kept them as plain files in one folder per device (`~/peers/data/files/file_chunks` on
-desktop, `<files-dir>/file_chunks` on headless), shared by every account. Each start copies the
-signed-in account's contents out of that folder, about half a minute after startup, until the
-copy is verified. Reads use the folder in the meantime, so nothing waits for it.
+Each account keeps its file contents in its own encrypted database on the device, with the same
+key as its other databases: `~/peers/data/dbs/PeersDB_<userId>_chunks.sqlite` on desktop, beside
+the personal and group databases, and `<files-dir>/chunks.sqlite` on headless (`<db>/files` by
+default; see [`--files-dir`](./Headless.md#offline--test-flags)). Older builds kept them as
+plain files in one folder per device (`~/peers/data/files/file_chunks` on desktop,
+`<files-dir>/file_chunks` on headless), shared by every account. Each start copies the signed-in
+account's contents out of that folder, about half a minute after startup, until the copy is
+verified. Reads use the folder in the meantime, so nothing waits for it.
 
 ```bash
 # How much is stored, and where the copy from the old folder stands
