@@ -278,9 +278,9 @@ The layout follows the space available to the Voice Hub tab:
 
 On a screen that shows only Voice Hub, such as a kitchen hub, tap the full screen button at the
 right end of the row of chips. Voice Hub then fills the whole display, over Peers' tab bar. The
-command palette (Cmd+K or Ctrl+K) and Peers' dialogs still open over it. Each device remembers
-the choice, so after Peers restarts Voice Hub covers the window again at once, and the window
-goes full screen at your first tap. To leave full screen, tap the button again or press Esc.
+command palette (Cmd+K or Ctrl+K) and Peers' dialogs still open over it. Its widgets stay on it.
+Each device remembers the choice, so after Peers restarts Voice Hub goes full screen again at
+your first tap. To leave full screen, tap the button again or press Esc.
 Opening another app also leaves it, such as with a card's open button, so that app shows
 normally with its tab.
 

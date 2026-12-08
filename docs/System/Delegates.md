@@ -62,7 +62,7 @@ example "Admin until 3:40 PM, then Read and write", and you can end it early.
 
 You'll find the setting in three places, all showing the same control:
 
-1. **The package's page** in Packages, on its Info tab, for the group the Packages screen shows.
+1. **The package's page** in Packages, on its About tab, for the group the Packages screen shows.
    In Personal, your other groups follow, each with its own setting.
 2. **After you install it** from this device, if it asks. Peers offers the setting once. A
    package that reaches the device another way, such as by sync, isn't offered there; it can

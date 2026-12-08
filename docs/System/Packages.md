@@ -90,7 +90,7 @@ follows. It offers:
 |---|---|
 | Open | Opens the app. |
 | Pin or Unpin | Adds the app to your pins, or takes it off. |
-| Update | Shown when a newer release is ready on the channel the package follows. Selects it, as the Packages screen's update button does. |
+| Update | Shown when a newer release is ready on the channel the package follows. Selects it, as **Update to v…** on the package's page does. |
 | Details and versions | Opens the package on the Packages screen. |
 | Remove from &lt;group&gt;… | Admins only. Asks first, then uninstalls the package for every device in the group ([Uninstall](#operations)). |
 

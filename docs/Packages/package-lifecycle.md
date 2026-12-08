@@ -20,8 +20,8 @@ dev ──▶ beta ──▶ stable
 | Phase | How it is created | Syncs to the group? | Auto-activates on other devices? |
 |-------|-------------------|---------------------|----------------------------------|
 | **dev** | Automatically when code is loaded from disk | Yes (version records sync) | **Never**: each device must activate it, then follows its rebuilds until it switches back to a release |
-| **beta** | Promote in the package Versions UI or with `peers packages promote` | Yes | Only on devices following `stable,beta` or `*` |
-| **stable** | Promote in the package Versions UI or with `peers packages promote` | Yes | On devices using the default follow policy (`stable`) |
+| **beta** | Promote in the package Versions UI or with `peers packages promote` | Yes | When **Follow** includes beta, or when no Follow choice is saved and the device already runs a beta |
+| **stable** | Promote in the package Versions UI or with `peers packages promote` | Yes | When **Follow** includes stable, or when no Follow choice is saved and the device runs a stable release |
 
 The platform assigns `versionTag` (dev / beta / stable). Do not set it in
 `definePackage()` or contract definitions.
@@ -49,7 +49,7 @@ Two layers work together:
 | **Group settings** | `IPackage` record (synced) | `activePackageVersionId`, `versionFollowRange`, `followVersionTags` for devices that follow the group |
 | **Device preferences** | `groupDeviceVar` per package (`packagePrefs_${packageId}`) | Local active version, pin state, and optional per-device follow overrides |
 
-By default, a device follows the group settings. Turning on **Override on this device** in Package Info makes the auto-update range and release channel local to that device.
+By default, a device follows the group settings. Turning on **Different settings on this device** on the package's **Updates** tab makes how far it updates by itself, and which releases it follows, local to that device.
 
 Activation scope depends on the version and override state:
 
@@ -62,7 +62,7 @@ Activation scope depends on the version and override state:
 ## Day-to-day development
 
 1. **Edit and build** your package on disk (local path in Package settings). Before changing a beta or stable release, bump `version` in `package.json`. Reload refuses changed builds at a released number; bump, rebuild, and reload. A rebuild against a newer `@peers-app/peers-sdk` is a changed build even when your source is not, because the SDK's code is bundled into your package.
-2. **Reload** with **Reload Package** or `peers packages reload <packageId>`. A changed build at an unreleased number becomes the **dev** version on this device. An unchanged release creates no dev version and leaves the selection alone. A single reload still restarts the selected version; `reload --all` and page refresh leave unchanged packages running.
+2. **Reload** with **⋯ → Reload** on the package's page, or `peers packages reload <packageId>`. A changed build at an unreleased number becomes the **dev** version on this device. An unchanged release creates no dev version and leaves the selection alone. A single reload still restarts the selected version; `reload --all` and page refresh leave unchanged packages running.
 3. **Dev versions sync** to the group as `PackageVersions` records, and other devices **download those version files immediately**, but they **do not auto-switch** to dev. That holds even for a new package whose only version is dev: other devices show it installed but not running ("Only a dev version is selected; activate it on this device to run it"), and leave its app out of their apps list, until someone activates it on that device. That includes your own other devices in your personal context. A device that activates a dev version keeps loading each rebuild of it, until it activates a beta or stable release, follows the group again, or the dev version is promoted.
 4. Open **Packages → your package → Versions** to see versions, hashes, and tags. Use **Activate** on a dev version to run it on **this device** without changing the group active version.
 
@@ -80,7 +80,7 @@ the manifest generated from `pkg.appNavs` when bundles are installed). Startup s
 always persists `appNavs` onto new versions, including when the group is currently on a stable
 build.
 
-Routes and UI bundles reload when you change the active version on this device (no full page refresh required). Activating a version (**Activate**, **Use Dev**, **Use Release**, or `peers packages activate`) also loads it on this device's Runtime right away; you do not need to restart.
+Routes and UI bundles reload when you change the active version on this device (no full page refresh required). Activating a version (**Activate** in Versions, the package page's **Update to …** or **Use release …** button, **⋯ → Use dev version**, or `peers packages activate`) also loads it on this device's Runtime right away; you do not need to restart.
 
 ## Releasing to the group
 
@@ -141,14 +141,49 @@ Personal space (no group) bypasses group role checks for your own packages. Thes
 [System Packages](../System/Packages.md#system-packages-contract) access levels; the UI and
 `peers packages` both go through them.
 
-## Package Info Settings
+## The package's page
 
-On the package **Info** tab, **Auto-update range** and **Following** edit group settings by default. Enable **Override on this device** to make those controls local to the current device.
+Open a package from **Packages** to see its page. **‹ Packages** at the top goes back to the list.
 
-- **Update URL** — base URL where admin devices check for new signed releases (`<updateUrl>/latest-<tag>.json`). Edit on the Info tab and save with **Save Changes**. See [Package lifecycle design](../Roadmap/package-lifecycle) for publishing and upload details.
-- **Auto-update range** - pinned (no auto-updates), patch, minor, or latest.
-- **Following** - `stable` or `stable,beta`.
-- **Override on this device** - when enabled, auto-upgrades and manual beta/stable activations affect only this device.
+The header shows the version selected on this device, its tag (dev, beta or stable), **this device**
+when that isn't the group's version, and whether the package runs here. Its button is the main
+thing to do, when there is one:
+
+- **Update to v…** when a newer release is out on the channel the package follows. It selects
+  that release under the activation rules above.
+- **Use release v…** when this device runs a dev version and the group runs a release. This
+  device goes back to following the group.
+
+**⋯** holds the rest: **Use dev version** (on a release, when a dev version exists; this device
+only), **Reload**, **Make remote** (for a package without a source repository) and
+**Uninstall**. The Packages list shows the same facts as badges; acting on them is on the page.
+
+Below the header, a package that is waiting, failed to load, or whose worker failed says why.
+If an update waits or fails and an earlier version keeps running, you can see that version there.
+
+The tabs are:
+
+- **About** — the package's description (from its README), its **Name**, the **Local folder** it's
+  built from on this computer (this device's own; ↗ opens it in VS Code if you have it, or in
+  your file manager), its **Source** and its **Update address**: the base URL where admin devices
+  check for new signed releases (`<address>/latest-<tag>.json`); see
+  [Package lifecycle design](../Roadmap/package-lifecycle) for publishing. **Save** keeps a
+  changed name or update address and **Cancel** puts them back. Below them: the network hosts it
+  may reach, its widgets, the microphone and what it may do for you.
+- **Versions** — every version with its hash and tag: **Activate**, **Promote** and the rest.
+- **Updates** — the group's settings, which an admin device acts on for everyone:
+  - **Follow**: choose **Stable and beta** to take betas, or **Stable** for stable releases
+    only. If you choose **Stable** while the group runs a beta, it keeps that beta until a newer
+    stable release arrives. To switch now, use an admin device following the group and choose
+    **Activate** on a stable release in **Versions**. With no Follow choice saved, a group on
+    stable takes stable releases. On a beta, **Follow** shows **Only beta, like the version it
+    runs**. On a dev version, the group takes no releases automatically.
+  - **Update by itself**: **Every new version**, **Minor versions** (0.4.x → 0.5),
+    **Patches only** (0.4.1 → 0.4.2) or **Never** (pinned to the version it runs).
+  - **Different settings on this device**: on, this device has its own Follow and Update by
+    itself, and its updates and beta or stable activations move only this device.
+- **Folders** — the folders on this computer the package may use
+  ([Local folders](../System/Local-Folders.md)).
 
 Pinned devices keep their active version even when new stable or beta versions sync in.
 
@@ -157,7 +192,7 @@ Pinned devices keep their active version even when new stable or beta versions s
 To test with other devices before a stable release:
 
 1. Promote your build to **beta** in Versions.
-2. On each tester device, set **Follow version tags** to `stable,beta` (or `*`) if you want automatic beta upgrades, or **Activate** the beta version manually.
+2. On each tester device, set **Follow** to **Stable and beta** on the package's **Updates** tab (with **Different settings on this device** for that device alone) if you want automatic beta upgrades, or **Activate** the beta version manually.
 3. Dev versions remain available for manual activation on any device but never auto-activate elsewhere.
 
 ## Contracts and stable releases

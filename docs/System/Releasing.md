@@ -175,8 +175,8 @@ op run --env-file ~/.config/peers/release.env -- node scripts/publish-peers-core
 ```
 
 A beta on S3 reaches only the Tasks package rows that follow beta. Every install follows
-`stable`, so a group gets an S3 beta only once its package **Info** tab follows
-`stable,beta`. During the revamp, Mark's own context gets each beta with
+`stable`, so a group gets an S3 beta only once its package's **Updates** tab follows
+**Stable and beta**. During the revamp, Mark's own context gets each beta with
 `peers packages promote <versionId> beta --group` instead (see
 [Package lifecycle](../Packages/package-lifecycle.md)).
 

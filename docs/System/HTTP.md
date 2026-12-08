@@ -34,7 +34,7 @@ pkg.network = {
 };
 ```
 
-`allowedHosts` entries are exact lowercase DNS hostnames; IP address literals are rejected. URLs must be `https`, must not embed credentials, and redirects are rejected. Omitting `pkg.network` denies every request. Installing the package accepts this declaration; there is no separate approval step. The Packages info tab shows the allowlist and credential refs. It never shows secret values.
+`allowedHosts` entries are exact lowercase DNS hostnames; IP address literals are rejected. URLs must be `https`, must not embed credentials, and redirects are rejected. Omitting `pkg.network` denies every request. Installing the package accepts this declaration; there is no separate approval step. A package's **About** tab in Packages shows the allowlist and credential refs. It never shows secret values.
 
 ## Credentials
 

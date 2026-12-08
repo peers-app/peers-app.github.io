@@ -39,7 +39,7 @@ sequenceDiagram
   UIR->>User: Render component
 ```
 
-1. At startup, every installed package's **routes bundle** is evaluated in a sandbox, apart from the Peers window. Each bundle calls `exportRoutes()`, and only its routes come back, as data: `peersUIId`, `path`, `uiCategory`, `priority` and `opensAnyGroup`. Functions on a route (`isMatch`) and props schemas don't, and a package's screen routes match only its own paths (`package-nav/<packageId>/…`).
+1. At startup, every installed package's **routes bundle** is evaluated in a sandbox, apart from the Peers window. Each bundle calls `exportRoutes()`, and only its routes come back, as data: `peersUIId`, `path`, `uiCategory`, `priority`, `opensAnyGroup` and `fillsTab`. Functions on a route (`isMatch`) and props schemas don't, and a package's screen routes match only its own paths (`package-nav/<packageId>/…`).
 2. When the user navigates, `UIRouter` matches the current path and context against registered routes.
 3. The first matching route identifies a `peersUIId`. The owning package's **UI bundle** is read and run in a sandboxed frame of the package's own, which registers its React components there ([Isolated screens](./isolated-screens)).
 4. The component renders in that frame. Navigating within the app keeps the same frame.
@@ -88,6 +88,7 @@ Key points:
 - **`path`** — the URL path this route handles. For package app screens, use `package-nav/{packageId}/{navPath}` to match the tab navigation path.
 - **`uiCategory`** — `"screen"` for full-page views, `"field"` for inline field renderers, `"list"` for list views, etc.
 - **`opensAnyGroup`** — optional, for a screen that shows any of the user's groups itself rather than the active group. Opening a notification from another group then goes to its link in place, with `groupId` added, instead of switching groups (which reloads the app). See [Screens that show any group](./declaring-a-package#screens-that-show-any-group).
+- **`fillsTab`** — optional, for a screen that fills its tab edge to edge and handles its own spacing. Peers then leaves off the padding it puts around a screen (`p-3`, `p-2` on a phone), and the screen scrolls inside itself, so it can keep a header or a toolbar in place while its content scrolls. Peers versions before 0.34.16 ignore it and keep the padding.
 - **`declare const exportRoutes`** — tells TypeScript about the function that the runtime injects when evaluating the bundle. Do not import it.
 
 Build the routes bundle with a dedicated webpack config (entry: `src/routes.ts`, output: `dist/routes.bundle.js`). The template includes a working `webpack.routes.config.js`.

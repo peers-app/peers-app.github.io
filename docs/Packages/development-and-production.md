@@ -33,9 +33,10 @@ local folder reloads. The setup and current limits below matter.
    application, not another environment for the same one.
 3. Build locally and reload **only the development group**, always specifying its context.
    Verify the reported running version after each reload.
-4. Bootstrap production from an accepted, signed release. In Package Info, explicitly set
-   **Following** to `stable` and **Auto-update range** to the intended range. Confirm the
-   publisher public key through a trusted installation source. Save settings as an Admin.
+4. Start production on an accepted, signed stable release. Confirm the publisher public key
+   through a trusted installation source. As an Admin, open the package's **Updates** tab,
+   choose **Stable** under **Follow**, and save how far the group should **Update by itself**
+   (see [Current setup caveats](#current-setup-caveats)).
 5. Production devices should follow the production group's release and have no lingering
    dev selection. Clear a device override only after the group has a valid release selected.
    A device pin intentionally prevents automatic updates.
@@ -99,9 +100,13 @@ The release loop is:
 These details were checked against the implementation on 2026-10-30. Rehearse the complete
 release path on the host version you will deploy.
 
-- **Save an explicit update policy.** The cross-group activation path treats a missing
-  `versionFollowRange` as pinned, while other version-resolution paths can report `latest`.
-  Do not rely on an unset field. Select the range and `stable` explicitly in Package Info.
+- **Save the update range.** Before a range is saved, **Update by itself** shows **Every new
+  version**, but releases from development don't activate in production. To save the one shown,
+  choose another option and then it again.
+- **Leaving beta takes a stable release.** Choosing **Stable** in **Updates** stops the group
+  taking betas, but it keeps the beta it runs until a newer stable release arrives. To move
+  the group now, use an admin device following the group and choose **Activate** on a stable
+  release in **Versions**.
 - **Bootstrap from a release.** Copying a starter dev package between groups preserves its
   `packageVersionId`. Propagation skips replacing an existing version with that ID; promoting
   the source copy does not reliably update the destination's older dev copy. The same issue

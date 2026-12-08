@@ -143,7 +143,22 @@ frame. Keep prefixing your class names anyway: a few packages still run in the P
 (below), and so do Peers' own screens.
 
 Your screen fills its tab. Peers draws the tab's padding inside your frame, as before, so rules
-that cancel it (`.p-3 > .my-app`) still line up.
+that cancel it (`.p-3 > .my-app`) still line up. A screen whose route sets `fillsTab` gets no
+padding and scrolls inside itself ([Routes](./routes-and-ui)).
+
+## Full screen
+
+`document.documentElement.requestFullscreen()` (or the body's) takes the whole window full screen
+with your screen covering it, tab bar included, and the pieces drawn over your screen stay with
+it. Call it from a tap or a key press, as in any page; it fails without one, and you can ask
+again on the next tap. In Safari, framed screens stay in their tabs even after a tap.
+While it's on, `document.fullscreenElement` is your document's root,
+`document.exitFullscreen()` brings the window back, and `fullscreenchange` fires as it starts and
+ends, including when the person presses Esc. The `:fullscreen` CSS selector doesn't match your
+root, so style full screen with a class of your own. Peers' command palette and dialogs still
+open over a full-screen screen. Any other element, such as a video, goes full screen the
+browser's way, over your screen's full screen if it's on; when it ends, your screen is full
+screen again.
 
 ## Pieces
 
