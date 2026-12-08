@@ -231,8 +231,19 @@ from the due date instead: a task due every Thursday, due this Thursday and done
 to the Thursday after. One that already lands later keeps that date: a task due every 5 days
 after it's completed, due in 3 days and done today, moves to 5 days from today.
 
+**Undoing a completion** (its bullet in the outline's **Done** view) puts the task back In
+Progress with the due date it had before, worked out from the schedule. A repeat set to **After
+Due Date** gets that date back exactly. One set to **After Completed** gets the day you completed
+it, since its next date was counted from that day, not from the old due date. Only the latest
+completion's undo moves the date; undoing an earlier one leaves the date alone.
+
+The **Tasks card** in Voice Hub lists a repeat waiting in Backlog once it's due soon (within a
+week, or overdue), among the Queued tasks, where a completed repeat went before 0.33.27.
+
 Before Tasks 0.33.27, a completed repeating task went to the top of Queued. Before 0.33.30, an
-After Completed task done early could come back on the due date it already had.
+After Completed task done early could come back on the due date it already had. Before 0.33.41,
+undoing a completion kept the date it had moved to, and the Tasks card didn't list a repeat
+waiting in Backlog.
 
 ## Closing a task with subtasks
 
@@ -317,7 +328,8 @@ peers tools run write-task '{"operation": "update", "taskId": "<taskId>", "statu
 
 Lists of tasks (`list-tasks`, `get-task`'s subtask ids, `describe-task`, and the Tasks card in
 Voice Hub) come in one order: Inbox, In Progress, then snoozed, Queued, Backlog, then Done and
-Canceled, each by position.
+Canceled, each by position. The card lists In Progress and Queued tasks, and ranks a Backlog task
+that's due soon with the Queued ones (see [Repeating tasks](#repeating-tasks)).
 
 ## For packages that use Tasks
 
