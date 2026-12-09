@@ -409,7 +409,15 @@ request fails after a skill succeeds, Voice Hub reports that the whole request w
 
 Voice Hub tells the assistant today's date, time and time zone, so "tomorrow", "Friday" and
 "12/24" mean what you'd expect. A date said without a year is the next one to come: in December,
-"January 5th" is next January.
+"January 5th" is next January. The assistant reads and writes skills' times as local dates and
+times ("2026-12-09T15:00"), and Voice Hub converts them to and from what each skill stores, in
+the device's time zone, so "3 p.m. today" is saved as 3 p.m. today.
+
+Voice Hub remembers what each request did: the skills it called, what it sent them, and what came
+back, such as the event or list item it made and its id. A later request uses that to find the same
+thing again, so "read that back" or "move it to four" changes the event you just made rather than
+looking for it, or making another. Only the assistant that runs skills sees this record; the
+spoken conversation doesn't.
 
 Each request acts only on what you just said. The conversation so far is there so that "add two
 more minutes to that", or "stop" after an alert, makes sense, but nothing an earlier request did
@@ -420,8 +428,8 @@ such as "set two ten minute timers", are all made.
 A request that failed isn't tried again on its own: say "try that again" to retry it. When you
 only describe something ("I had decaf coffee", "it gave Isaac a point too"), nothing changes.
 Voice Hub says what it understood, and asks what you'd like changed. When you say something went
-wrong, it looks it up first (the list, or the points) and tells you what it finds, since it can't
-see what earlier requests changed. In an Interactive conversation your words are handed over
+wrong, it looks it up first (the list, or the points) and tells you what it finds, rather than
+trusting its record of what earlier requests did. In an Interactive conversation your words are handed over
 once: when the assistant hands over a request without you saying anything new, Voice Hub doesn't
 run your last words again. To fix a mistaken points change, say "undo that" (Family Hub 0.7.0
 and later): it's removed as if it never happened, where giving or taking points back would still
@@ -437,6 +445,11 @@ reflow, and resizing. Scrolling upward keeps your reading position through those
 you return near the bottom or reopen the panel. Hidden or zero-height panels defer scrolling
 until layout is available. Long messages wrap inside the bounded drawer so the bottom bar
 remains reachable; reopening does not reset stored history.
+
+Under a turn that called skills, a folded line names the tools it called. Open it to see each
+call: what Voice Hub sent the skill and what came back, with failed calls marked. In an
+Interactive conversation, it also shows the request the conversation handed over and the answer
+Voice Hub handed back, so you can tell what was asked from what was said.
 
 Installing Voice Hub and a skill into a group is the trust decision; there is no separate approval
 step for voice actions. Each call uses the person's current group role and inherited access limit.

@@ -66,12 +66,25 @@ Each contract you expose becomes one group of tools for Voice Hub's model:
   and hyphens and fit within 64 characters; tools outside those limits are omitted.
 - **Each tool** gets its own `usageDescription`, and its input schema as the arguments' JSON Schema.
   Write them for a model: what the tool does, its units, and its defaults.
+- **Times** in epoch milliseconds are shown to the model as local dates and times: a number field
+  whose description says "epoch" (`z.number().describe("When it starts, epoch ms.")`) becomes a
+  `YYYY-MM-DDTHH:mm` string, and Voice Hub turns what the model writes back into epoch ms in the
+  device's time zone before calling you. In your output, a number between the years 2000 and 2100
+  under a key that names a time (`startAt`, `endsAt`, `rangeStart`, `from`, `to`, `due`) is shown
+  the same way. Models can't do epoch arithmetic, so describe every epoch field as epoch.
 - **Only the tools the person speaking may run** are offered: a Reader isn't offered a Writer tool.
   The Runtime checks every call again.
 
 A tool's output is what the model answers from, so return what a person would want said. Weather
 exposes a `summary` tool that describes the forecast in the group's unit, and Timers' `list-timers`
 gives each timer's time left in words as well as in milliseconds. Keep outputs small.
+
+**A tool that makes or changes something returns it, with its id.** Voice Hub keeps each request's
+calls and their output for the requests after it, so "read that back" or "move it to four" can
+find what the last request made. Calendar's `calendar-save-event` returns the saved event, Timers'
+`set-timer` the timer's `timerId`, and Groceries' `add-shopping-list-item` the item's `itemId`.
+Voice Hub keeps about the first 1,200 characters of each output, so put the id and the fields a
+person would ask about early.
 
 When a tool only changes something, Voice Hub confirms it with a tone and an emoji rather than
 speech. When the person asked a question, Voice Hub's model answers from your tool's output. Failed calls use the failed tone, and Voice Hub keeps the error so the person can ask what
