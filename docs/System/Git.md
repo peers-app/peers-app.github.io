@@ -271,7 +271,9 @@ returns as a Writer, their policy governs again.
 
 ## Availability and status
 
-A fetch uses this device's local copy and briefly tries to obtain missing commits from other
+Each device that keeps a repository copies new commits by itself, shared and personal branches
+alike, within about five minutes of a push; see
+[Which repositories a device keeps](#which-repositories-a-device-keeps). A fetch uses this device's local copy and briefly tries to obtain missing commits from other
 members' devices. Once copied, that history can be fetched while those devices are offline.
 New history needs an online device that has it. Until it arrives, a fetch may show the
 previous tip or omit a new branch. Peers must still be running locally for offline fetching.
@@ -307,6 +309,52 @@ your checkout. Fetch, merge any required tips, and push again. A refused shared-
 can be retried immediately. If a different failure leaves a push still publishing, wait up
 to two minutes before retrying.
 Do not treat that push as shared successfully.
+
+## Which repositories a device keeps
+
+By default, each device with Git in a group keeps a copy of every repository shared there, so
+each one is a backup. A device can keep only some of them instead: a work laptop, say, that
+shouldn't hold a personal group's repositories. Each device chooses for itself, in each group,
+and other devices aren't affected.
+
+On the **Git** screen, under the list, **This device keeps** has two choices:
+
+- **Every repository**, the default: every repository in the group, new ones too.
+- **Only ones I pick**: this device deletes its copies of the repositories you haven't picked,
+  and copies a new one only once you pick it. It asks first. A repository you've pushed from
+  this device stays, picked, and so does one whose latest commits no other device has said it
+  has.
+
+To change one repository, select it and choose **Remove from this device**, which deletes this
+device's copy and stops copying it, or **Keep on this device** to copy it again. Repositories
+this device doesn't keep are listed under **Not on this device**. A clone, fetch or push on a
+device keeps that repository there, whatever the device's choice. Removing a copy doesn't
+touch your checkouts: they keep their history.
+
+A device deletes its copy only once each branch's latest commit is known to be on another
+device, so it never deletes the last copy: if the device that pushed a repository is gone, the
+others keep theirs. To check, it asks the other devices that pushed to the repository whether
+they have those commits. When none does, or a push from this device is still publishing,
+**Remove from this device** says so and the copy stays; **Only ones I pick** keeps it picked,
+and you can remove it later.
+
+Agents and scripts use the package's `setKeep` tool, on this device or on another of yours
+that trusts you as Self (`--device`):
+
+```bash
+# Stop keeping one repository here
+peers tools run setKeep '{"repoId": "<repoId>", "keep": false}' -c <groupId>
+# Keep only the ones picked, on another of your devices
+peers tools run setKeep '{"keep": false}' -c <groupId> --device <deviceId>
+```
+
+It returns the repositories whose copy it deleted (`deleted`), the ones it kept (`kept`), and
+the ones whose copy stays because no other device has said it has their latest commits
+(`unconfirmed`).
+`listRepositories` reports `keptHere` for each repository and `keepEveryRepo` for the device.
+For a repository this device doesn't keep, `getBranchState` returns `keptHere: false` and no
+branches, and `peers git status` marks its shared branches "not kept on this device" (older
+versions of Peers show "nothing pushed yet").
 
 ## Remove a repository
 
