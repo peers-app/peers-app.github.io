@@ -770,6 +770,11 @@ payload, an observable's value) as a list of Peers IR fields. Each field has a `
 `type`: `string`, `number`, `boolean`, `id`, `Date`, `object`, `blob`, or `any`. The rest say
 more about the value:
 
+Peers IR is Peers' own on purpose. Its types match one to one what Peers stores and checks: ids,
+dates, files, one rule for empty values, objects that stay open, a column per field. JSON Schema
+and zod don't match that, so Peers owns the IR and the rules that convert it to and from them:
+you write zod, and models and the Contract Catalog get JSON Schema generated from the IR.
+
 | Key | Comes from | Means |
 | --- | --- | --- |
 | `optional` | `.optional()` or `.nullish()`; on a tool input, also `.default()` or `.catch()` | The value may be empty ([Empty values](#empty-values)). |
