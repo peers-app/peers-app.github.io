@@ -289,11 +289,12 @@ unit tests on a single process cannot see them:
 | Gate | When | Bypass |
 |---|---|---|
 | Step 2b: `peers-headless` tests + `peers-e2e` Tier 0/1 | Before any package is versioned or published | `--skip-e2e` |
-| Step 2c, after the e2e tiers: `npm run measure` ([measurement snapshots](#measurement-snapshots)) | Before any package is versioned or published | `--skip-measure` |
 | After Step 3 pushes `peers-services`: GitHub Actions `main_peers-services.yml` (build, test, Azure) | Before `peers-electron` is processed | `--skip-services-deploy` |
 
-The skip flags are for emergency releases only and print a loud warning. The
-e2e packages and the measurements are deliberately not in CI; the Azure workflow *is* CI, and the
+The skip flags are for emergency releases only and print a loud warning. Step 2c, after the e2e
+tiers, takes the [measurement snapshots](#measurement-snapshots); it warns, and never stops the
+release (`--skip-measure` skips it). The e2e packages and the measurements are deliberately not
+in CI; the Azure workflow *is* CI, and the
 release script waits for it so a green local test run cannot ship a client
 against a server that never deployed.
 
@@ -301,7 +302,10 @@ against a server that never deployed.
 
 Peers' speed, memory and size are held to accepted snapshots, not budgets. After the e2e tiers,
 Step 2c runs `npm run measure` at the monorepo root, which measures and then checks each number
-against the snapshot accepted in `snapshots/`:
+against the snapshot accepted in `snapshots/`. It never stops the release: when a build it needs,
+a suite or the check fails, it prints a large warning, prints it again as the release's last
+output, and keeps the run with its check for someone to [look into](#when-the-measurements-warn)
+afterwards.
 
 | Measures | What | Where |
 |---|---|---|
@@ -312,7 +316,10 @@ against the snapshot accepted in `snapshots/`:
 `npm run measure` builds nothing, so the release first builds what it reads and Step 2 doesn't:
 Tasks' UI bundles, Electron's production frame runtime (`npm run build:client:prod`), and the
 Timers, News, Weather and Groceries packages the frame bench draws. Building those doesn't
-version, commit or publish them. A run takes about two minutes on an M3 Pro, and up to two
+version, commit or publish them. The PWA's frame runtime comes from Step 2's peers-pwa build; to
+measure by hand, build it with `npm run sdk && npm run ui && npm run frame` in peers-pwa. The
+PWA bundles its own copies of peers-sdk and peers-ui, so the frames suite refuses a runtime built
+from copies that aren't this checkout's. A run takes about two minutes on an M3 Pro, and up to two
 more when it re-runs a suite.
 
 - **What fails.** A measure fails when its value (the median of its samples, 5 for anything
@@ -335,7 +342,7 @@ more when it re-runs a suite.
   its own, times and heap are printed but not checked.
 - **A change that's meant.** When the check fails on a change you intend, better or worse,
   measure it three times in all, accept those measures, say why, and commit the snapshot with
-  the change; then release again. Every run is also kept in `.measure/runs/` (the last 10), and
+  the change, so the next release's check passes. Every run is also kept in `.measure/runs/` (the last 10), and
   `--accept` takes ids or prefixes and uses the last three runs that measured them. Their value
   is the median of all three runs' samples together. Git records who accepted them and when:
 
@@ -351,8 +358,9 @@ more when it re-runs a suite.
   other measures doesn't matter. It only warns when the runs measured uncommitted changes, so
   make sure all three measured the same ones.
 
-- **Each version's numbers.** A release that passes copies its run to
-  `snapshots/versions/<version>.json`; commit it with the root pointers ([After the
+- **Each version's numbers.** A release that measures copies its run to
+  `snapshots/versions/<version>.json`, whether or not its check passed, with the check in it;
+  commit it with the root pointers ([After the
   script](#after-the-script), step 4). `npm run measure -- --history <id>` prints a measure
   across versions, so growth shows even while every build stays in range.
 - **When it fails.** The table it prints names each measure, its value, the accepted value, the
@@ -364,6 +372,30 @@ more when it re-runs a suite.
 - **Another checkout.** `npm run measure -- --root <dir>` measures a folder of `peers-*` repos,
   such as a worktree set, against this checkout's snapshot. Its numbers can't be accepted; a
   change's snapshot is accepted when it lands.
+
+#### When the measurements warn
+
+A warning means a measure moved, a suite failed, or nothing was measured. The release went on,
+and the version's run is in `snapshots/versions/<version>.json`. An agent (or you) looks into it
+afterwards, on this Mac:
+
+1. **Read the kept run.** Its `check.results` give each measure's verdict and why, its value
+   (and its first try's, when re-run), the bounds it had to fall in, and the accepted value and
+   range it was checked against. `machine.load` is the Mac's load when it started, `repos` each
+   repo's commit, and `suites` which suites failed. The release's own output names the same
+   failures in its warning.
+2. **A busy Mac, or the change?** A time or heap is only as steady as the Mac. A load above about
+   5, a measure just past its bounds, or several unrelated timings moving together point to the
+   Mac: on a quiet Mac (no fresh checkout still indexing, heavy apps closed), run `npm run
+   measure -- --only <prefix>` a few times. If they pass, nothing changed. A size or a count is
+   never noise: something changed what's built, or what it was built from.
+3. **Find what moved it.** `npm run measure -- --history <id>` shows the measure in each released
+   version, so you can see the release it moved in. Compare the kept run's `repos` with the last
+   version's to find the commits, then confirm by measuring before and after them.
+4. **Then:** a change that's meant gets its snapshot accepted from three runs, with a reason,
+   and committed ([a change that's meant](#measurement-snapshots)). One that isn't meant gets a
+   task in the right milestone, with the numbers and the commit that moved them. A suite that
+   failed is a bug in the bench or what it measures: fix it, or file it.
 
 Step 2b also runs `make local` in `peers-webrtc` before the Tier 1 scenarios.
 The WebRTC scenario skips itself on machines without a sidecar binary, which
@@ -699,5 +731,5 @@ builder and Electron's release workflow. Keep their SDK build dependency and
 3. Confirm `https://peers.app` is the just-released `peers-services`. Running
    desktop apps start checking for the new version as soon as it is.
 4. Commit the `peers-headless` and `peers-package-template` submodule pointers at the
-   monorepo root, with the version's measurements when the gate kept them
+   monorepo root, with the version's measurements when Step 2c kept them
    (`git add peers-headless peers-package-template snapshots/versions/<version>.json && git commit`).
