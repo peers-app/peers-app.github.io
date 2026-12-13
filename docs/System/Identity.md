@@ -206,6 +206,28 @@ Values wrapped under the lost key stay unreadable. The account screen shows
 the same notice, with **Contest** on your own account and **Accept the new
 key** for a contact.
 
+## Signatures and encryption
+
+Your signing key is an Ed25519 key. It signs your profile, the memberships
+and group settings you grant, your device rows, the package releases you
+publish, and rows in packages' signed tables; every device checks those
+signatures before it believes them. Your encryption key (derived from the
+signing key) boxes device messages and secret values for one recipient, and
+each connection between devices seals its traffic with its own keys.
+
+Desktop, headless and browser devices use the same signing and encryption
+formats. You can keep your existing keys, verify previously signed releases
+and exchange encrypted messages across app versions without configuration.
+
+A signature counts only in its standard form, as the Ed25519 standard
+(RFC 8032) requires. Anyone can rework a valid signature into a second,
+non-standard form that earlier versions of Peers also accepted; Peers now
+refuses that form, so a row relayed with one is rejected. The original
+signatures that Peers put on your rows and releases already meet this rule.
+
+To test interoperability in a headless fleet, see
+[Headless › Offline / test flags](./Headless.md#offline--test-flags).
+
 ## Host-only operations
 
 The System Identity and System Invites contracts control sensitive local-host

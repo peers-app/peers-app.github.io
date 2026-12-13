@@ -306,6 +306,14 @@ move an existing WebRTC connection to it; see
 | `--no-webrtc` | Never look for or start the WebRTC sidecar; WebSocket edges only |
 | `--folder <groupId>=<absolutePath>[:ro\|:rw]` | Grant a local directory at startup (repeatable). `:ro` is read-only; the default is readwrite. The same group and real path are reused on later startups. Headless has no folder picker. See [System Local Folders](./Local-Folders.md). |
 
+To test a mixed fleet, set `PEERS_NATIVE_CODECS` separately for each headless
+process. Leave it unset or blank for Node's production mode (`native`, also
+called `on`), use `webcrypto` to exercise browser-style Ed25519, or use `off`
+to exercise the JavaScript implementations. Mode names ignore case and
+surrounding whitespace. An unrecognized name stops the host at startup.
+A host started with `off` or `webcrypto` logs
+`[headless] PEERS_NATIVE_CODECS=<value>`.
+
 ## Testing with it
 
 Multi-device scenarios live in `peers-e2e`; see
