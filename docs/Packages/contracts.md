@@ -411,7 +411,9 @@ operation that spans tables or reaches outside the table. See
 ### Observables and events
 
 Define observables with `defineObservable`, backed by a package variable or an in-memory
-source. Consumer reads, writes, and subscriptions go through the provider's worker;
+source. Consumer reads, writes, and subscriptions go through the provider's worker, except that
+Peers reads a package variable, sends its changes, and writes a plain value itself, without
+starting the worker, unless the observable says `viaWorker` ([Calls Peers serves without the worker](./declaring-a-package#calls-peers-serves-without-the-worker));
 only observables declared `writable` accept consumer writes. In a UI, use `useObservable`
 and wait for the observable's `loadingPromise` when the initial value matters. Provider
 code reads or writes through `Contract(ctx).observables.name.get()` or `.set(value)`.
@@ -473,9 +475,15 @@ If a package needs a newer version of Peers, update Peers to use it.
   show “This package runs only on desktop or headless”. On the PWA, System HTTP reaches only
   sites that accept requests from a browser ([details](../System/HTTP#in-a-browser)).
 - **Lazy startup.** Installation registers contracts, tables, and tool catalog entries
-  without starting a worker. The first tool call, table read or write, observable access,
-  or subscription starts it. Each package has a separate worker per data context.
-  Loading a screen alone doesn't start its provider; a contract call from that screen does.
+  without starting a worker. The first call that needs the package's code starts it: a tool
+  call, an in-memory observable, an event subscription, or a table call the table's class
+  changes. Reads of a table whose class doesn't change them (and its subscriptions), reads of a
+  package variable's observable, and writes whose schema the manifest describes exactly don't:
+  Peers serves those itself
+  ([Calls Peers serves without the worker](./declaring-a-package#calls-peers-serves-without-the-worker)).
+  Each package has a separate worker per data context.
+  Loading a screen alone doesn't start its provider; a contract call from that screen does,
+  unless it's one of those calls Peers serves itself.
   A package with only screens and no runtime work runs no worker and loads even on a host
   with no isolated runtime.
 - **PWA lifetime.** Packages run while the app is open. A frozen page pauses work; it resumes
@@ -483,9 +491,14 @@ If a package needs a newer version of Peers, update Peers to use it.
   Only one tab per account owns the device. See [Using Peers in a browser](../System/Devices#using-peers-in-a-browser).
 - **Every member goes through the package.** Consumer table calls run the table's class,
   observables use their declared sources, and subscriptions and notifications pass through
-  the provider. If its worker cannot start, those calls fail. The package's own storage
-  operations and device sync don't invoke consumer table overrides. See
-  [Every call goes through the package](./declaring-a-package#every-call-goes-through-the-package).
+  the provider. If its worker cannot start, those calls fail. Calls the package's code wouldn't
+  change are the exception: Peers serves them the same way without the worker, and they work
+  even when it can't start. A package can keep them in its worker with `defineTable({ viaWorker })`,
+  or `defineObservable({ viaWorker })` for an observable.
+  The package's own storage operations and device sync don't invoke consumer table overrides.
+  See [Every call goes through the package](./declaring-a-package#every-call-goes-through-the-package).
+  An older Peers refuses a manifest with `viaWorker`, so update Peers on your devices before
+  you install a package rebuilt with an SDK that records it.
 - **Concurrent calls.** Calls and event callbacks can overlap. Serialize changes that read
   shared state and then write it back, using a queue per record or per package. Time in the
   queue counts against the tool's deadline. Don't hold a queue while calling a contract

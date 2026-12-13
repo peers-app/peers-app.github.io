@@ -596,7 +596,7 @@ export const Feeds = defineTable({
 });
 ```
 
-- `Feeds(ctx)` returns a `FeedsTable`, and so does every consumer call through a contract, so
+- `Feeds(ctx)` returns a `FeedsTable`, and so does every consumer call your class changes, so
   an override is the logic every caller gets. `this.ctx` is that call's context.
 - `super.save` parses the row with the schema (defaults and transforms apply) and stores it;
   `get`, `list`, `count`, `findOne`, and `delete` go straight to storage.
@@ -606,7 +606,9 @@ export const Feeds = defineTable({
 - Consumers can call the six standard methods, each at a level
   ([Who can call a table's methods](#table-method-access)). Other methods on the class stay
   private to the package unless you add them with `@tableMethod`.
-- The class runs in the package's worker, like the rest of its code, never in the host.
+- The class runs in the package's worker, like the rest of its code, never in the host. A
+  call it doesn't change doesn't need the worker, so Peers serves it without starting the worker
+  ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)).
 
 A table can also be read-only to its consumers, when its rows must change through a tool. Hide
 `save` and `delete` with `@tableMethod({ private: true })`
@@ -1136,10 +1138,14 @@ export const Weather = defineContract({
 conditions({ temp: 71 }); // the package reads and writes the source as usual
 ```
 
-- **A package variable** is stored; consumer reads and writes reach it through the package
-  worker. Changes from any side reach subscribers through that worker, including changes
-  synced from another device. It needs a `defaultValue`, which consumers read while the
-  variable is unset.
+- **A package variable** is stored. Peers reads it for consumers, and sends its changes from
+  any side to subscribers (including changes synced from another device), without starting the
+  package's worker. Peers can also write plain values while the worker is stopped
+  ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)). Pass
+  `viaWorker: { reads: true }` (or `writes`) to `defineObservable` to send them through the
+  worker anyway. Give the variable a fixed `defaultValue`. While it is unset, a read that Peers
+  serves returns the default recorded at build time. A read through the worker returns the
+  default from that worker's package load. A generated value such as `newid()` can differ.
 - **An in-memory observable** is held by the package's worker. Reading it starts the worker,
   which publishes the value before the read returns, and the package's changes reach
   subscribers as they happen. The value starts over when the worker does. Use it for state
@@ -1458,8 +1464,12 @@ export default definePackage((pkg) => {
   schedule ([Who a wake-up runs as](../System/Scheduler.md#who-a-wake-up-runs-as)). Weather's
   `refresh` books the next refresh an hour out each time it runs, keeping the booking's id in a `groupDeviceVar` so the next refresh replaces it, and its widget
   calls `refresh({ ifStale: true })` when it opens to start the cycle.
-- Workers start on first use, so `onStart` runs when something first calls or reads the package
-  on that device, not at install.
+- Workers start on first use, so `onStart` runs when something first calls the package's code
+  on that device, not at install. Reading a table Peers serves without the worker, or a stored
+  observable, doesn't start it
+  ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)): work that
+  only started because a screen read a table no longer starts that way. Start it from a tool
+  the screen calls, or keep the table's reads in the worker with `viaWorker`.
 
 `ctx.deviceId`, on every `ctx`, is the id of the device the worker runs on. Use it to keep work
 on one device, such as background work that needs tools or credentials only one machine has:
@@ -1505,7 +1515,9 @@ pkg.onStop(() => {
 
 A package is the server for its contracts, and its consumers (UIs and other packages) are its
 clients. Every consumer call reaches the package's code in its worker, under the caller's
-authority, and everything sent back passes through it:
+authority, and everything sent back passes through it, except the calls the package's code
+wouldn't change, which Peers answers the same way without the worker
+([below](#calls-peers-serves-without-the-worker)):
 
 - **Tables:** `get`, `list`, `count`, `findOne`, `save`, and `delete` run the table's class
   ([Overriding table methods](#overriding-table-methods)). Each change on its way to a
@@ -1519,14 +1531,91 @@ authority, and everything sent back passes through it:
   package's restarts and updates, and unsubscribing never starts the worker.
 - **Tools:** run their handlers, as always.
 
-If the package's worker can't start, its contract calls fail, as a request to a stopped server
-would. The package's own calls to its tables and variables go straight to Peers, and so does
-sync: a change that arrives from another device already went through the package on the
-device that made it.
+If the package's worker can't start, the contract calls that need it fail, as a request to a
+stopped server would; the reads Peers serves without the worker keep working
+([below](#calls-peers-serves-without-the-worker)). The package's own calls to its tables and
+variables go straight to Peers, and so does sync: a change that arrives from another device
+already went through the package on the device that made it.
 
 Build with `peers-package build`; it generates the required guest API 3 manifest.
 Rebuild older packages with `peers-package` before installing or updating them.
 If Peers says the package needs a newer version of Peers, update Peers to use it.
+
+### Calls Peers serves without the worker
+
+Starting a worker to answer a read costs time and memory, so Peers skips it when the package's
+code wouldn't change the answer. `peers-package build` records, for each table in the manifest,
+whether its reads and its writes need the worker (`viaWorker: { reads, writes }`):
+
+- **Reads** (`get`, `list`, `count`, `findOne`, and changes on their way to `dataChanged`
+  subscribers) need it when the table's class overrides one of them.
+- **Writes** (`save` and `delete`) need it when the class overrides one of them, or when the
+  schema does something the manifest can't describe exactly: any default (the worker fills it in,
+  as the schema says), coercion (`z.coerce`), a transform, a refinement, a check such as
+  `.min()`, your own error messages (`required_error`, `invalid_type_error`, `message`,
+  `errorMap`), a native enum, a nested object, or anything else the build doesn't recognize. A
+  plain schema (strings, numbers, booleans, dates, ids, string enums, arrays of those, and
+  `.optional()`) doesn't.
+- **Both** need it when the build can't see everything the class does. Examples include a
+  constructor, a class field, a computed member name, a static member or block, a private
+  (`#`) member, and decorators such as
+  `@tableMethod`, whose compiled code runs when each table instance is made. A method you add
+  with `@tableMethod` always runs in the worker, and so does a method a class re-levels or hides
+  with it.
+
+Put overrides in the table class so the build can see them. If `pkg.onStart` or a tool assigns
+a method later, that method runs only on calls through the worker. Use `viaWorker` for the
+affected reads or writes, as shown below.
+
+What the class doesn't change, Peers serves itself, after the same access checks, with the table
+as the package version active in that group declares it, and with the same answers and errors,
+word for word: rows leave out the empty fields the schema lets them leave out, nested ones
+included (the build records which), a list too large to send fails with the same "page it"
+error, a save keeps only declared fields, and changes reach subscribers in order. Peers also
+reads and watches observables declared over package variables. For a writable observable,
+Peers can serve writes with a plain string, number, boolean, SDK id, `z.any()` or `z.unknown()`
+schema, or with a `valueType` and no schema. An object or array schema, or one with extra
+checks, keeps writes in the worker. While the worker is starting or running, a consumer's write
+goes through it, after any write the package's code has queued. In-memory observables, events
+and tools always run in the package. The worker still starts for anything else, and the
+package's own calls work as before.
+
+Two things differ from a call through the worker. A read Peers serves works even when the worker
+can't start. And a read of an observable doesn't wait for a value the package's running worker
+set but hasn't saved yet: it answers with what's stored, and a consumer watching the observable
+gets the new value when it's saved.
+
+The package's code then doesn't see those calls. That's what you want for a table the package
+only stores, but not when the call itself should start something: a hook in
+[`pkg.onStart`](#background-work) runs when the worker starts, and a screen's read no longer
+starts it. To keep a table's or an observable's calls in the worker anyway, say so in its
+declaration:
+
+```ts
+export const Feeds = defineTable({
+  name: "Feeds",
+  // …
+  viaWorker: { reads: true }, // reads, and changes to subscribers, go through the worker
+});
+
+defineObservable({
+  name: "location",
+  // …
+  source: locationVar,
+  viaWorker: { writes: true }, // consumers' writes go through the worker
+});
+```
+
+`viaWorker` takes `reads` and `writes`, each `true` or `false`; it can only add the worker. Use it
+for a special need, such as a data migration that should run before anyone reads the table, and
+take it out in a later version when that's done. A method the class overrides runs whatever it
+says. An observable takes it only over a package variable (an in-memory observable is always in
+the worker). For a contract declared with `declareContract`, pass it with the source:
+`implementContract(Decl, { observables: { location: { source: locationVar, viaWorker: { reads: true } } } })`.
+
+A package built before this records nothing, and every call goes through its worker, as before.
+An older Peers refuses a manifest with `viaWorker`, so update Peers on your devices before you
+install a package rebuilt with an SDK that records it.
 
 ## Using the contract from a UI
 
@@ -1812,6 +1901,13 @@ the three functions is missing. Each provided contract registers its member hand
 `contractMemberHandlerName(contractId, version)` (from `@peers-app/peers-sdk`). Call it with
 `{ member: "table", name: "Feeds", operation: "save", args: [row] }` to make a consumer's
 call, which runs through the table's class.
+
+Consumer calls Peers serves without the worker
+([above](#calls-peers-serves-without-the-worker)) answer the same as through the class, so tests
+of what the class does hold either way. To check which calls stay in the worker, read
+`viaWorker` (its `reads` and `writes`) on the tables of `buildPackageManifest(definition)` (from
+`@peers-app/peers-sdk`) in a test, as Tasks does: a class change that should keep a table's calls
+in the package then fails the test if it doesn't.
 
 ## What the sandbox provides
 

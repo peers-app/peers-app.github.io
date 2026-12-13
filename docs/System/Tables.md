@@ -42,6 +42,19 @@ What doesn't survive storage:
 
 A field whose schema Peers can't map to one of its types, such as `z.record()`, `z.union()` or `z.any()`, is written the same way. In a package table, a read returns the value as it was saved: an object, a number or a boolean comes back as one. A filter or sort on such a field sees only its text values, so use a typed field for anything you query by. Rows saved by an earlier release of Peers keep the text they were stored as: an object comes back as its JSON, and a number or boolean as a string.
 
+## Package tables without the worker
+
+A package's table lives in Peers' storage; the package's worker runs only the code the package
+adds. When a screen or another package reads a contract's table, Peers answers from storage
+itself unless the table's class overrides that read, and sends the table's changes to
+subscribers the same way. It reads with the table as the package version active in that group
+declares it, so rows come back in that version's shape, with empty fields left out, as the
+package's own table would return them. Writes work the same way when the class doesn't override
+them and the manifest describes the schema exactly. The package's build records which calls
+need the worker, in its manifest (`viaWorker`); a package built before that goes through its
+worker for everything. See
+[Calls Peers serves without the worker](../Packages/declaring-a-package#calls-peers-serves-without-the-worker).
+
 ## Local-only tables
 
 A table whose metadata sets `localOnly` keeps its rows on the device that writes them. Peers records no change rows for it, so nothing about its rows syncs. System tables such as sync bookkeeping work this way.
