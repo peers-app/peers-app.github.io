@@ -69,8 +69,12 @@ With services off there is nothing to ask, and the change stays pending.
 A confirmed key whose `authorizedBy` is a valid
 co-signature by the key on record is a **rotation** and replaces the personal
 row immediately. A confirmed key without that co-signature is a **recovery**.
-Peers wait 72 hours from when they first saw it, then adopt it if nobody who
-holds the key on record has contested it. A contest is a signed statement
+Peers wait 72 hours from when they first saw the anchors confirm it, then adopt
+it if nobody who holds the key on record has contested it. A key a peer was
+shown earlier, while the anchors refused it or did not answer, started no wait.
+While no anchor answers, a waiting recovery keeps its place and is not adopted.
+An anchor that stops listing the key ends the wait, and a later listing starts
+a new one. A contest is a signed statement
 posted to `POST /api/v1/account/contest` and listed by
 `GET /api/v1/account/contest?userId=`. The registry accepts it from an active
 key or from the key the recovery retired as lost; a key its holder rotated
@@ -182,9 +186,14 @@ accepts the new key only during a short-lived session opened with the recovery
 email (see below); without that session the registry refuses the write. An
 `https` anchor has no writer, so when one is on record the command first
 prints the anchor document, signed by the current key, for you to place at
-every `https` anchor on record, then waits until all anchors list the key. A
-timeout changes nothing. With services off and no anchors on record, the
+every `https` anchor on record, then waits until all anchors list the key.
+With services off and no anchors on record, the
 command reports that rotation needs an anchor.
+
+If Peers cannot confirm the new key at Peers Services, run the rotation again
+on the same device before restarting Peers. Services may already list the new
+key. The device can finish the rotation with that key while Peers stays open.
+If your recovery-email session has expired, open a new session first.
 
 `peers keys rotate --manual` writes nowhere. It prints the same document and
 polls every anchor on record, including peers-services, which an operator

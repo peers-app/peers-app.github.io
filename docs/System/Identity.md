@@ -77,9 +77,11 @@ that can be written to (Peers Services, during a recovery-email session). An
 https anchor cannot be written to from here, so when one is on the profile the
 card shows a document instead; place it at every https anchor, then **I've
 published this** waits until every anchor lists the new key. Only then does
-the host rotate and restart. Until then the current key keeps working. A
-handshake that presents a different key is accepted only when those anchors
-confirm it. The database
+the host rotate and restart. Until then the current key keeps working. If the
+card says it could not confirm the new key at Peers Services, Services may
+already have retired the old key. Rotate again on the same device before
+restarting Peers. A handshake that presents a different key is accepted only
+when those anchors confirm it. The database
 key is stored separately from the signing key, so a rotation does not
 re-encrypt the database. Secret values (group keys, service tokens) are
 re-encrypted under the new key; the old key stays in the credential store
@@ -188,7 +190,9 @@ does not publish its key over it.
 
 A recovery is a new key that the anchors list without the old key's
 signature. Peers that still hold the old key see a notice and wait 72 hours,
-measured from when they first saw the new key. After that, with no objection,
+measured from when they first saw the anchors confirm the new key. Showing a
+peer the key before an anchor lists it starts no wait, so the notice always
+has its 72 hours. After that, with no objection,
 they adopt it. A device that still holds the old key can contest it. The
 contest is signed by that key, carried to contacts in the handshake, and
 posted where Peers Services can be reached. A contest holds the new key until

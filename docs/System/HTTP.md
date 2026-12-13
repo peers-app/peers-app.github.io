@@ -53,7 +53,11 @@ Request and response bodies are capped at 8 MB. The host rejects an oversized
 cap, rather than buffering an unbounded response. Each package may have at most 16
 simultaneous requests in flight.
 
-A non-2xx response is returned with `ok: false`. It is not thrown. `cancel` aborts an in-flight request owned by the same package.
+A non-2xx response is returned with `ok: false`. It is not thrown. With `responseType: "json"`
+(the default), a non-2xx reply whose body isn't JSON, such as a gateway's HTML error page,
+comes back with `body` as its text, so check `ok` before reading `body` as an object. A 2xx
+reply that isn't JSON fails with "Response was not valid JSON". `cancel` aborts an in-flight
+request owned by the same package.
 
 `describePolicy` returns the allowlist and credential refs. An isolated caller can read only its own policy. The Packages screen, which has no package caller, can read any package in the data context.
 

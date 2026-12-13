@@ -692,6 +692,8 @@ class FeedsTable extends PackageTable<typeof feedSchema> {
 - **`private: true`** hides a standard method from callers; your own code still calls it. Hide
   `save` and `delete` to make a table read-only, so its rows change only through your tools.
   A table's `dataChanged` follows `list`: it needs the same level, and hiding `list` hides it too.
+  An update that raises or hides `list` applies to subscriptions already open as well: one the
+  new version wouldn't admit stops getting changes.
   Hiding one read doesn't hide what the others return: while `list` is open, a caller can still
   count rows or find one, so hide or raise those together.
 - **A method of your own** takes one object argument, like a tool. Give it a `description`, an

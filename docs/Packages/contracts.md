@@ -531,7 +531,8 @@ If a package needs a newer version of Peers, update Peers to use it.
   its callback. Subscriptions don't replay earlier changes. Set them up again on startup
   after a consumer worker stops. A table subscription carries on when the providing
   package is updated, through its new version; changes made during the switch aren't
-  delivered, and one whose table the new version no longer provides ends. Provider-side
+  delivered, and one whose table the new version no longer provides, or whose `list` it no
+  longer lets the subscriber call, ends. Provider-side
   subscriptions to other contracts' observables aren't supported yet; UI clients can
   subscribe to them.
 - **Package updates.** A call that an update of the providing package catches on its way goes

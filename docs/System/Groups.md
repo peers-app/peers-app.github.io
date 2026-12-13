@@ -65,9 +65,8 @@ Admin or Owner's device:
 - The approver writes a signed `GroupMembers` row and weak `Users`/`Devices` stubs for the
   joiner in the group context.
 - The joiner receives the group record, Admin+ seed memberships, their own signed membership,
-  the approver's identity, and the group encryption secret boxed to the joiner's key. Personal
-  `Groups` is added only when it is missing; an existing personal row is left in place so a
-  local disable or leave stays authoritative.
+  the approver's identity, and the group encryption secret boxed to the joiner's key. Accepting
+  an invite also restores a group you previously [removed](#removing-a-group).
 - After import, the joiner opens a targeted connection to the approver in that group context.
   Signaling encrypts to the approver's user box key, so the group secret is not required for
   this first hop.
@@ -75,6 +74,13 @@ Admin or Owner's device:
 The group secret is validated against the signed group record before it is stored as a
 personal persistent variable, so a joiner can read and write group data as soon as the
 approval is imported. A member can only approve a role at or below their own.
+
+Accepting an invite to a group you already have only fills in what your device is missing.
+The group's settings and the memberships your device holds stay as they are, and later
+changes reach it through sync, which checks each signature. An invite that names different
+group keys from the group you have is refused with *Group approval does not match the group
+you already have*, and so is one whose secret doesn't match its group. A refused invite
+changes nothing, and your stored group secret is kept.
 
 From the CLI: `peers groups invite <groupId> <userId>`, `peers groups invite <groupId> --link`,
 and `peers groups join <token>`. See [CLI](./CLI#peers-contacts-peers-groups-peers-invites--invites).
@@ -270,7 +276,8 @@ still an Admin. Before you demote or remove an Admin, have the founder or anothe
 the memberships they granted, or those members lose their roles too.
 
 **Re-signing.** Roles are checked against each signer's current key. Rotating your key
-re-signs the memberships, settings and packages you signed (see [Identity](./Identity.md)). If
+re-signs the memberships, settings and packages you signed (see [Identity](./Identity.md)),
+including a package whose name or description a Writer changed after you approved it. If
 you founded a group before devices started checking signatures, run `peers groups resign --all`
 after updating, so its members keep their roles and its packages have approval for that group
 on every device. Run it again once the group's other devices (yours and other members') have

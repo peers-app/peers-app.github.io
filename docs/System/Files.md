@@ -197,10 +197,12 @@ The list loads when you open the tab. Use **Refresh** to see changes, and **Prev
 ## How files reach other devices
 
 A saved file's description syncs to the context's other devices with the rest of its data. Its
-contents download the first time a device reads it, from a connected device that already has
-them. Until the description arrives, a read on that device fails with "File not found". If no
-connected device has the contents, the read fails with "this device doesn't have all of it,
-and no connected device sent the rest". Try again once a device that has it is online.
+contents download the first time a device reads it, from a connected device that shares the
+context and already has them: another of your own devices, or for a group's file a member's.
+Devices outside the context are never asked for a file's contents. Until the description
+arrives, a read on that device fails with "File not found". If none of the context's connected
+devices has the contents, the read fails with "this device doesn't have all of it, and no
+connected device sent the rest". Try again once a device that has it is online.
 
 If a file is referenced again after this device freed its contents, reading it fetches the
 contents from another connected device that still has them. A device returning after months

@@ -273,11 +273,16 @@ choose it:
 - Promoting a version to beta or stable, and selecting it for the group, needs an Admin. So does
   changing a package's update settings (follow range, followed tags, update URL, publisher key,
   repository, disabled).
+- A Writer can change a package's name and description: with **Save** on About, or by reloading
+  a build whose README changed. The Admin's approval of everything else stays with the package,
+  so the group keeps running the version the Admin selected, and a device that syncs the
+  package later still gets it.
 - An approval applies to the group where it was signed. Copying a release into another group
   requires approval there, even when the same person administers both groups.
 - An Admin's device installs updates from a package's update URL, or copies in a release from
   another of your groups, only for a package an Admin added or last saved. If a Writer added
-  the package, an Admin saves its settings once to turn automatic updates on.
+  the package, or was the last to save its name or description, an Admin saves its settings
+  once to turn automatic updates on.
   Copying releases between contexts also requires a publisher key already trusted in the
   destination. A missing publisher key is not filled from another group's package settings;
   install from the publisher's release source to establish it.

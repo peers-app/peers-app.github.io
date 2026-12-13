@@ -326,6 +326,13 @@ space by default).
   logging, and the timer keeps counting (Tasks 0.33.13 and later). `"status": "Inbox"` puts a
   task in the Inbox (Tasks 0.33.19 and later); a new task without a status goes to Backlog.
 - **`write-task-comment`** adds a comment to a task, or deletes one.
+- **Dates.** `dueDT` and `snoozeDT` take ISO 8601 text, in every tool that has them. A day with no
+  time (`"2026-03-15"`) is that day on the device the call runs on, as picking it in Tasks is. A
+  date with a time is that instant: `"2026-03-15T09:00:00"` is 9 AM on the device, and one ending
+  in `Z` or an offset is the instant it names. `describe-task` gives a subtask's due date, and a
+  repeat's next date, as the day on that device; its **Due** line and its other times are in UTC.
+  Up to Tasks 0.33.43, a day with no time was read as midnight UTC, so anywhere west of UTC the
+  task was due the day before, and a repeat kept coming back a weekday early.
 
 ```bash
 peers tools run findTasks '{"words": "car insurance"}'

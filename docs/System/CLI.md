@@ -312,7 +312,9 @@ recovery-email session is open. If an https anchor is also on the account it
 first prints the anchor document for you to publish there, then waits. The
 host rotates only after every anchor on record lists the new key; if any
 anchor refuses or the registry rejects the write, the command exits non-zero
-and nothing local changes. With no anchors on record it reports
+and nothing local changes. If the command says it could not confirm the new key,
+run it again on the same device before restarting Peers. With no anchors on
+record it reports
 `Rotation needs an anchor that accepts writes`. `peers keys rotate --manual`
 writes nowhere: it prints the document and waits for every anchor, including
 peers-services, which an operator seeds. `peers keys email unbind`
