@@ -283,18 +283,87 @@ Publish a newer version with the complete signed payload instead.
 
 ## Gates
 
-The script aborts on the first failed gate. Two of those gates exist because
+The script aborts on the first failed gate. Three of those gates exist because
 unit tests on a single process cannot see them:
 
 | Gate | When | Bypass |
 |---|---|---|
 | Step 2b: `peers-headless` tests + `peers-e2e` Tier 0/1 | Before any package is versioned or published | `--skip-e2e` |
+| Step 2c, after the e2e tiers: `npm run measure` ([measurement snapshots](#measurement-snapshots)) | Before any package is versioned or published | `--skip-measure` |
 | After Step 3 pushes `peers-services`: GitHub Actions `main_peers-services.yml` (build, test, Azure) | Before `peers-electron` is processed | `--skip-services-deploy` |
 
-Both skip flags are for emergency releases only and print a loud warning. The
-e2e packages are deliberately not in CI; the Azure workflow *is* CI, and the
+The skip flags are for emergency releases only and print a loud warning. The
+e2e packages and the measurements are deliberately not in CI; the Azure workflow *is* CI, and the
 release script waits for it so a green local test run cannot ship a client
 against a server that never deployed.
+
+### Measurement snapshots
+
+Peers' speed, memory and size are held to accepted snapshots, not budgets. After the e2e tiers,
+Step 2c runs `npm run measure` at the monorepo root, which measures and then checks each number
+against the snapshot accepted in `snapshots/`:
+
+| Measures | What | Where |
+|---|---|---|
+| `frames.*` | First screen, a later screen and a hub of 7 widgets drawn; the longest window task and the heap over 4 screens; each frame runtime's size | Electron, and the PWA in Chromium and WebKit, through the frame bench (`working/tools/frame-bench/`) |
+| `crypto.*` | 870 package author signatures checked; SHA-256 of 64 MiB; 100 handshake sides' X25519; a PWA start's 310 signature checks | Node, Electron's Node, and the PWA in Chromium |
+| `table-reads.*` | A list of 1,000 rows' cost over the table's own; provider workers left running after reads | Node, on 8 bench packages |
+
+`npm run measure` builds nothing, so the release first builds what it reads and Step 2 doesn't:
+Tasks' UI bundles, Electron's production frame runtime (`npm run build:client:prod`), and the
+Timers, News, Weather and Groceries packages the frame bench draws. Building those doesn't
+version, commit or publish them. A run takes about two minutes on an M3 Pro, and up to two
+more when it re-runs a suite.
+
+- **What fails.** A measure fails when its value (the median of its samples, 5 for anything
+  timed and for heap) falls outside its accepted range, widened by its allowance. A measure is
+  accepted from three runs, and its range runs from the lowest first quartile of their samples to
+  the highest third quartile: a quartile ignores a stray sample, and three runs cover a measure
+  whose launches fall into two modes, which one run can miss. A size or count's range is its
+  value. A time or heap may move 10% of its accepted value past it, and at least 3 ms or 2 MB. A
+  size may move 1 KB, and a count not at all. It fails either way: a number that got better fails
+  too, so the gain is accepted rather than left as slack for a later change to spend unseen. An
+  accepted measure the run didn't measure, or a suite that failed, fails the run as well.
+- **A second try.** A time or heap out of its range may be the Mac rather than the change, so
+  the suites behind it run once more, at once, and the check uses their second attempt for those
+  measures: the run fails only if they're out of range again. Sizes and counts don't vary, so
+  they aren't re-run. The table marks each measure that was re-run, with its first try's value,
+  and `.measure/run.json` keeps both attempts.
+- **Per machine.** Times and heap compare only on the machine that took them, so they're kept
+  per machine in `snapshots/accepted/<machine>.json`, named from its model, chip and memory.
+  Sizes and counts are kept once, in `snapshots/accepted.json`. On a machine with no snapshot of
+  its own, times and heap are printed but not checked.
+- **A change that's meant.** When the check fails on a change you intend, better or worse,
+  measure it three times in all, accept those measures, say why, and commit the snapshot with
+  the change; then release again. Every run is also kept in `.measure/runs/` (the last 10), and
+  `--accept` takes ids or prefixes and uses the last three runs that measured them. Their value
+  is the median of all three runs' samples together. Git records who accepted them and when:
+
+  ```bash
+  npm run measure -- --only frames.electron     # three times, or full runs
+  npm run measure -- --accept frames.electron --why "frames load the runtime by URL (FRAME-4)"
+  ```
+
+  It refuses, and says why and what to run, when fewer than three runs measured them, when one
+  of the three measured another checkout (`--root`), when their repos' commits differ, when times
+  or heap come from different machines, when a size or count differs between them, or when a
+  suite behind those measures failed in any of the three, on either attempt. A suite behind
+  other measures doesn't matter. It only warns when the runs measured uncommitted changes, so
+  make sure all three measured the same ones.
+
+- **Each version's numbers.** A release that passes copies its run to
+  `snapshots/versions/<version>.json`; commit it with the root pointers ([After the
+  script](#after-the-script), step 4). `npm run measure -- --history <id>` prints a measure
+  across versions, so growth shows even while every build stays in range.
+- **When it fails.** The table it prints names each measure, its value, the accepted value, the
+  range it had to fall in, and the verdict. The run is in `.measure/run.json`, and each suite's
+  output in `.measure/<suite>.log` (a re-run's in `.measure/<suite>-2.log`). Times are only as steady as the Mac: each timed sample is its
+  own launch or process, so one that lands on slower cores moves a sample rather than the median,
+  but close heavy apps, and let Spotlight finish indexing a fresh checkout, before a release. `npm run measure -- --only
+  frames.electron` reruns just some measures.
+- **Another checkout.** `npm run measure -- --root <dir>` measures a folder of `peers-*` repos,
+  such as a worktree set, against this checkout's snapshot. Its numbers can't be accepted; a
+  change's snapshot is accepted when it lands.
 
 Step 2b also runs `make local` in `peers-webrtc` before the Tier 1 scenarios.
 The WebRTC scenario skips itself on machines without a sidecar binary, which
@@ -630,4 +699,5 @@ builder and Electron's release workflow. Keep their SDK build dependency and
 3. Confirm `https://peers.app` is the just-released `peers-services`. Running
    desktop apps start checking for the new version as soon as it is.
 4. Commit the `peers-headless` and `peers-package-template` submodule pointers at the
-   monorepo root (`git add peers-headless peers-package-template && git commit`).
+   monorepo root, with the version's measurements when the gate kept them
+   (`git add peers-headless peers-package-template snapshots/versions/<version>.json && git commit`).
