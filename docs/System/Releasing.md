@@ -332,6 +332,20 @@ TypeScript sources, docs, and the SQLite C sources), about 68 MB in under
 10,000 files. It adds a brotli copy of each PWA and site file, which Services
 sends to browsers that accept brotli. Other browsers get gzip.
 
+## Measuring frame starts
+
+Before releasing a change to how isolated screens start (peers-ui's `isolated-screens/`, the
+frame entries `peers-electron/src/client/frame.tsx` and `peers-pwa/src/frame.tsx`, their webpack
+or Vite config, or anything that changes what the frame runtimes bundle), follow
+`working/tools/frame-bench/README.md` in the Peers monorepo checkout. The bench reports time to
+draw the first screen, a later screen and a hub of seven widgets. It also measures heap use,
+the longest window task and the runtime's size.
+
+Compare medians from the same device and configuration with the recorded results in the bench
+README. FRAME-8 in the monorepo's `specs/frames.md` describes how snapshots are accepted.
+Use the `frames.boot.ms` metric to compare boot phases on devices running the app
+([Telemetry](./Telemetry.md#metrics-peers-keeps)).
+
 ## Server first when the verifier changes
 
 New signatures, handshakes, and other objects that `peers-services` must

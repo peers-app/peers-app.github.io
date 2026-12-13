@@ -144,6 +144,7 @@ definitions.
 | `calls.bytesIn`, `calls.bytesOut` | The size of a package's calls: its arguments, and the result it got back, in characters as sent. Same labels as `calls.duration`. |
 | `startup.ms` | How long the app took to start, by `stage` and process: `device-ready`, from the start of the device's startup (on the PWA, from the page opening), and on the PWA also `first-screen`. |
 | `startup.phase.ms` | On the PWA, how long each phase of the start took, by `phase`. |
+| `frames.boot.ms` | How long each [isolated screen](../Packages/isolated-screens.md#how-a-screen-starts)'s frame took to reach each phase of its start, in ms from its frame being added: `hello`, `boot`, `ready`, `init` and `drawn`, by `phase`, `kind` (`screen`, `piece`, `widget`), `first` (the window's first frame, or a `later` one) and process. Each frame also logs one `frame.boot` line with all its times, and the priming frame a `frame.prime` line. |
 | `resource.rssMB`, `resource.heapMB`, `resource.cpuPercent`, `resource.eventLoopLagMs` | The process's memory, CPU and worst event-loop delay each minute. The delay leaves out time the process wasn't running at all, such as a laptop asleep or an app the operating system paused in the background. |
 | `resource.dbMB` | Each open database's size, by `name` (a group id, or `personal`), read every 15 minutes. A trigger on it needs a window of 15 minutes or more. |
 | `resource.longTasks`, `resource.longTaskMs` | On the PWA, main-thread tasks over 50 ms. |

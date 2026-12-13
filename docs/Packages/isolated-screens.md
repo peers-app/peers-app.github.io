@@ -84,6 +84,8 @@ What a screen reaches, and how, is what this page is about.
 - Make requests of its own: `fetch`, `XMLHttpRequest` and `WebSocket` to the network are blocked.
   Call System HTTP from your provider code instead. Images and media from the web still load.
 - Load scripts, styles or fonts from URLs. Bundle what your screen needs into your UI bundle.
+  (In the desktop app a frame may load scripts from `peers-runtime:`, which serves only Peers'
+  own runtime.)
 - Embed frames of its own.
 - Draw over other apps. Declare a [global widget](./global-widgets) instead;
   `registerGlobalOverlay` from a screen draws only inside your own screen.
@@ -145,6 +147,31 @@ frame. Keep prefixing your class names anyway: a few packages still run in the P
 Your screen fills its tab. Peers draws the tab's padding inside your frame, as before, so rules
 that cancel it (`.p-3 > .my-app`) still line up. A screen whose route sets `fillsTab` gets no
 padding and scrolls inside itself ([Routes](./routes-and-ui)).
+
+## How a screen starts
+
+Peers makes your screen's frame and hands it the frame runtime: React, the SDK, peers-ui, `zod`,
+Bootstrap and its icons, the same for every package. Then it sends your UI bundle, and your screen
+renders. You don't need to do anything for any of this, and nothing about it changes what your
+screen sees. A few things keep it quick:
+
+- **Frames can reuse the compiled runtime.** Peers can prepare the runtime in a hidden frame at
+  idle. If it finishes before you open a screen, even your first screen can start faster. The
+  hidden frame runs only Peers' runtime and receives no package code or data.
+- **In the desktop app, frames load the runtime themselves** from `peers-runtime:`, a scheme the
+  app serves that has that one file and nothing else. That's the only change to a frame's policy:
+  scripts from that scheme are allowed too. In the web app (PWA) Peers still hands each frame the
+  runtime itself.
+- **Screens and widgets can reuse a verified UI bundle.** While Peers has your version's bundle
+  in memory, opening another screen or widget can skip the file read. The same package and
+  permission rules apply.
+- **The icon font is woff2 only.** Every browser Peers runs in uses it.
+
+If your screen is slow to appear, look for its `frame.boot` line. `initMs` is when Peers starts
+sending your bundle to the frame. `drawnMs` is when Peers hears that the screen rendered. The
+difference includes delivery, loading the frame's user context, running your bundle and its
+first render. Compare phases across frames with `frames.boot.ms` in
+[Telemetry](../System/Telemetry.md#metrics-peers-keeps).
 
 ## Full screen
 
