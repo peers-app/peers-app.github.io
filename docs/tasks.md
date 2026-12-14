@@ -116,11 +116,18 @@ task each get their own.
 
 - **Start one** in the box at the top of the section. The newest activity comes first, so a reply
   brings its discussion back to the top.
-- **Each discussion** shows its opening post, with its latest reply under it. Click it to open
-  the whole discussion in place, reply there, and go back with **← Discussions**.
-- **Everything Threads does works here:** mentions, replies, quotes, reactions, photos, edits and
-  notifications. A notification names the task and opens it. Mention a Daemon in a discussion to
-  have it work on the task: its prompt says which task the discussion is about.
+- **Each discussion** is a card: who started it and when, its opening post, and under a line its
+  latest reply, with how many came before and, in salmon, how many you haven't read (Tasks 0.33.45
+  and Threads 0.6.7 and later).
+- **Click a discussion** to open it. It fills the details panel, as a thread does in Threads' side
+  pane: its title at the top (✎ renames it), only the messages scroll, and the box to reply stays
+  at the bottom. It opens at your first unread reply, under a **New** line. The back button at the
+  top, named for the task, returns to the task.
+- **Everything Threads does works here:** mentions, replies, quotes, reactions, photos and edits.
+  Mention a Daemon in a discussion to have it work on the task: its prompt says which task the
+  discussion is about. Replies in a discussion don't send notifications yet.
+- **Agents' comments** (`write-task-comment`) start a new discussion on the task, shown as theirs
+  "via Tasks" (Tasks 0.33.45 and later).
 - **A task's discussions stay out of Threads' channel list,** its Catch up and its unread counts.
   They're in the task's group, and only the task shows them.
 - **Comments written before** stay with the task, read-only, folded under **N earlier comments**.
@@ -312,10 +319,12 @@ space by default).
   Optional: `status`, and `limit` (10 by default, up to 25). Each task's details are cut to 300
   characters; `describe-task` has them whole. Use it to get a task's id from what it's called.
 - **`describe-task`** `{ taskId }` writes a task up as Markdown: its status, where it sits, its
-  details and plan, its subtasks, its newest comments with who wrote them, the time logged (its
-  own, and with its subtasks), and what keeps it from closing. Optional: `subtaskDepth` (1 by
-  default, up to 5; 0 lists none), `includeComments` (true by default), `commentLimit` (20 by
-  default, up to 100).
+  details and plan, its subtasks, its discussions in Threads (newest activity first, each with its
+  opening post and latest replies; Tasks 0.33.45 and later), its newest comments with who wrote
+  them, the time logged (its own, and with its subtasks), and what keeps it from closing.
+  Optional: `subtaskDepth` (1 by default, up to 5; 0 lists none), `includeComments` (true by
+  default; false leaves out discussions and comments), `commentLimit` (20 by default, up to 100;
+  it also caps the discussions listed).
 - **`get-task`** `{ taskId, includeSubtaskIds? }` returns a task's stored fields, and its direct
   subtasks' ids if asked.
 - **`write-task`** creates, updates, or deletes a task. An update that closes a task with open
@@ -325,7 +334,10 @@ space by default).
   unlogged time against it, as the checkbox does; add `"logTime": false` to complete it without
   logging, and the timer keeps counting (Tasks 0.33.13 and later). `"status": "Inbox"` puts a
   task in the Inbox (Tasks 0.33.19 and later); a new task without a status goes to Backlog.
-- **`write-task-comment`** adds a comment to a task, or deletes one.
+- **`write-task-comment`** adds a comment to a task, or deletes one. Where the task's group has
+  Threads, a new comment starts a discussion on the task instead (Tasks 0.33.45 and later), so
+  it's read and answered where people talk about the task. It still returns the task's id; there's
+  no comment to delete afterwards. Without Threads, it's a Tasks comment as before.
 - **Dates.** `dueDT` and `snoozeDT` take ISO 8601 text, in every tool that has them. A day with no
   time (`"2026-03-15"`) is that day on the device the call runs on, as picking it in Tasks is. A
   date with a time is that instant: `"2026-03-15T09:00:00"` is 9 AM on the device, and one ending
@@ -374,11 +386,15 @@ does in Tasks.
   `hostUIContract<typeof TaskDetailsUI>("00mwx82nexo2a4jfj0holtsa2", 1, { dataContextId: groupId })`.
 - **Props:** `taskId`; `comments`, which is `all` (the default), `latest` (the newest discussion
   with its latest reply and **Show N more discussions**, or, without Threads, the latest comment
-  with Show earlier) or `none`; `closable`, for a close button; and
-  `focusDescription`, to put the keyboard in the description when it shows.
+  with Show earlier) or `none`; `closable`, for a close button;
+  `focusDescription`, to put the keyboard in the description when it shows; and `discussionOpens`
+  (Tasks 0.33.45 and later): `here` (the default) opens a clicked discussion in the panel, `emit`
+  sends `discussionOpened` instead.
 - **Events:** `moved` (`{ taskId, groupId }`) when the task turns up in another group, so you can
-  follow it; `closed` from its close button; and `open` for a task in its path, a subtask or a
-  mention. Return `true` from `open` to show it yourself, or `false` to let Peers open it as usual.
+  follow it; `closed` from its close button; `discussionOpened` (`{ taskId, groupId, threadId }`),
+  with `discussionOpens: "emit"`, so you can show the discussion yourself with Threads'
+  `discussion` view (Discussions v1, `00mxb769avf556hue50xiyly3`), as Desk does; and `open` for a
+  task in its path, a subtask or a mention. Return `true` from `open` to show it yourself, or `false` to let Peers open it as usual.
 - **Edits are Tasks' own.** Status, title, description, subtasks and comments are saved by Tasks,
   as Tasks, in the task's group. Your screen doesn't need Tasks' API contracts for them, and the
   view never changes what the Tasks screen has selected.
