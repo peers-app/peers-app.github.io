@@ -29,14 +29,16 @@ export default definePackage((pkg) => {
 exportUIs({
   uis: [
     AppScreenUI,
-    { peersUIId: timerWidgetUIId, content: TimerWidget, propsSchema: zodAnyObjectOrArray },
+    { peersUIId: timerWidgetUIId, content: TimerWidget },
   ],
 });
 ```
 
+With SDK 0.35.1 or earlier, add `propsSchema: zodAnyObjectOrArray` to the widget UI entry and
+import `zodAnyObjectOrArray` from `@peers-app/peers-sdk`.
+
 - Start `id` with a lowercase letter. Use up to 40 lowercase letters, digits and dashes in total.
 - `peersUIId` is a UI your UI bundle exports, from `newid()`. It needs no route.
-- For a widget with empty props, import `zodAnyObjectOrArray` from `@peers-app/peers-sdk`.
 - `title` is what the person sees in your package's details, where they can turn the widget off
   on a device.
 - A package can declare up to four.
@@ -50,8 +52,9 @@ What to expect:
 - **Only from Personal.** Peers draws the widgets of packages installed in the person's Personal
   group, so a package another member adds to a shared group can't draw over their apps.
 - **A package that still runs in the Peers window** ([Isolated screens](./isolated-screens#packages-that-still-run-in-the-peers-window))
-  draws its widgets there too, from startup. Give such a widget's UI a route
-  (`uiCategory: "other"`), which is how the Peers window finds it.
+  draws its widgets there too, from startup, loading your UI bundle and drawing the UI it exports
+  under that `peersUIId`. It needs no route there either. If the active group lacks the package,
+  the widget can be absent. If the group runs a different version, the widget can show that version.
 - **Position it in the window.** Lay your widget out with `position: fixed`, as you would in the
   window: `right: 16px; bottom: 16px` puts it in the window's corner. `windowWidth()` and
   `windowHeight()` from `@peers-app/peers-ui` are the window's size, for clamping a drag;
@@ -69,7 +72,8 @@ What to expect:
 - **The active tab is read-only.** Read `activeTabs` and `activeTabId` from `@peers-app/peers-ui`
   to know where the person is. Navigate with `goToTabPath`: an app's root path switches to its
   open tab.
-- **A failed widget draws nothing.** Its error goes to the console (and the Console app).
+- **A failed widget in a frame draws nothing.** Its error goes to the console (and the Console
+  app). A widget that runs in the Peers window can show an error in the widget area.
 
 `registerGlobalOverlay` from a screen still draws only inside that screen.
 

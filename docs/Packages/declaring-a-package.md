@@ -62,15 +62,17 @@ exportRoutes({
 
 ```tsx
 import type { IPeersPackageUIs } from "@peers-app/peers-sdk";
-import { zodAnyObject } from "@peers-app/peers-sdk";
 
 const screenId = "00mvvggkdh1oak7q3f544nds7";
 
 declare const exportUIs: (uis: IPeersPackageUIs) => void;
 exportUIs({
-  uis: [{ peersUIId: screenId, propsSchema: zodAnyObject, content: () => <p>Choose a game</p> }],
+  uis: [{ peersUIId: screenId, content: () => <p>Choose a game</p> }],
 });
 ```
+
+With SDK 0.35.1 or earlier, add `propsSchema: zodAnyObjectOrArray` to the UI entry and import
+`zodAnyObjectOrArray` from `@peers-app/peers-sdk`.
 
 A UI bundle can also export the pieces of [UI contracts](./ui-contracts) the package provides:
 `exportUIs({ uis, pieces: [implementPiece(...)] })`. A package that provides only UI contracts,

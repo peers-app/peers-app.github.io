@@ -5,48 +5,11 @@ title: Routes and UI
 
 # Routes and UI
 
-Peers packages split their browser-side code into two bundles with distinct loading strategies:
-
-| Bundle | File | Loaded | Contains |
-|--------|------|--------|----------|
-| **Routes** | `routes.bundle.js` | Eagerly at startup | Path/context metadata, optional match logic |
-| **UI** | `uis.bundle.js` | Lazily on first render | React components |
-
-A third part, **`appNavs`**, declares the apps users can find and open on the Apps screen, without loading the UI bundle.
-
-This architecture ensures that adding more packages does not degrade startup or runtime performance — only the screens a user actually visits get loaded into memory. For initial project setup, see **[Getting started](./getting-started)**.
-
-## How it works
-
-```mermaid
-sequenceDiagram
-  participant Startup as App startup
-  participant RL as Route loader
-  participant Registry as Route registry
-  participant User as User navigates
-  participant UIR as UIRouter
-  participant UL as UI loader
-
-  Startup->>RL: loadAllRoutes()
-  RL->>Registry: Evaluate each package's routes bundle
-  Note over Registry: All route metadata registered
-
-  User->>UIR: Navigate to a path
-  UIR->>Registry: Find matching route by path and context
-  Registry-->>UIR: Matched route (peersUIId)
-  UIR->>UL: Load UI bundle for owning package
-  UL-->>UIR: React component
-  UIR->>User: Render component
-```
-
-1. At startup, every installed package's **routes bundle** is evaluated in a sandbox, apart from the Peers window. Each bundle calls `exportRoutes()`, and only its routes come back, as data: `peersUIId`, `path`, `uiCategory`, `priority`, `opensAnyGroup` and `fillsTab`. Functions on a route (`isMatch`) and props schemas don't, and a package's screen routes match only its own paths (`package-nav/<packageId>/…`).
-2. When the user navigates, `UIRouter` matches the current path and context against registered routes.
-3. The first matching route identifies a `peersUIId`. The owning package's **UI bundle** is read and run in a sandboxed frame of the package's own, which registers its React components there ([Isolated screens](./isolated-screens)).
-4. The component renders in that frame. Navigating within the app keeps the same frame.
+To make a screen that opens from Apps, declare its navigation entry, give the tab path a screen
+route, and export the component with the UI id named by that route. For initial project setup,
+see [Getting started](./getting-started).
 
 ## appNavs, routes, and UI bundles
-
-These three concepts serve different purposes in the package lifecycle:
 
 Declare **appNavs** with `pkg.appNavs` in `src/package.ts`. Each entry adds an app to the
 [Apps screen](../System/Packages.md#the-apps-screen) so users can find and open it.
@@ -54,9 +17,15 @@ An `IAppNav` has a `name`, an optional `displayName`, an
 `iconClassName`, a `navigationPath`, and an optional `color`
 ([App icons](./declaring-a-package.md#app-icons)), and no executable code.
 
-**Routes** (`routes.bundle.js`) are a lightweight JavaScript bundle that registers URL-path-to-component mappings. Routes can contain logic (e.g., an `isMatch` function that parses a path and extracts an ID), which is why they must be a bundle rather than a JSON field. They are loaded eagerly so the runtime knows how to resolve any path before the user navigates.
+**Routes** (`routes.bundle.js`) map tab paths to screen ids. For an app with
+`navigationPath: "games"`, give its screen the path `package-nav/<your package id>/games`.
+Peers runs your routes bundle each time it starts, before it opens a screen, so keep it small.
 
-**UI** (`uis.bundle.js`) contains the actual React components. This is typically the largest bundle and is loaded lazily — only when the user first visits a route that needs a component from it.
+**UI** (`uis.bundle.js`) contains your React components. When someone opens the tab, Peers
+renders the component your package exports under the route's `peersUIId`. Screen ids are local
+to a package. Two packages can use the same id for different screens. Peers reads the UI bundle
+when it first draws something from it: a screen someone opens, a [UI contract](./ui-contracts)
+piece another screen shows, or a [global widget](./global-widgets), which draws from startup.
 
 ## Authoring routes
 
@@ -86,7 +55,7 @@ Key points:
 - **`packageId`** — your package's 25-character peer ID. Used to associate the route with your UI bundle.
 - **`peersUIId`** — a stable ID that maps to a specific React component in your UI bundle.
 - **`path`** — the URL path this route handles. For package app screens, use `package-nav/{packageId}/{navPath}` to match the tab navigation path.
-- **`uiCategory`** — `"screen"` for full-page views, `"field"` for inline field renderers, `"list"` for list views, etc.
+- **`uiCategory`** — set it to `"screen"` to open the route in a tab. If you used `"*"` for a tab in Peers 0.35.1, change it to `"screen"`. Peers now ignores every other category. To show your UI inside another package's screen, provide a [UI contract](./ui-contracts) piece.
 - **`opensAnyGroup`** — optional, for a screen that shows any of the user's groups itself rather than the active group. Opening a notification from another group then goes to its link in place, with `groupId` added, instead of switching groups (which reloads the app). See [Screens that show any group](./declaring-a-package#screens-that-show-any-group).
 - **`fillsTab`** — optional, for a screen that fills its tab edge to edge and handles its own spacing. Peers then leaves off the padding it puts around a screen (`p-3`, `p-2` on a phone), and the screen scrolls inside itself, so it can keep a header or a toolbar in place while its content scrolls. Peers versions before 0.34.17 ignore it and keep the padding.
 - **`declare const exportRoutes`** — tells TypeScript about the function that the runtime injects when evaluating the bundle. Do not import it.
@@ -113,7 +82,6 @@ Each component is wrapped as an `IPeersUI` object in the component file (`src/ui
 
 ```typescript
 import type { IPeersUI } from "@peers-app/peers-sdk";
-import { zodAnyObjectOrArray } from "@peers-app/peers-sdk";
 import { appScreenId } from "../consts";
 
 export function AppScreen() {
@@ -123,13 +91,17 @@ export function AppScreen() {
 export const AppScreenUI: IPeersUI = {
   peersUIId: appScreenId,
   content: AppScreen,
-  propsSchema: zodAnyObjectOrArray,
 };
 ```
 
-- **`peersUIId`** — must match the ID used in the corresponding route definition.
+- **`peersUIId`** — must match the ID used in the corresponding route definition, or in a [global widget](./global-widgets).
 - **`content`** — the React component to render.
-- **`propsSchema`** — a Zod schema that validates props before rendering. Use `zodAnyObjectOrArray` to accept any props, or define a specific schema for type safety.
+
+Peers renders a UI for its own package's screens and global widgets. After 0.35.1, Peers ignores
+the deprecated `propsSchema` field and the SDK lets you omit it. SDK 0.35.1 and earlier require
+it on every UI entry. Keep it, even when you build with a newer SDK, while your package must also
+run on Peers 0.35.1 or earlier: there, a UI drawn in the Peers window rather than in a frame
+shows a props validation error without it (every screen did before Peers 0.34.0).
 
 Build the UI bundle with a dedicated webpack config (entry: `src/uis.ts`, output: `dist/uis.bundle.js`). The template includes a working `webpack.uis.config.js`. React, `@peers-app/peers-sdk`, `@peers-app/peers-ui`, and `zod` must be listed as **externals** since the runtime provides them as globals.
 
@@ -273,67 +245,30 @@ panels already opt out, and Peers opts global widgets out.
 
 ## Route matching
 
-When `UIRouter` receives a navigation request, it selects a route through the following steps:
+A route with `uiCategory: "screen"` can open a tab under `package-nav/<your package id>/`, and
+only there. Give each route its own UI id: when your routes bundle declares two routes with the
+same `peersUIId`, only the last one counts.
 
-1. **Context filtering** — routes are filtered by `uiEditMode`, `uiCategory`, and `uiSubcategory`. A route with `"*"` for any of these matches all values.
+- Set `path` to a prefix or a regular expression written `/pattern/flags`. A prefix also matches a
+  longer path, including a query string.
+- If several routes match, the highest `priority` wins. The default is zero.
+- In a [shared-window package](./isolated-screens#packages-that-still-run-in-the-peers-window),
+  `isMatch(props, context)` can return false to pass on a matching path. For an isolated screen,
+  express the whole match in `path`. Read values such as a record id from the path in the screen.
 
-2. **Path matching** — if the route specifies a `path`:
-   - If the path looks like a regex (`/pattern/flags`), it is tested against the current path.
-   - Otherwise, it is treated as a prefix match.
+## Showing another package's UI
 
-3. **Schema validation** — if the route has a `propsSchema`, the caller's props must pass Zod validation.
+To show another package's UI in your screen, use a [UI contract](./ui-contracts): your screen
+depends on the contract rather than on a package's component id, gets the right version for each
+group, and gets a fallback when nothing provides it.
 
-4. **Custom matching** — if the route has an `isMatch` function, it receives the props and context. This function can also inject derived values into props (e.g., extracting an ID from the path):
-
-   ```typescript
-   isMatch: (props, context) => {
-     const match = context.path.match(/^groups\/([a-zA-Z0-9]{25})$/);
-     if (match) {
-       props.groupId = match[1];
-       return true;
-     }
-     return false;
-   }
-   ```
-
-5. **Priority** — routes are sorted by `priority` (higher wins) at registration time. The first route that passes all checks is selected.
-
-## Extensible rendering with `PeersUI`
-
-To show another package's UI in your screen, use a [UI contract](./ui-contracts) instead: your
-screen depends on the contract rather than on a package's component id, gets the right version
-for each group, and gets a fallback when nothing provides it. `<PeersUI peersUIId=…>` still works
-today, and is being replaced by UI contracts.
-
-The `<PeersUI>` component (from `@peers-app/peers-sdk`) lets any package render a UI slot that other packages can fill.
-
-**Rendering a slot** — a package requests a UI for a given context:
-
-```tsx
-import { PeersUI } from "@peers-app/peers-sdk";
-
-// Render whatever component is registered for markdown fields
-<PeersUI uiCategory="field" uiSubcategory="markdown" uiEditMode="view" props={{ value: content }} />
-```
-
-**Filling a slot** — another package registers a route that matches that context, and its component will be rendered in place.
-
-This enables:
-- **Field-level customization** — a package can provide a custom renderer for any data type.
-- **Screen overrides** — a third-party package can replace a built-in screen by registering a higher-priority route for the same path.
-- **Composable UI** — packages can render `<PeersUI>` slots within their own components, letting other packages extend them without coordination.
-
-When using `<PeersUI>` with a specific `peersUIId`, it bypasses matching and loads the component directly — useful when you know exactly which component you want.
+After Peers 0.35.1, the SDK no longer provides `<PeersUI>` for embedding by id or by category
+(`field`, `list`). Remove the `uiCategory: "other"` routes you declared for it. A bundle built
+with an older SDK uses the SDK on the device. If it still renders `<PeersUI>`, the error can
+stop the whole package screen.
 
 ## Why prefer route-based routing
 
-Many packages currently use in-memory component-based routing — importing all screens at the top level and switching between them with state. This works but has drawbacks as the ecosystem grows:
-
-| | In-memory routing | Route-based routing |
-|---|---|---|
-| **Startup cost** | All components loaded immediately | Only route metadata loaded; components lazy |
-| **Memory** | Every screen in memory even if unused | Only visited screens loaded |
-| **Extensibility** | Other packages cannot override or extend | Any package can register routes for any path or context |
-| **Scalability** | Each new screen adds to the initial bundle | New screens are isolated bundles loaded on demand |
-
-For packages with a single simple screen, in-memory routing is fine. But for packages with multiple views — or any package that wants to participate in the cross-package extensibility system — route-based routing is the recommended approach.
+Give a view its own path when someone should be able to open it from a link or notification.
+Keep temporary choices, such as an expanded section, in component state. All screens you export
+from the same UI bundle ship together.

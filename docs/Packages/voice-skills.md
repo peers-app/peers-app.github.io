@@ -132,7 +132,7 @@ export const NewsWidgetPiece = implementPiece<typeof VoiceSkillWidgetUI, "widget
 
 ```ts
 // src/uis.ts
-exportUIs({ uis: [NewsScreenUI, NewsWidgetUI], pieces: [NewsWidgetPiece] });
+exportUIs({ uis: [NewsScreenUI], pieces: [NewsWidgetPiece] });
 ```
 
 Then say in Voice Skill's `widget` observable that you have one:
@@ -154,11 +154,11 @@ equal.
 Omit `appNavs` when the package should appear only as a widget. Voice Hub subscribes to `widget`
 while it's open, so changing it to another widget or to `null` updates the context picker.
 
-`peersUIId` names the same component as a plain UI (`exportUIs({ uis: [...] })`), which hubs
-from before Voice Skill Widget show by that id; they also need a route for it in your routes
-bundle (`uiCategory: "other"`, path `package-nav/<packageId>/widget`). Keep both while hubs on
-older versions are in use. A current hub shows a skill without the piece that way too, while it
-runs in the Peers window.
+Give `peersUIId` a stable id from `newid()`. Both hubs leave the widget out if the id is empty.
+To draw it, they open your package's `widget` piece. On Peers after 0.35.1 your widget needs no
+plain UI or route under that id. When your skill has no widget piece (an older version), Voice
+Hub's card says so. When the piece doesn't run on that device, or fails to draw, the card stays
+empty. Family Hub leaves the widget area empty in every case.
 
 The view gets these props:
 
