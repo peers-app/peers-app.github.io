@@ -253,8 +253,13 @@ comments panel can be nothing at all.
 A piece acts as its provider's UI, never as the screen that embeds it: it reads and writes through
 the contracts its own package provides and consumes. The embedding screen passes data in and gets
 the declared emits back; neither reads the other's state, DOM or package variables. Each piece
-runs in a frame of its own, acting as its provider; inside an isolated screen, Peers draws that
-frame over the piece's box ([Isolated screens](./isolated-screens#pieces)).
+runs in a frame of its own, acting as its provider. Inside an isolated screen, that frame sits in
+the screen's layout, in the piece's box, so the screen can cover it and scrolling and Tab pass
+between them as on any page ([Isolated screens](./isolated-screens#pieces)).
+
+If your piece needs a folder grant, ask for it with `LocalFolderPicker` in your package's own
+screen. When a screen, piece or global widget running in a frame embeds your piece, the picker
+calls `onError` to report that it is unavailable.
 
 ## Versions
 

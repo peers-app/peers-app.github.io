@@ -321,23 +321,31 @@ observable supplies `missingChangeCount` for status displays.
 
 ## Reading remote logs
 
-Every directly connected device includes **Remote logs** in its details. This
-reads that device's stored log lines ([Telemetry](Telemetry.md)) over its current
-connection; the lines are not copied into the requesting device's database. The
-**Monitoring** app reads any of your devices the same way, with its device picker. The remote provider permits the request only when the
-verified caller has exact `TrustLevel.Self` in the provider's personal context. `Self`
-is full remote contract access, not a read-only diagnostics permission.
+In the Network viewer, open a directly connected device's details and use **Remote logs**
+to read the lines stored there. Reading them leaves no copy in your device's database.
+You can read your own devices. To read a device on another account, that device must trust
+your account as **Self**. This grants full remote contract access. See [Trust](Trust.md#giving-self-to-another-account).
 
 1. Leave Process empty for all processes, or enter `pwa` or `electron`.
 2. Optionally select a level, time range, and message words.
 3. Select **Load logs** or **Refresh**.
 4. Use **Export JSON** to preserve a bounded diagnostic trace.
 
-The panel issues only a bounded read, has row and timeout limits, and requires a direct
-connection. Cross-account attempts are sent to the provider so its current Self grant is
-authoritative; permission denials are shown unchanged. The result is a bounded newest-first
-page. When it says additional matching rows were omitted, narrow the time, level, process,
-or message filter. Console log retention is currently approximately 24 hours.
+The panel shows up to 100 matching lines, newest first. When more lines match, it says it is
+showing the newest; narrow the time, level, process, or message filter to see others. If the
+device refuses the read or takes too long to reply, the panel shows the error. A device keeps
+its lines for up to a week ([Telemetry](Telemetry.md)).
+
+In **Monitoring**, select the device whose logs you want. From the CLI, pass that
+device's ID to `peers logs --device <deviceId>`. If you call `queryRemoteLogs` yourself,
+call it on your device and pass the ID of a device directly connected to it. Called on another
+device, for example with `peers tools run … --device`, it returns a permission error, even
+if both devices are yours. See [CLI](CLI.md).
+
+Calling `queryRemoteLogs` from a package worker or isolated screen returns a permission error,
+even with **Acts for you**. Use System Telemetry's `readLogs` on the device where your package
+runs to read its own lines. To include all local lines, the person must grant your package
+**Acts for you** at Reader or above in Personal on that device. See [Telemetry](Telemetry.md).
 
 A connected device's details also show its app version with **Update & restart** when that
 device trusts you as `Self` and can restart itself. See

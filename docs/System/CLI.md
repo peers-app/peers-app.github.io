@@ -431,6 +431,9 @@ Groups.home.members                                // your groups, and who's in 
 peers.Devices.devices.list({ trustLevel: 100 })    // the table behind Devices
 TasksScreen.timerRunning()                         // read a var; timerRunning(true) writes it
 use("Home")                                        // move to a group; use() goes back to Personal
+Groups.archerGroup.use()                           // the same, from Groups; also use("archerGroup")
+within(Tasks)                                      // read Tasks' names first: tasks.list(), describeTask(id)
+without()                                          // back to the prompt's own names
 help(Tasks.writeTask)                              // what something is; also help("Tasks.writeTask")
 help()                                             // everything else
 ```
@@ -461,6 +464,26 @@ help()                                             // everything else
   share. Enter that group first with, for example, `use("Home")`. Devices and users update as
   they change. The prompt loads groups and their members at startup and again each time you call
   `use`. A device or person can be renamed, so keep ids in scripts.
+- **Moving to a group.** `use(Groups.home)` and `Groups.home.use()` select Home by its id.
+  With text, `use()` looks for an exact id first, then the group's name ("Archer Group"),
+  then the name `Groups` prints (`archerGroup`). Both names work in any case. If a name
+  matches several groups, the error lists their ids. `use()` and `use("personal")` always
+  go back to Personal.
+- **Reading names with `within()`.** After `within(Tasks)`, `tasks.list()` means
+  `Tasks.tasks.list()`. You can also run `peers eval 'within(Tasks); tasks.count()'`.
+  Keep the full path for names the prompt uses itself, such as `help`, and JavaScript
+  keywords such as `delete`. With `within(Tasks, Devices.pc)`, the PC's names come first.
+  `Tasks.describeTask(id)` runs on the PC, while `tasks.list()` still reads the local table.
+  The prompt shows `peers:personal › Tasks › Devices.pc>`. Run `within()` to see the names.
+- **Leaving with `without()`.** `without()` leaves the innermost object. To remove an earlier
+  one, pass the object or its label. In the example above, `Tasks` now means the PC's
+  contract, so use `without("Tasks")` to remove the local one. Each argument removes one
+  occurrence, even if you added the same object twice. `use()` leaves every `within()` and
+  says so. `.clear` keeps the stack.
+- **Assignments stay yours.** After `within({ x: 2 }); x = 1`, reading `x` still gives 2.
+  Run `without()` and `x` gives 1. The object's field stays 2. A name you declare yourself
+  can take precedence over a name from `within()`: at the prompt, one declared with `let` or
+  `const`; in `peers eval`, one declared any way (`var` too), for all of that code.
 - **A name two of them share is left off,** such as two of your devices called Laptop, or two
   people called Eli. Reading it says what each is and gives its id: `Devices["<deviceId>"]`,
   `Users["<userId>"]` and `Groups["<groupId>"]` reach any of them, named or not.
@@ -491,6 +514,22 @@ help()                                             // everything else
   `describeTask(id, 0)` is `describeTask({ taskId: id, subtaskDepth: 0 })`. One object is the
   whole input, so passing a row gives the tool the row's fields by name. More values than the
   tool has arguments fail with the call it expects.
+- **Tab completes** the part the matches have in common. Press Tab twice to list the choices.
+  As in the [Console](Console.md), the closest names come first, with names from `within()`
+  ahead of the rest. That order applies to the first 50 matches. Type another letter to
+  narrow a long list. `Tasks.` offers its tables, tools, vars and events.
+  Tab lists the members of Node's own objects in Node's REPL order. Try `process.ar` or
+  `fs.readF`. Completing a module's members needs Node 22.3 or later (20.16 or later on
+  Node 20). On an older Node, Tab completes module names like `fs` but leaves `fs.readF`
+  as typed. Some versions of Node also leave `fs.promises.readF` or `process.stdout.wri`
+  as typed. If that happens, give the object a name first. For example, run
+  `const fsp = fs.promises`, then press Tab at `fsp.readF`.
+  Tab may complete nothing after an index or a call, as in `rows[0].ti` or `$[0].ti`. Name the
+  value first: run `const row = rows[0]`, then press Tab at `row.ti`.
+  Names you declare at the prompt with `let`, `const` or `class` come after the other names.
+  Completing a path through a name you declared this way, a built-in, or one of Node's names can
+  run a getter. For example, after `const rows = …`, pressing Tab at `rows.g.` can run the
+  getter for `g`.
 - **`$` is the last result:** the value of the last statement that had one, on the same line or
   an earlier one. A declaration (`var t = …`) or a statement whose value is `undefined` leaves
   it as it was.
@@ -510,8 +549,8 @@ help()                                             // everything else
 The code runs in the CLI with your own authority, as any `peers` command does. On a Peers
 app older than the CLI, a contract that has no tools isn't listed.
 
-The [Console](Console.md) in the app is the same prompt, with completion and argument hints as
-you type.
+The [Console](Console.md) in the app is the same prompt, with completion and argument hints
+shown as you type.
 
 ### `peers logs` — Logs
 

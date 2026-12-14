@@ -47,6 +47,9 @@ Devices.pc.Tasks.describeTask(id)                  // a tool on your PC, by its 
 Users.blair.devices                                // the people here, and their devices
 Groups.home.members                                // your groups, and who's in each
 use("Home")                                        // move to a group; use() goes back to Personal
+Groups.archerGroup.use()                           // the same, from Groups; also use("archerGroup")
+within(Tasks)                                      // read Tasks' names first: tasks.list()
+without()                                          // back to the Console's own names
 help(Tasks.writeTask)                              // what something is; also help("Tasks.writeTask")
 help()                                             // everything else
 ```
@@ -70,6 +73,16 @@ help()                                             // everything else
   device, only the tools it lets others call are there, and only in a group you share. Devices
   and users update as they change. To refresh the member list while working in Home, reload
   the Console or run `use("Home")` again. The [`peers repl` section](CLI.md#repl) says more.
+- **`use()`** takes a group's name in any case, the name `Groups` prints for it
+  (`archerGroup`), its id, or the group itself. `use(Groups.home)` and `Groups.home.use()`
+  select Home by id. If a name matches several groups, use one of the ids in the error.
+- **`within(Tasks)`** lets you type `tasks.list()` for `Tasks.tasks.list()`.
+  `within(Devices.pc)` gives you the PC's tools through names like `Tasks`. The header shows
+  the stack (`personal › Tasks › Devices.pc`). `without()` leaves the innermost object and
+  `use()` leaves them all. If you assign or declare a name that an object lends, you keep
+  reading the object's value until you leave it. Your value then appears, and the object's
+  field stays unchanged. The
+  [`peers repl` section](CLI.md#repl) has the rest.
 - **A refused write** lists what's wrong, one issue per line: `status: Invalid enum value. …`.
 - **A call the table or tool would misread is refused,** as at `peers repl`: an option `list`
   doesn't take (`skip`), a `sortBy` that isn't a list of fields, or a misspelled field.
@@ -90,7 +103,9 @@ its arguments.
 - **Completion** shows as you type: after a dot, the members of what's before it
   (`Tasks.` lists its tables, tools, vars and events, each with what it is or how it's called);
   inside a tool's object argument,
-  the arguments you haven't written yet. **Tab** takes the highlighted one, **↑** and **↓**
+  the arguments you haven't written yet. Once you've typed a letter, the closest names come
+  first: after `Tasks.task`, `tasks` before `taskComments`. Inside `within()`, the names it
+  lends come before the rest. **Tab** takes the highlighted one, **↑** and **↓**
   move through the list, and **Escape** closes it.
 - **The grey line above the input** shows the call your cursor is in, with the argument your
   next value fills in bold, and that argument's type and description:

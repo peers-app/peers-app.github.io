@@ -7,9 +7,8 @@ title: Isolated screens
 
 Each package's screens run in a sandboxed frame of their own, apart from the Peers window and from
 every other package. Your screen can't read another app's page, state, storage or variables, and
-no other app can read yours. Your UI bundle doesn't change: it gets `React`, the SDK, peers-ui and
-`zod` from its frame exactly as it got them from the window, and its components render the same
-way.
+no other app can read yours. Your UI bundle gets React, the SDK, `zod` and the package APIs of
+`@peers-app/peers-ui` from its frame. Keep using your existing imports.
 
 What a screen reaches, and how, is what this page is about.
 
@@ -86,11 +85,15 @@ What a screen reaches, and how, is what this page is about.
 - Load scripts, styles or fonts from URLs. Bundle what your screen needs into your UI bundle.
   (In the desktop app a frame may load scripts from `peers-runtime:`, which serves only Peers'
   own runtime.)
-- Embed frames of its own.
+- Load an external web page in a frame. Use `<Piece>` to embed another package's UI.
 - Draw over other apps. Declare a [global widget](./global-widgets) instead;
   `registerGlobalOverlay` from a screen draws only inside your own screen.
 - Use the camera. A frame's origin is opaque, and browsers refuse it media. The microphone works
   through Peers ([below](#the-microphone)).
+- Use the Peers window's own parts from `@peers-app/peers-ui`. In a screen it holds what these
+  docs describe for packages: the controls, hooks, groups, mentions, commands, navigation and UI
+  contracts. Peers' layout, tabs bar, Operator console and UI inspection functions (`inspectUI`)
+  aren't there, and their names are `undefined`.
 - Make a folder grant. Place [Peers' folder picker](../System/Local-Folders.md#asking-for-a-folder-from-a-screen)
   (`LocalFolderPicker`) instead: Peers draws the button, and your screen gets the grant.
 
@@ -150,9 +153,9 @@ padding and scrolls inside itself ([Routes](./routes-and-ui)).
 
 ## How a screen starts
 
-Peers makes your screen's frame and hands it the frame runtime: React, the SDK, peers-ui, `zod`,
-Bootstrap and its icons, the same for every package. Then it sends your UI bundle, and your screen
-renders. You don't need to do anything for any of this, and nothing about it changes what your
+Peers makes your screen's frame and hands it the frame runtime: React, the SDK, peers-ui's package
+APIs, `zod`, Bootstrap and its icons, the same for every package. Then it sends your UI bundle, and
+your screen renders. You don't need to do anything for any of this, and nothing about it changes what your
 screen sees. A few things keep it quick:
 
 - **Frames can reuse the compiled runtime.** Peers can prepare the runtime in a hidden frame at
@@ -176,7 +179,7 @@ first render. Compare phases across frames with `frames.boot.ms` in
 ## Full screen
 
 `document.documentElement.requestFullscreen()` (or the body's) takes the whole window full screen
-with your screen covering it, tab bar included, and the pieces drawn over your screen stay with
+with your screen covering it, tab bar included, and the pieces in your screen stay with
 it. Call it from a tap or a key press, as in any page; it fails without one, and you can ask
 again on the next tap. In Safari, framed screens stay in their tabs even after a tap.
 While it's on, `document.fullscreenElement` is your document's root,
@@ -190,18 +193,30 @@ screen again.
 ## Pieces
 
 A [UI contract's piece](./ui-contracts) runs in a frame of its own too, acting as its provider.
-When your screen embeds one, Peers draws the provider's frame over the piece's box in your screen
-and hands its emits back to your `<Piece>`. Nothing changes in how you embed or implement a piece.
+When your screen embeds one, the piece's frame sits in your screen's layout, in the piece's box,
+and Peers hands its emits back to your `<Piece>`. Nothing changes in how you embed or implement a
+piece.
 
-The frame follows the box as your screen's layout moves. A mouse wheel or trackpad over a piece
-scrolls the piece if it can scroll that way when the gesture starts, and your screen if it can't.
-The whole gesture scrolls the same one: at the end of a list in a piece, pause, then scroll again
-to move your screen. Dragging with a finger over a piece doesn't scroll your screen yet.
+The frame is part of your page, so it behaves as a frame on any web page does:
 
-If your package provides pieces, give a scrolling area in one `overscroll-behavior: contain` to
-keep the wheel inside it even at its end. Leave your piece's `html` at the default
-`overscroll-behavior` (`auto`): `contain` or `none` there keeps the wheel over the piece from ever
-reaching the screen around it.
+- What your screen draws over the piece's box, such as a drawer, a menu or an overlay, covers the
+  piece.
+- A mouse wheel, a trackpad or a finger over a piece scrolls the piece when it can scroll that way,
+  and your screen when it can't.
+- Tab moves into the piece's controls and out again in your screen's order.
+
+Your screen owns the piece's box: it can cover, move, hide or remove it. It can't read the piece's
+page or act as the piece, and the piece can't read yours.
+
+If your package provides pieces:
+
+- Ask for confirmation inside your piece before it does something that can't be undone. The
+  screen around it decides where your piece sits and what covers it, and Peers doesn't ask for
+  you.
+- Give a scrolling area in your piece `overscroll-behavior: contain` to keep the wheel inside it
+  even at its end. Leave your piece's `html` at the default `overscroll-behavior` (`auto`):
+  `contain` or `none` there keeps the wheel over the piece from ever reaching the screen around
+  it.
 
 ## Packages that still run in the Peers window
 

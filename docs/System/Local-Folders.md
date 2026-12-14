@@ -299,6 +299,10 @@ On the web app, which has no folders on this device, a click reports "Folders on
 the Peers desktop app" through `onError`. A screen that still runs in the Peers window gives the
 package in `packageId`; in a frame, Peers uses your screen's own package and ignores it.
 
+If you need a folder for a [piece](../Packages/ui-contracts.md), ask for it in your package's own
+screen. When the UI embedding the piece runs in a frame, showing the picker calls `onError`
+with a message that the picker is unavailable.
+
 Each grant is the person's choice, so a grant in another group is too: to use the same folder in
 a second group, offer `offerExisting` there and let the person pick it from the ▾.
 
