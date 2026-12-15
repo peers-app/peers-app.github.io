@@ -125,7 +125,9 @@ task each get their own.
   top, named for the task, returns to the task.
 - **Everything Threads does works here:** mentions, replies, quotes, reactions, photos and edits.
   Mention a Daemon in a discussion to have it work on the task: its prompt says which task the
-  discussion is about. Replies in a discussion don't send notifications yet.
+  discussion is about.
+- **No notifications, for now:** a post or reply in a discussion notifies no one (Threads 0.6.11
+  and later). The task's discussion card shows **N new** for replies you haven't read.
 - **Agents' comments** (`write-task-comment`) start a new discussion on the task, shown as theirs
   "via Tasks" (Tasks 0.33.45 and later).
 - **A task's discussions stay out of Threads' channel list,** its Catch up and its unread counts.
