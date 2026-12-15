@@ -756,7 +756,8 @@ export const refreshTool = defineTool({
   handler runs, so it also works for calls through the tools catalog. A `z.preprocess` that
   fills in a missing value isn't visible to the manifest, so that input stays required.
 - `accessLevel` is the level a caller needs (the manifest carries it as `suggestedAccessLevel`).
-  `timeoutMs` is the call's deadline, up to 120 seconds.
+  `timeoutMs` is the call's deadline, up to 120 seconds; the call's `ctx.signal` aborts when it
+  passes ([Stopping on time](#ctx-signal)).
 - `outputSchema` describes the result for callers and the catalog; the result isn't parsed with
   it. Return every required output field yourself, including fields with schema defaults. The
   result is copied as JSON would carry it, so an optional field can be left `undefined`.
@@ -1507,13 +1508,73 @@ pkg.onStop(() => {
 });
 ```
 
-- It's for local cleanup: ending child processes, closing files, flushing a buffer. `fn` gets no
-  `ctx`, because the package's tables, variables, and events are refused once the worker is
-  stopping.
-- The worker gets 5 seconds for its stop hooks, then it's ended. A crash or a forced kill runs
-  none, so check for leftovers in `onStart` if they matter.
+- Use `onStop` for local cleanup such as ending child processes, closing files, or flushing a
+  buffer. It gets no `ctx`. By the time it runs, Peers refuses access to the package's tables,
+  variables, and events. Save progress in the running call [before it returns](#ctx-signal).
+- Running calls get up to 3 seconds to return first, or none when the user leaves or turns off
+  the group. Then the worker gets 5 seconds for its stop hooks, and it's ended. A crash or a
+  forced kill runs none, so check for leftovers in `onStart` if they matter.
 - In a privileged package, ordinary child processes end with the worker whether or not `onStop`
   ends them ([Provider execution modes](./getting-started#provider-execution-modes)).
+
+### Stopping on time: `ctx.signal` {#ctx-signal}
+
+Tool calls, scheduled wake-ups and contract event deliveries each get an
+[`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) on `ctx.signal`.
+Check `ctx.signal?.aborted` before starting work and between steps. Return promptly when it's
+true. Peers 0.35.3 and earlier leave `signal` undefined.
+
+Once the signal aborts, `ctx.signal?.reason.name` tells you which happened first.
+
+- `"AbortError"` means Peers is quitting, trying to activate a new version, or turning off
+  or removing the package, or the user is leaving or turning off the group. If the update
+  fails, the old version keeps running. Calls already asked to stop stay aborted, and later
+  calls get live signals again.
+- `"TimeoutError"` means the call reached its deadline, normally 30 seconds or the tool's
+  `timeoutMs`. The call fails. The handler can still write its own tables and variables while
+  the worker runs, but it can no longer call other contracts.
+
+For example, this scheduled tool tries to book its next run first, even if Peers has already
+asked it to stop. Then it copies batches until none are left or the signal aborts.
+
+```ts
+handler: async (args, ctx) => {
+  await bookNextTick(ctx);
+  while (!ctx.signal?.aborted) {
+    const batch = await nextBatch(ctx);
+    if (!batch || ctx.signal?.aborted) break;
+    await copyBatch(batch, ctx);
+  }
+  return { stopped: ctx.signal?.aborted === true };
+},
+```
+
+- Peers gives running calls up to 3 seconds **in total** to return before `onStop`. A call
+  that starts during the stop can already be aborted. Save progress while the call still
+  has its usual access to other contracts, [System Scheduler](../System/Scheduler.md)
+  included, and its own tables and variables. When Peers quits, a wake-up that starts
+  after the grace period ends can fail to book its next run. The stop doesn't extend the
+  call's deadline. Peers logs an error naming the package for calls that overrun the grace
+  or are still running when the worker ends. A handler still running past its call's deadline
+  isn't named, because that call has already failed. Work that ends with the worker can be
+  lost.
+- Leaving or turning off a group gives no grace period. The signal aborts, the package's calls
+  to Peers stop working at once, its own tables and variables included, and the worker ends.
+  Save progress as you go when losing it matters.
+- After a call returns, stopping the worker won't abort that call's signal. Use the signal
+  from `onStart` for work that outlives a call.
+- The signal from `onStart` aborts only when the worker is about to stop. Stop loops and clear
+  timers when it aborts. Peers doesn't wait for them, so save progress as you go. Check
+  `aborted` before adding a listener because a listener added after the abort never runs.
+
+  ```ts
+  pkg.onStart((ctx) => {
+    const timer = setInterval(() => void flushQueue(ctx), 60_000);
+    const stop = () => clearInterval(timer);
+    if (ctx.signal?.aborted) stop();
+    else ctx.signal?.addEventListener("abort", stop, { once: true });
+  });
+  ```
 
 ## Every call goes through the package
 

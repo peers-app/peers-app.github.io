@@ -509,6 +509,12 @@ If a package needs a newer version of Peers, update Peers to use it.
   that expired call are denied, but writes to the package's own state can continue. A stuck
   or crashed worker is stopped, and a later call starts a fresh one. For longer work, return
   a job ID, record progress in a table, and provide a cancel tool.
+  Check `ctx.signal?.aborted` in long-running work. The signal aborts at the call's deadline
+  or when Peers asks the worker to stop, whichever comes first. At a stop, running calls have
+  up to 3 seconds to save progress and return before `onStop`. They can still use System
+  Scheduler during that grace period. Their usual permissions and deadlines still apply
+  ([Stopping on time](./declaring-a-package#ctx-signal)). Leaving or turning off a group
+  gives no grace period: its packages' calls to Peers stop working at once.
 - **Owned state.** Use `defineTable` for tables and the `/define` variable helpers for
   persistent values. Tables stay private unless listed on a provided contract. Package
   variables are private; expose an observable to share a value. `localOnly: true` on a
@@ -516,10 +522,11 @@ If a package needs a newer version of Peers, update Peers to use it.
   In-memory observable values reset when the worker restarts; stored values survive.
 - **Background work.** Use `pkg.onStart` for startup and `pkg.onStop` for cleanup. Startup
   hooks finish before calls run, so handle optional failures and don't await long-running
-  work. Timers can use owned tables, variables, and events while the worker runs. Calls to
-  other contracts need an active invocation; use [System Scheduler](../System/Scheduler)
-  when a periodic job needs them. A stored-value change alone doesn't start a dormant
-  worker to run a variable watcher. See [Background work](./declaring-a-package#background-work).
+  work. Timers can use owned tables, variables, and events while the worker runs. Clear timers
+  when the signal from `onStart` aborts. Peers doesn't wait for them. Use
+  [System Scheduler](../System/Scheduler) for periodic work that needs to call other tools.
+  A stored-value change alone doesn't start a dormant worker to run a variable watcher. See
+  [Background work](./declaring-a-package#background-work).
 - **Subscriptions.** A running package subscribes with `ctx.subscribeConsumedEvent` or
   `ctx.subscribeConsumedTableEvent` for table `dataChanged`, including during `pkg.onStart`.
   Use the `ctx` passed to the callback and return its asynchronous work so its calls finish
@@ -535,10 +542,11 @@ If a package needs a newer version of Peers, update Peers to use it.
   longer lets the subscriber call, ends. Provider-side
   subscriptions to other contracts' observables aren't supported yet; UI clients can
   subscribe to them.
-- **Package updates.** A call that an update of the providing package catches on its way goes
-  to the new version: always for a table read (`get`, `list`, `count`, `findOne`) or an
-  observable's value, and for any other call that hadn't reached the old version's code. A
-  tool call or write the old version had already started fails, since it may have acted.
+- **Package updates.** Calls can finish on the old version while it's stopping. If the switch
+  interrupts a local contract call, Peers can retry it on the new version. That covers table
+  reads (`get`, `list`, `count`, `findOne`), observable reads and calls that hadn't reached
+  the old version's code. An interrupted tool call or write that already reached the old
+  version fails because it may have acted.
 - **Permissions.** Declare every consumed contract and any provider restrictions with
   `pkg.consumes`. Set tool admission with `accessLevel`; declaring a dependency does not
   grant authority above the caller's limits. Owned-state access stays within the package

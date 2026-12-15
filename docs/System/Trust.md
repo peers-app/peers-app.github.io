@@ -41,8 +41,9 @@ control it as fully as someone sitting at it:
 - read its logs, metrics and alerts with [System Telemetry](./Telemetry.md): Monitoring,
   `peers logs --device`.
 
-Your own devices trust you as Self automatically: every device signed in to your account is
-you.
+Devices signed in to your account trust you as Self automatically. Between those devices
+you can also [read contract tables](./CLI.md#repl) with your usual permissions. Granting
+Self to a different account doesn't give it access to `readTable`.
 
 Levels below Self grant no control of a device. What someone can do in a group comes from
 their [group role](./Groups.md), not from trust.

@@ -426,6 +426,7 @@ Tasks.tasks.get(id); Tasks.describeTask($)         // $ is the last result
 Tasks.tasks.dataChanged.subscribe()                // print each change; .unsubscribe() stops it
 Devices                                            // your devices by name, others' by owner
 Devices.pc.Tasks.describeTask(id)                  // a tool on your PC
+Devices.pc.Tasks.tasks.list({ status: "Queued" })   // queued tasks on your PC
 Users.blair.devices                                // the people here, and their devices
 Groups.home.members                                // your groups, and who's in each
 peers.Devices.devices.list({ trustLevel: 100 })    // the table behind Devices
@@ -458,12 +459,23 @@ help()                                             // everything else
   its declared name if unique (`contract("東京")`) or its id. For a member with no ASCII word,
   use its declared spelling in brackets (`Notes.tools["履歴"]`).
   Print `Devices.pc` for a summary or use `json(Devices.pc)` for all its fields.
-  `Devices.pc.peers` lists Peers' own contracts with tools on the PC.
-  `Devices.pc.Tasks` is `Tasks.on(<the PC's id>)`, its tools on that device. On
-  someone else's device, only the tools it lets others call are there, and only in a group you
-  share. Enter that group first with, for example, `use("Home")`. Devices and users update as
-  they change. The prompt loads groups and their members at startup and again each time you call
-  `use`. A device or person can be renamed, so keep ids in scripts.
+  `Devices.pc.peers` lists Peers' own contracts with tools or tables on the PC.
+  To call a tool on someone else's device, enter a shared group with `use("Home")`.
+  `Devices.blair.phone` shows only the tools available to others in that group.
+  Devices and users update as they change. The prompt loads groups and their members at
+  startup and each time you call `use`. Keep ids in scripts because names can change.
+- **Read a table on your other device.** Sign in to the same account on both devices.
+  `Devices.pc.Tasks` and `Tasks.on(Devices.pc.deviceId)` both reach Tasks on your PC.
+  Try `Devices.pc.Tasks.tasks.count({ status: "Queued" })` to count queued tasks there.
+  After `use("Home")`, get the table again from `Devices.pc.Tasks.tasks` to read Home's tasks.
+  A table you saved before switching groups is closed.
+  You can use `get`, `list`, `count` and `findOne` where your access on that device allows
+  them. Remote tables are read-only and don't offer change subscriptions. Tables in
+  local-only contracts such as Files and Groups stay on their own device.
+  A list defaults to 500 rows. To read the next page, keep the filter and set `page` in the
+  second argument, as in `Devices.pc.Tasks.tasks.list({ status: "Queued" }, { page: 2 })`.
+  If a result exceeds 1 MB, narrow your filter or choose a smaller `pageSize` from 1 to 500.
+  Use the same page size for each page.
 - **Moving to a group.** `use(Groups.home)` and `Groups.home.use()` select Home by its id.
   With text, `use()` looks for an exact id first, then the group's name ("Archer Group"),
   then the name `Groups` prints (`archerGroup`). Both names work in any case. If a name
@@ -1055,13 +1067,11 @@ The CLI makes Peers fully accessible to AI coding assistants and automation scri
 
 The CLI connects to the running Peers desktop app via a local WebSocket (Socket.IO). Each time it starts, the app writes a new auth token to `~/peers/cli/cli-auth.json` that the CLI uses to authenticate. Whoever holds that token can act as you in Peers on this device, so on macOS and Linux only your account can read the file (mode `600`); `peers-headless` writes its auth file the same way. Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and `app restart|quit` call versioned system contracts over that socket. The `db` command still uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that desktop as a bridge to a versioned System Device Operations or System Telemetry contract over an existing verified device connection.
 
-The Device Operations surface is deliberately portable: status, bounded read-only SQL, tool
-listing/lookup/execution, and logs. It does not expose arbitrary shell, filesystem, or
-unrestricted table access. UI control and restart/quit go through
-[System Host Shell](./Host-Shell.md) and package administration through
-[System Packages](./Packages.md) instead. Every target call is authorized from the
-connection-authenticated identity and requires exact `TrustLevel.Self` in the target's personal
-context.
+On a device that trusts your account as [Self](./Trust.md), you can check status, run
+read-only database queries, look up and run tools, and read logs. To [read a contract
+table](#repl) with `readTable`, both devices must also be signed in to the same account.
+For UI control and restart or quit, see [System Host Shell](./Host-Shell.md).
+For package administration, see [System Packages](./Packages.md).
 
 Configuration is stored at `~/peers/cli-config.json`.
 

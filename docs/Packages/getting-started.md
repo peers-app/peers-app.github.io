@@ -273,7 +273,10 @@ Activation follows existing device/group version selection, pin, and follow rule
 that becomes active on several devices can therefore run privileged code on each of them.
 Downloading a version does not activate it.
 
-Stopping a provider, on replacement, removal, or shutdown, first runs its `pkg.onStop` hooks
+Stopping a provider, on replacement, removal, or shutdown, first aborts the `ctx.signal` of each
+of its running calls and gives them up to 3 seconds to return
+([Stopping on time](./declaring-a-package#ctx-signal)). Leaving or turning off its group gives
+them none. It then runs its `pkg.onStop` hooks
 ([Background work](./declaring-a-package#background-work)), then ends the provider and the
 processes it started (on Windows, its process tree). Ordinary child processes, such as a
 long-running watch command, end with it. A process that detaches itself on purpose (spawned

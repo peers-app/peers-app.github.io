@@ -43,3 +43,16 @@ overdue wake-ups run after Peers starts.
 Schedules are one-shot attempts, not guaranteed delivery. A missing package, denied access,
 or failed tool does not block other schedules. A crash at delivery time can lose a wake-up.
 If your package schedules another attempt, make the tool safe to run more than once.
+
+For recurring work, try to book the next wake-up before starting work or checking
+`ctx.signal`. A wake-up can start with its signal already aborted during an update or quit.
+The version active when the next wake-up runs handles it.
+
+Then check `ctx.signal?.aborted` between steps, and return promptly once it's true. When Peers
+quits, tries an update, or turns off or removes the package, running calls have up to
+3 seconds to save progress and return. During that grace period, `schedule`, `cancel` and
+`list` keep working. When Peers quits, a wake-up that starts after the grace period ends
+can fail to book its next run. The tool's deadline still applies
+([Stopping on time](../Packages/declaring-a-package.md#ctx-signal)). Leaving or turning off a
+group gives no grace period: its packages' calls to Peers, these included, stop working at
+once.

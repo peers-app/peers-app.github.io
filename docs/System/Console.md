@@ -44,6 +44,7 @@ Tasks.tasks.get(open[0].taskId); Tasks.describeTask($)   // $ is the last result
 const changes = Tasks.tasks.dataChanged.subscribe()      // show each change
 changes.unsubscribe()                              // stop showing them
 Devices.pc.Tasks.describeTask(id)                  // a tool on your PC, by its name
+Devices.pc.Tasks.tasks.list({ status: "Queued" })   // queued tasks on your PC
 Users.blair.devices                                // the people here, and their devices
 Groups.home.members                                // your groups, and who's in each
 use("Home")                                        // move to a group; use() goes back to Personal
@@ -69,16 +70,21 @@ help()                                             // everything else
   member names are only in `Tasks.tables`, `Tasks.tools`, `Tasks.vars` or `Tasks.events`.
 - **Devices, people and groups by name:** `Devices.pc`, `Devices.blair.phone`,
   `Users.blair.devices.laptop`, `Groups.home.members`. A name two of them share is left off, and
-  reading it gives each one's id: `Devices["<deviceId>"]` reaches any device. On someone else's
-  device, only the tools it lets others call are there, and only in a group you share. Devices
-  and users update as they change. To refresh the member list while working in Home, reload
-  the Console or run `use("Home")` again. The [`peers repl` section](CLI.md#repl) says more.
+  reading it gives each one's id. Use `Devices["<deviceId>"]` to reach a device by id.
+  In a shared group, `Devices.blair.phone` shows only the tools available to others.
+  Devices and users update as they change. To refresh the member list while working in Home,
+  reload the Console or run `use("Home")` again.
+- **Read a table on another device signed in to your account.** Try
+  `Devices.pc.Tasks.tasks.list({}, { pageSize: 10 })` for up to ten tasks on your PC.
+  You can use `get`, `list`, `count` and `findOne` with your permissions there. You can't
+  write to a remote table or subscribe to its changes. See [`peers repl`](CLI.md#repl) for
+  paging and result limits.
 - **`use()`** takes a group's name in any case, the name `Groups` prints for it
   (`archerGroup`), its id, or the group itself. `use(Groups.home)` and `Groups.home.use()`
   select Home by id. If a name matches several groups, use one of the ids in the error.
 - **`within(Tasks)`** lets you type `tasks.list()` for `Tasks.tasks.list()`.
-  `within(Devices.pc)` gives you the PC's tools through names like `Tasks`. The header shows
-  the stack (`personal › Tasks › Devices.pc`). `without()` leaves the innermost object and
+  `within(Devices.pc)` gives you the PC's tools and tables through names like `Tasks`.
+  The header shows the stack (`personal › Tasks › Devices.pc`). `without()` leaves the innermost object and
   `use()` leaves them all. If you assign or declare a name that an object lends, you keep
   reading the object's value until you leave it. Your value then appears, and the object's
   field stays unchanged. The
