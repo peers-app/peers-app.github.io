@@ -309,7 +309,7 @@ afterwards.
 
 | Measures | What | Where |
 |---|---|---|
-| `frames.*` | First screen, a later screen and a hub of 7 widgets drawn; the longest window task and the heap over 4 screens; each frame runtime's size | Electron, and the PWA in Chromium and WebKit, through the frame bench (`working/tools/frame-bench/`) |
+| `frames.*` | First screen, a later screen (the median of the 7 after the first) and a hub of 7 widgets drawn; the longest window task and the heap over 8 screens; each frame runtime's size | Electron, and the PWA in Chromium and WebKit, through the frame bench (`working/tools/frame-bench/`) |
 | `crypto.*` | 870 package author signatures checked; SHA-256 of 64 MiB; 100 handshake sides' X25519; a PWA start's 310 signature checks | Node, Electron's Node, and the PWA in Chromium |
 | `table-reads.*` | A list of 1,000 rows' cost over the table's own; provider workers left running after reads | Node, on 8 bench packages |
 
