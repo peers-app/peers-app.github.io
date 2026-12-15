@@ -60,6 +60,17 @@ the backticks (` ```js `), or pick it at the top right of the code block while t
 To leave a code block, press Enter three times at its end: the two empty lines go, and a new
 paragraph starts under it. In Threads, where Enter sends, it's Shift+Enter three times.
 
+**Tables.** Type a table's first row, such as `| Name | Status |`, and press Enter. An empty row
+appears under the header. You can also paste a markdown table from an agent or a README, or copy
+a table from a web page or spreadsheet. To show the markdown as an example, paste it as plain
+text into a code block.
+
+Press Tab to move to the next cell or add a row from the last cell. Press Enter to start a new
+line in the same cell. Open **Table options** on the right edge of the current cell to insert or
+delete rows and columns, or delete the table. Cells support bold, italic, code, links and mentions.
+Notes saves the table as GitHub-style markdown and keeps column alignment written in markdown
+(`:---:`). You can't change alignment or resize columns in the editor.
+
 **Links.** Select some text, press ⌘⇧K (Ctrl+Shift+K on Windows and Linux), and type or
 paste the address. Pasting an address over selected text links it too (the way to do it on a
 phone). Web and email addresses you type become links automatically. With
