@@ -1462,7 +1462,8 @@ export default definePackage((pkg) => {
   events, and observables work as usual. Calls to other contracts, System HTTP included, are
   refused outside a call.
 - Worker timers (`setTimeout`, `setInterval`) can use the package's own tables and variables
-  the same way, but not other contracts. To fetch or call other contracts on a timer, have a
+  the same way, but not other contracts. For work that keeps going and calls other contracts,
+  declare a [job](#jobs). To fetch or call other contracts at a time, have a
   tool book its next run with [System Scheduler](../System/Scheduler.md): the scheduled tool
   runs as a call, with the access of the person signed in on the device, so a Reader's device
   can't run a Writer tool this way. Whether it also runs as that person depends on what made the
@@ -1470,7 +1471,9 @@ export default definePackage((pkg) => {
   `refresh` books the next refresh an hour out each time it runs, keeping the booking's id in a `groupDeviceVar` so the next refresh replaces it, and its widget
   calls `refresh({ ifStale: true })` when it opens to start the cycle.
 - Workers start on first use, so `onStart` runs when something first calls the package's code
-  on that device, not at install. Reading a table Peers serves without the worker, or a stored
+  on that device, not at install. A [job](#jobs) counts as a use: on desktop and headless
+  devices, a package with jobs starts its worker a few seconds after Peers starts, and when
+  it's installed or turned on. Reading a table Peers serves without the worker, or a stored
   observable, doesn't start it
   ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)): work that
   only started because a screen read a table no longer starts that way. Start it from a tool
@@ -1575,6 +1578,81 @@ handler: async (args, ctx) => {
     else ctx.signal?.addEventListener("abort", stop, { once: true });
   });
   ```
+
+### Jobs: work that runs as long as the package does {#jobs}
+
+A job is work the package keeps doing in the background, such as keeping a folder in step with
+its rows, or watching for changes and acting on them. Declare it with `defineJob` and list it in
+`pkg.jobs`:
+
+```ts
+import { defineJob, definePackage } from "@peers-app/peers-sdk/define";
+
+const sync = defineJob({
+  name: "sync",
+  description: "Keeps each attached folder in step with its rows.",
+  run: async (ctx) => {
+    while (!ctx.signal?.aborted) {
+      await syncOnce(ctx);
+      await nextChange(ctx); // resolves on a change, or when ctx.signal aborts
+    }
+  },
+});
+
+export default definePackage((pkg) => {
+  // …
+  pkg.jobs = [sync];
+});
+```
+
+- **Where and when it runs.** On every desktop and headless device where the package is
+  installed and turned on, once in each group it's in, Personal included. Peers starts it a few
+  seconds after Peers itself starts, not during startup, and when the package is turned on or a
+  new version starts. Jobs don't run in the web app. A package with jobs still works there; its
+  jobs just don't run. To keep work on one device, check `ctx.deviceId` in `run` and return
+  where it doesn't match.
+- **Who it runs as.** `run` gets a `ctx` of its own, live for as long as `run` runs, with no
+  deadline. Its calls to other contracts run as the person signed in on the device, with their
+  role in the group at the time of each call. A Reader's device runs the job with a Reader's
+  access. A role change applies from the job's next call. `ctx.callerUserId` identifies the
+  person signed in when `run` began. While they're signed out, even if someone else signs in,
+  Peers refuses calls from `run` to other contracts. A job can't use the person's
+  [Acts for you](../System/Delegates.md) grant or ask for one. Work a tool hands to a job, such
+  as a queue the job drains, runs with the job's access, not the access of whoever called the
+  tool. When the caller's access should limit the work, do it in the tool, with the tool's `ctx`.
+- **Subscriptions.** A [subscription](./contracts#isolated-contract-packages-electron) keeps
+  the role the job had when it subscribed. If the job subscribed as a Reader and the person
+  later becomes a Writer, another package's Writer tool can still refuse a call from the
+  callback. To use the current role, have the callback wake `run`, as `nextChange` does
+  above, and make the call from `run`.
+- **Stopping.** `ctx.signal` aborts when the worker is about to stop: Peers quitting, a new
+  version, or the package turned off or removed. Return within the 3-second grace
+  ([Stopping on time](#ctx-signal)). If an update fails, the job starts again in the version
+  that stays.
+- **Ending and failing.** A job that returns is done until the package next starts. One that
+  throws, or whose worker crashes, starts again after a second, then after waits that double up
+  to five minutes. A run of ten minutes or more before failing starts the waits over. Peers logs
+  each failure as an error naming the package and the job.
+- **Seeing your jobs.** The package's page in Packages lists its jobs on its About tab, each with
+  its description and where it stands on this device: running, done, failing (with its last
+  error and the next try) or stopped. A failing job also marks the package **Job failing** in
+  the Packages list, and shows its error below the page's header. `peers packages get
+  <packageId>` prints the same under **Jobs**; add `--device <deviceId>` for another of your
+  devices, and `--json` for `runtime.jobs`.
+- **Limits.** At most four jobs per package. A name is lowercase letters, digits and dashes,
+  starting with a letter, up to 40 characters. A description is a sentence, up to 300
+  characters.
+- **Peers version.** Peers 0.35.4 and earlier refuse a package that declares jobs, so it doesn't
+  load there. Update your devices first.
+
+Which to use:
+
+- A **job** for work that should keep going while Peers runs, such as syncing or watching.
+- [System Scheduler](../System/Scheduler.md) for work at a time, such as a timer or a daily
+  refresh. A wake-up booked by a call the person made can use their Acts for you grant; a job
+  can't.
+- **`onStart`** to set up state when the worker starts, not for work that calls other
+  contracts.
 
 ## Every call goes through the package
 

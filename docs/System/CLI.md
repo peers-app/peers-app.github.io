@@ -910,7 +910,7 @@ group.
 
 ```bash
 peers packages                                  # name, id, running version, status
-peers packages get <packageId> --json           # versions, runtime state, last error
+peers packages get <packageId> --json           # versions, runtime state, last error, jobs
 peers packages import ./my-package              # relative paths resolve against this shell
 peers packages import https://github.com/org/pkg.git
 peers packages import ~/peers/packages/new-name --name "New Name"  # rename, or move its folder
@@ -936,6 +936,11 @@ logs failures to the developer console. Import and reload also warn when the fol
 newer than Peers, without failing the operation (exit `0`). Reload-all identifies each affected
 package. Pin `@peers-app/peers-sdk` to the Peers version your devices run, or update Peers.
 See [Packages](./Packages.md#requested-and-observed-state).
+
+For a package with [background jobs](../Packages/declaring-a-package.md#jobs), `get` lists them
+under **Jobs**: each one's name and where it stands on the device that answered, such as
+`running for 2 h`, `done 5 min ago` or `failing (3 in a row), next try in 40 s` with its last
+error under it. With `--json` they're in `runtime.jobs`.
 
 **Renaming a package or moving its folder.** A package keeps the name it was imported with;
 `reload` doesn't change it, even when `package.json` does. Import the folder again, from its

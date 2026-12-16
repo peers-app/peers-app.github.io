@@ -507,8 +507,10 @@ If a package needs a newer version of Peers, update Peers to use it.
   30 seconds and can declare `timeoutMs` up to 120 seconds. A timed-out call fails while its
   handler, timers, and module state can keep running. Later calls to other contracts from
   that expired call are denied, but writes to the package's own state can continue. A stuck
-  or crashed worker is stopped, and a later call starts a fresh one. For longer work, return
-  a job ID, record progress in a table, and provide a cancel tool.
+  or crashed worker is stopped, and a later call starts a fresh one. For longer work a call
+  starts, return an ID for it at once, record progress in a table, and provide a cancel tool.
+  For work that keeps going while Peers runs, declare a [job](./declaring-a-package#jobs): it
+  has no deadline.
   Check `ctx.signal?.aborted` in long-running work. The signal aborts at the call's deadline
   or when Peers asks the worker to stop, whichever comes first. At a stop, running calls have
   up to 3 seconds to save progress and return before `onStop`. They can still use System
@@ -523,8 +525,9 @@ If a package needs a newer version of Peers, update Peers to use it.
 - **Background work.** Use `pkg.onStart` for startup and `pkg.onStop` for cleanup. Startup
   hooks finish before calls run, so handle optional failures and don't await long-running
   work. Timers can use owned tables, variables, and events while the worker runs. Clear timers
-  when the signal from `onStart` aborts. Peers doesn't wait for them. Use
-  [System Scheduler](../System/Scheduler) for periodic work that needs to call other tools.
+  when the signal from `onStart` aborts. Peers doesn't wait for them. For work that keeps
+  going and calls other contracts, declare a [job](./declaring-a-package#jobs). For work at a
+  time, such as a timer or a daily refresh, use [System Scheduler](../System/Scheduler).
   A stored-value change alone doesn't start a dormant worker to run a variable watcher. See
   [Background work](./declaring-a-package#background-work).
 - **Subscriptions.** A running package subscribes with `ctx.subscribeConsumedEvent` or

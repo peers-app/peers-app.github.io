@@ -113,8 +113,8 @@ and name. Built-in apps are grey.
 
 ```bash
 peers packages                              # list packages and their status on this device
-peers packages get <packageId>              # versions, runtime state, last load error, and
-                                            # for a waiting package what provides what it needs
+peers packages get <packageId>              # versions, runtime state, last load error, its jobs,
+                                            # and for a waiting package what provides what it needs
 peers packages import ./my-package          # import a built package folder
 peers packages import https://github.com/org/pkg.git   # clone, build, import
 peers packages create "My Package"          # scaffold from the template
@@ -208,12 +208,17 @@ The other runtime fields:
   worker keeps running; only if the worker then misses a liveness check (its event loop is
   stuck) is it stopped, with the timeout recorded as the worker error. A successful worker
   restart clears the worker error.
+- `jobs`: the package's [background jobs](../Packages/declaring-a-package.md#jobs) on this
+  device, one entry each: `name`, `status` (`running`, `done`, `failing` or `stopped`),
+  `startedAt` and `endedAt` for its latest run, `failures` in a row, `lastError` (`message`, `at`)
+  and, while it's failing, `nextTryAt`. Left out when the package has no jobs or they haven't
+  started here: on the web app, and for the first few seconds after Peers starts.
 
 Runtime state is in memory. It describes the current process and starts again when Peers
 restarts, which reloads every package anyway. In the Packages list, a healthy running package
 shows only its version and release tag. Any other status shows as a badge, such as **Waiting**,
-**Failed**, **Stopped** (unloaded on this device) or **Worker failed**. Open the package to see
-the running version and the last error.
+**Failed**, **Stopped** (unloaded on this device), **Worker failed** or **Job failing**. Open the
+package to see the running version and the last error.
 
 ### Waiting packages
 
@@ -240,7 +245,8 @@ itself provides never hold a package back. Installing is never refused for this.
 ### Diagnosing a broken package
 
 1. `peers packages get <packageId> --json`, then read `runtime.status`,
-   `runtime.lastError`, and `runtime.worker.lastWorkerError`.
+   `runtime.lastError`, `runtime.worker.lastWorkerError`, and, for a job that keeps failing,
+   its entry in `runtime.jobs`.
 2. Fix the package and rebuild it (`npm run build`).
 3. `peers packages reload <packageId>`. It exits `0` once the new version is running.
 

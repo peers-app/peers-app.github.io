@@ -149,7 +149,8 @@ if (grant) {
   too; choose the newest you understand. Your own package's tools are in the list.
 - **`invokeTool`** runs one as the person. A call outside the person's own work, without a
   grant, to a Peers system tool, or above the grant's level is refused with a message that says
-  why.
+  why. A [job](../Packages/declaring-a-package.md#jobs)'s calls are outside the person's own
+  work.
 - **`requestDelegate()`** opens the Acts for you dialog for the package, from a call the person
   made, such as a button press on its screen. It returns `{ opened: true }` at once, or
   `{ opened: false, reason: "busy" }` while another request is open. Without a

@@ -158,7 +158,8 @@ thing to do, when there is one:
 only), **Reload**, **Make remote** (for a package without a source repository) and
 **Uninstall**. The Packages list shows the same facts as badges; acting on them is on the page.
 
-Below the header, a package that is waiting, failed to load, or whose worker failed says why.
+Below the header, a package that is waiting, failed to load, or whose worker failed says why, and
+so does each background job that keeps failing, with its last error.
 If an update waits or fails and an earlier version keeps running, you can see that version there.
 
 The tabs are:
@@ -169,7 +170,8 @@ The tabs are:
   check for new signed releases (`<address>/latest-<tag>.json`); see
   [Package lifecycle design](../Roadmap/package-lifecycle) for publishing. **Save** keeps a
   changed name or update address and **Cancel** puts them back. Below them: the network hosts it
-  may reach, its widgets, the microphone and what it may do for you.
+  may reach, its widgets, the microphone, its background jobs (what each does and where it
+  stands on this device) and what it may do for you.
 - **Versions** — every version with its hash and tag: **Activate**, **Promote** and the rest.
 - **Updates** — the group's settings, which an admin device acts on for everyone:
   - **Follow**: choose **Stable and beta** to take betas, or **Stable** for stable releases
