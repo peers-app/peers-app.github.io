@@ -33,7 +33,9 @@ Writer access can stop their scheduled callbacks; scheduling does not grant Self
 Book a wake-up for work at a time: a timer, a reminder, a daily refresh. For work that should
 keep going while Peers runs, such as syncing or watching for changes, declare a
 [job](../Packages/declaring-a-package.md#jobs) instead: Peers starts it shortly after it starts
-and keeps it running, with no schedule to book again.
+and keeps it running, with no schedule to book again. Work that repeats every few minutes
+while Peers runs, such as checking a feed, fits a job that waits between rounds with
+[`ctx.sleep`](../Packages/declaring-a-package.md#ctx-signal).
 
 ## Device local
 

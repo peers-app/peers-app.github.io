@@ -1579,6 +1579,12 @@ handler: async (args, ctx) => {
   });
   ```
 
+To wait inside a call, use `ctx.sleep(ms)` rather than a timer of your own. It waits `ms`
+milliseconds, or less once the call's signal aborts, and resolves `true` after the full wait and
+`false` when the signal ended it. On `onStart`'s `ctx`, a sleep ends early only when the worker
+is about to stop. A wait can be up to 2,147,483,647 ms (about 24 days); a negative, longer or
+non-number one is refused. Peers 0.35.4 and earlier don't provide it.
+
 ### Jobs: work that runs as long as the package does {#jobs}
 
 A job is work the package keeps doing in the background, such as keeping a folder in step with
@@ -1604,6 +1610,26 @@ export default definePackage((pkg) => {
   pkg.jobs = [sync];
 });
 ```
+
+For work in rounds, such as checking a feed every minute, wait between rounds with
+[`ctx.sleep`](#ctx-signal). It returns `false` as soon as Peers asks the job to stop, so the loop
+ends then instead of waiting out the minute:
+
+```ts
+const poll = defineJob({
+  name: "poll",
+  description: "Checks the feed for new posts every minute.",
+  run: async (ctx) => {
+    do {
+      await checkFeed(ctx);
+    } while (await ctx.sleep(60_000));
+  },
+});
+```
+
+A stop can also come while a round is running, and `ctx.sleep` can't cut the round short. If a
+round can take more than a moment, check `ctx.signal` between its steps, as in
+[Stopping on time](#ctx-signal), so it returns within the grace too.
 
 - **Where and when it runs.** On every desktop and headless device where the package is
   installed and turned on, once in each group it's in, Personal included. Peers starts it a few
