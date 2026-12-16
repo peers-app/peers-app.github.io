@@ -1514,6 +1514,8 @@ pkg.onStop(() => {
 - Use `onStop` for local cleanup such as ending child processes, closing files, or flushing a
   buffer. It gets no `ctx`. By the time it runs, Peers refuses access to the package's tables,
   variables, and events. Save progress in the running call [before it returns](#ctx-signal).
+- The worker's subscriptions to tables, variables, and events end with it, so there's no need
+  to unsubscribe in `onStop`. Peers would refuse those calls anyway.
 - Running calls get up to 3 seconds to return first, or none when the user leaves or turns off
   the group. Then the worker gets 5 seconds for its stop hooks, and it's ended. A crash or a
   forced kill runs none, so check for leftovers in `onStart` if they matter.
