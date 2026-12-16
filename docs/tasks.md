@@ -126,6 +126,12 @@ task each get their own.
 - **Everything Threads does works here:** mentions, replies, quotes, reactions, photos and edits.
   Mention a Daemon in a discussion to have it work on the task: its prompt says which task the
   discussion is about.
+- **On a computer it works as Threads' desktop does,** however narrow the panel (Threads 0.6.14
+  and later): select a message's text with the mouse and copy it (a right-click on the selection
+  offers Copy), and the ⋮ or a right-click elsewhere on a message opens a small menu.
+- **Mark unread** in a message's menu marks it unread again: it shows a salmon dot, counts in the
+  card's and Desk's **N new**, and stays unread until you leave the discussion (Threads 0.6.14 and
+  later).
 - **No notifications, for now:** a post or reply in a discussion notifies no one (Threads 0.6.11
   and later). The task's discussion card shows **N new** for replies you haven't read.
 - **Agents' comments** (`write-task-comment`) start a new discussion on the task, shown as theirs
