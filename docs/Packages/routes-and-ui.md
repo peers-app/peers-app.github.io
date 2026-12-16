@@ -198,6 +198,44 @@ Older Peers versions ignore `selectionToolbar` and `selectionActions`, and have 
 `typeof MarkdownFormatRow === "function"` before showing an Aa or @ button, and call
 `effects.insertText?.(...)`.
 
+## How the editor's text looks
+
+`MarkdownEditor` uses the same styles for documents and short messages. Quotes have a bar
+down the side. Inline code keeps its tinted background even in a highlighted phrase.
+Checked items use a muted text color. The line through checked items and struck-out text
+is faint so the words stay readable. Blank lines separate paragraphs and lists by default.
+
+In documents, heading sizes scale with the surrounding text. Levels 1–4 are larger than the
+body text, level 5 is the same size and level 6 is smaller and uppercase.
+
+Set the font size and line height on an element around the editor. To make the text sit flush
+with its container, override the editor's default padding.
+
+```css
+.notes-doc {
+  font-size: 16.5px;
+  line-height: 1.66;
+}
+.notes-doc .editor-input {
+  padding: 0 !important;
+}
+```
+
+- **`titleLine`** is off by default. Turn it on to draw the first block as a bold title if
+  it's a paragraph or a level 1–3 heading. A list or quote at the start keeps its usual style
+  and the next paragraph stays ordinary text. Leave it off where the title shows separately,
+  such as a task's description or a journal page under its date. To change the title's size,
+  set `--peers-editor-title-size` on the element around the editor (`1.75em` by default).
+- **Your own rules win** over Peers' for the editor's text. For example,
+  `.notes-doc .editor-heading-h2 { font-size: 1.4em; }` sizes every level 2 heading in
+  `.notes-doc`, including a title written as `## Title`. Paragraph styles also apply to a
+  title written as a paragraph. The classes are
+  `editor-heading-h1` to `editor-heading-h6`, `editor-paragraph`, `editor-list-ul`,
+  `editor-list-ol`, `editor-quote` and `editor-text-code`.
+
+Older Peers versions ignore `titleLine` and use Bootstrap's heading sizes unless your app
+sets its own.
+
 ## Keep your CSS to your own classes
 
 Your screens run in a frame of their own, so a stylesheet your UI bundle imports applies only
