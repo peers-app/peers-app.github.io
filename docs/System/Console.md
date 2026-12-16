@@ -105,7 +105,9 @@ its arguments.
 ## Typing
 
 - **Enter** runs what you typed. While a bracket is still open, Enter starts a new line instead;
-  **Shift+Enter** always does.
+  **Shift+Enter** always does. Only a key you press runs code: `peers ui set --enter` leaves the
+  code in the input without running it, until you press Enter yourself. Scripts and agents use
+  [`peers eval`](./CLI.md#repl), the same REPL.
 - **Completion** shows as you type: after a dot, the members of what's before it
   (`Tasks.` lists its tables, tools, vars and events, each with what it is or how it's called);
   inside a tool's object argument,

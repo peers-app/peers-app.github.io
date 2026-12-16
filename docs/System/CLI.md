@@ -467,6 +467,9 @@ help()                                             // everything else
 - **Read a table on your other device.** Sign in to the same account on both devices.
   `Devices.pc.Tasks` and `Tasks.on(Devices.pc.deviceId)` both reach Tasks on your PC.
   Try `Devices.pc.Tasks.tasks.count({ status: "Queued" })` to count queued tasks there.
+  In `peers eval` you can name the device you're on too. The same page and result limits
+  apply. In a [delegate session](./Delegates.md#running-code-as-the-person), leave off
+  `.on(...)` and use `Tasks.tasks.count({ status: "Queued" })` on this device.
   After `use("Home")`, get the table again from `Devices.pc.Tasks.tasks` to read Home's tasks.
   A table you saved before switching groups is closed.
   You can use `get`, `list`, `count` and `findOne` where your access on that device allows
@@ -826,6 +829,8 @@ and prints the file path, so an agent can open that file to see the UI (for exam
 `set`, `scroll`, and `reload`. A failed action exits 1, and an unknown action or option is an
 error. Scroll offsets accept negative values; use `--` before literal text starting with
 `-`, for example `peers ui set '#search' -- '--help'`. `--max-width` must be a positive integer.
+`set --enter` sends Enter as a script would, so the [Console](./Console.md) doesn't run what it
+types; use [`peers eval`](#repl) for that.
 
 `--device <id>` runs the command on another device, which must trust you as Self. Errors
 name the cause:
@@ -1070,7 +1075,23 @@ The CLI makes Peers fully accessible to AI coding assistants and automation scri
 
 ## Architecture
 
-The CLI connects to the running Peers desktop app via a local WebSocket (Socket.IO). Each time it starts, the app writes a new auth token to `~/peers/cli/cli-auth.json` that the CLI uses to authenticate. Whoever holds that token can act as you in Peers on this device, so on macOS and Linux only your account can read the file (mode `600`); `peers-headless` writes its auth file the same way. Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and `app restart|quit` call versioned system contracts over that socket. The `db` command still uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that desktop as a bridge to a versioned System Device Operations or System Telemetry contract over an existing verified device connection.
+By default, the CLI connects to the running Peers desktop app via a local WebSocket
+(Socket.IO). Each time the app starts, it writes a new token to `~/peers/cli/cli-auth.json`.
+Keep that file private. Anyone with the token can act as you in Peers on this device. On macOS
+and Linux, both the desktop app and `peers-headless` restrict their auth files to your account
+(mode `600`).
+
+When you call a tool directly with `peers eval`, the tool sees
+[`ctx.caller.kind`](../Packages/declaring-a-package.md#ctx-caller) set to `"local"` on this
+device and `"device"` on another device. If you use `peers ui click` to press a button in an
+isolated package screen and that screen calls a tool directly on this device, the tool sees
+`"screen"`.
+
+Commands for contacts, groups, invites, folders, keys, packages, tools, `ui`, and
+`app restart|quit` call versioned system contracts over that socket. The `db` command still
+uses the desktop RPC bridge, which is being migrated to contracts. Remote operations use that
+desktop as a bridge to a versioned System Device Operations or System Telemetry contract over
+an existing verified device connection.
 
 On a device that trusts your account as [Self](./Trust.md), you can check status, run
 read-only database queries, look up and run tools, and read logs. To [read a contract

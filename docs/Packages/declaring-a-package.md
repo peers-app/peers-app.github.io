@@ -770,6 +770,49 @@ export const refreshTool = defineTool({
   tool's input reaches the handler as sent, so a call from another package can pass `null` for
   an optional input.
 
+### Where a call came from: `ctx.caller` {#ctx-caller}
+
+Use `ctx.callerUserId` to tell who the call acts for and `ctx.caller` to tell what made it.
+Peers sets `ctx.caller.kind` for the immediate caller. If A's screen calls B's tool and B's
+worker calls yours on the same device, you see `"package"` with B's package id.
+
+| `ctx.caller.kind` | The call came from | `packageId` | `deviceId` |
+| --- | --- | --- | --- |
+| `"screen"` | a package's [isolated screen or piece](./isolated-screens) in this device's Peers window | the screen's package | |
+| `"package"` | a package's code (`ctx.callConsumedTool`), or Peers calling for it | the calling package | |
+| `"delegate"` | a package acting for you under its "Acts for you" grant, such as Operator | the delegate | |
+| `"device"` | another device, directly or [by mail](../System/Mail.md) | the package it called for, if it named one | the device |
+| `"scheduler"` | a [System Scheduler](../System/Scheduler.md) wake-up | | |
+| `"event"` | an event or subscription delivery, a subscription starting or ending, or a [telemetry trigger](../System/Telemetry.md#triggers) your package declared | | |
+| `"job"` | one of your [jobs](#jobs), started by Peers | | |
+| `"local"` | this device's own Peers window, the `peers` CLI, a user-defined telemetry trigger, or another local source not listed above | | |
+
+To accept a button press only from your own screens and pieces, check both the kind and
+the package id.
+
+```ts
+handler: async ({ messageId, action }, ctx) => {
+  // Use the same packageId you assigned to pkg.packageId.
+  if (ctx.caller?.kind !== "screen" || ctx.caller.packageId !== packageId)
+    throw new Error("Press the button on screen");
+  // ...
+},
+```
+
+- **A screen can be driven by automation.** A direct call from `peers eval` on this device
+  arrives as `"local"`. If `peers ui click` presses a button and the screen calls your tool
+  directly on this device, you see `"screen"`.
+- **The target device matters.** Passing `ctx.deviceId` to
+  [`ctx.callRemoteTool`](./contracts#remote-tool-calls-across-devices) runs the tool here with
+  the same provider and permissions as `ctx.callConsumedTool`. The tool sees `"package"` with
+  your package id. On another device it sees `"device"`.
+- **For a `"device"` call, treat `packageId` as a claim by the sending device.** For
+  [mail](../System/Mail.md), `ctx.caller.deviceId` is a claim too. Use `ctx.callerUserId`
+  for the sender. If your tool also accepts
+  [mail from strangers](../System/Mail.md#who-may-mail) at `TrustLevel.Unknown`, the
+  sender's user id alone doesn't prove who they are.
+- `ctx.caller` is `undefined` in `onStart` and on Peers 0.35.5 and earlier.
+
 ## Schemas in the manifest
 
 The manifest describes each schema (a table's rows, a tool's input and output, an event's
@@ -1488,15 +1531,17 @@ decide what a caller may do.
 `ctx.callerUserId` is the user a call acts for: the signed-in user for a call from this device's
 own screens, CLI or scheduled tools, and the member whose device called for a
 [remote tool call](./contracts#remote-tool-calls-across-devices). Use it to record who did
-something, such as who created a row. Don't use it to decide what the caller may do: Peers has
-already checked the call against the member's access rules. For a contract event delivery it
-identifies the subscriber, not the person who caused the event.
+something, such as who created a row, and for rules about your own rows, such as only a
+message's author editing it. You don't need it to check the member's role: Peers has already
+checked the call against the member's access rules. For a contract event delivery it
+identifies the subscriber, not the person who caused the event. Where the call came from
+(a screen, the CLI, another device) is [`ctx.caller`](#ctx-caller).
 
-It's `undefined` in `onStart`, when no user identity is available, and on Peers versions before
-it existed. Timers and `watchOwnedTable` callbacks have no caller of their own; a `ctx` captured
-from an earlier call keeps that call's metadata. For local work on an older host, you can use
-[System Identity](../System/Identity.md)'s `getSession` to learn the signed-in user. That fallback
-can't identify a remote caller.
+`ctx.callerUserId` is `undefined` in `onStart`, when no user identity is available, and on Peers
+versions before it existed. Timers and `watchOwnedTable` callbacks have no caller of their own.
+A `ctx` captured from an earlier call keeps that call's metadata. For local work on an older
+host, you can use [System Identity](../System/Identity.md)'s `getSession` to learn the signed-in
+user. That fallback can't identify a remote caller.
 
 `pkg.onStop(fn)` runs `fn()` when the package's worker stops: when another version replaces
 this one, when the package is turned off or removed, and when Peers quits.

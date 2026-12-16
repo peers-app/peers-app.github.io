@@ -38,9 +38,15 @@ const receiveLetter = defineTool({
 - **`accessLevel: AccessLevel.None`.** The sender has no role in the recipient's Personal, so
   a tool that takes mail must admit callers at None. Anyone on the recipient's own device can
   call it too, as the recipient.
-- **`ctx.callerUserId` is the sender,** checked against the key the recipient knows for them.
-  Use it to decide what the call may do (only the author edits their message, say). Never trust
-  an id in the arguments for that.
+- **For mail, [`ctx.caller`](../Packages/declaring-a-package.md#ctx-caller) has kind
+  `"device"`.** A live call from another device has the same kind. For mail, `deviceId` is
+  the device the sender's letter names. Peers checks the sender's key, not their device, so
+  don't allow anything on the device id alone.
+- **Use `ctx.callerUserId` for the sender's id.** With the default `minTrust`, Peers checks
+  the sender's key against the one the recipient knows. Use this id for rules such as allowing
+  only the author to edit a message. Never rely on an id in the arguments. If you accept
+  [mail from strangers](#who-may-mail) at `TrustLevel.Unknown`, a stranger's user id is a
+  claim. Don't grant access on that id alone.
 - **Write by your own ids, so a repeat does nothing new.** Mail is delivered at least once.
   Two of the recipient's devices can receive the same mail before either learns that the other
   handled it. If a device restarts during a call, it may run your tool again.
