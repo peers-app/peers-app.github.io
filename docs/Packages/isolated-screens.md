@@ -144,8 +144,9 @@ you declare it.
 
 Your stylesheets apply only inside your own frame, so they can't restyle another app, and another
 app's can't restyle yours. Peers' theme (light or dark), Bootstrap and its icons are in every
-frame. Keep prefixing your class names anyway: a few packages still run in the Peers window
-(below), and so do Peers' own screens.
+frame; the theme's styles for Peers' own window, such as its tab strip and Apps screen, aren't.
+Keep prefixing your class names anyway: a few packages still run in the Peers window (below), and
+so do Peers' own screens.
 
 Your screen fills its tab. Peers draws the tab's padding inside your frame, as before, so rules
 that cancel it (`.p-3 > .my-app`) still line up. A screen whose route sets `fillsTab` gets no
@@ -169,6 +170,12 @@ screen sees. A few things keep it quick:
   in memory, opening another screen or widget can skip the file read. The same package and
   permission rules apply.
 - **The icon font is woff2 only.** Every browser Peers runs in uses it.
+- **The editor and the markdown renderer each load on first use.** A frame loads the editor the
+  first time your screen draws `MarkdownEditor`, and the markdown renderer the first time it
+  draws `MarkdownWithMentions` (or uses another markdown helper), so a screen waits only for what
+  it uses.
+- **`zod` is the SDK's own.** The schemas you build with the frame's `zod` are made by the same zod
+  the SDK checks with, in the desktop app and the web app alike.
 
 If your screen is slow to appear, look for its `frame.boot` line. `initMs` is when Peers starts
 sending your bundle to the frame. `drawnMs` is when Peers hears that the screen rendered. The
