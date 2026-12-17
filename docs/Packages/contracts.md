@@ -485,7 +485,12 @@ If a package needs a newer version of Peers, update Peers to use it.
   Loading a screen alone doesn't start its provider; a contract call from that screen does,
   unless it's one of those calls Peers serves itself.
   A package with only screens and no runtime work runs no worker and loads even on a host
-  with no isolated runtime.
+  with no isolated runtime. Each start logs one `worker.start` line when it ends. Run
+  `peers logs --event worker.start -q <packageId> --full` to see what started your package's
+  worker and how long it took to reach
+  [each phase](../System/Telemetry#metrics-peers-keeps) (`workers.start.ms`). The `ready` time
+  includes your `onStart` hooks. If startup fails, the line includes up to 200 characters of
+  the error's first line. Add `--device <deviceId>` to read another device's logs.
 - **PWA lifetime.** Packages run while the app is open. A frozen page pauses work; it resumes
   with the page. System Scheduler runs overdue schedules at startup or when the page resumes.
   Only one tab per account owns the device. See [Using Peers in a browser](../System/Devices#using-peers-in-a-browser).
