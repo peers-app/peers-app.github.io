@@ -537,6 +537,8 @@ If a package needs a newer version of Peers, update Peers to use it.
   [Background work](./declaring-a-package#background-work).
 - **Subscriptions.** A running package subscribes with `ctx.subscribeConsumedEvent` or
   `ctx.subscribeConsumedTableEvent` for table `dataChanged`, including during `pkg.onStart`.
+  A table subscription can take a filter, so only the changes it matches reach the worker
+  ([Getting only the changes you show](./declaring-a-package#filtered-subscriptions)).
   Use the `ctx` passed to the callback and return its asynchronous work so its calls finish
   within that delivery. The call that opens a subscription supplies its access. A subscription
   opened outside a call, such as in `pkg.onStart`, uses the signed-in member's access in that

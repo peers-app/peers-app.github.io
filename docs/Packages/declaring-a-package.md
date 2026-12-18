@@ -507,6 +507,9 @@ pkg.onStart(async (ctx) => {
 - The subscription lasts until you call the function `subscribe` resolves to, or the worker
   stops. Changes made while the worker isn't running aren't replayed: subscribe first, then
   read what's already there.
+- To get only some changes, pass a filter: `Requests(ctx).subscribe(handler, { where:
+  { status: "pending" } })`. Peers checks each change before it reaches the worker
+  ([Getting only the changes you show](#filtered-subscriptions)).
 - This is for the package's own tables. A UI or another package subscribes to a contract
   table's `dataChanged` instead ([Using the contract from a UI](#using-the-contract-from-a-ui)).
 - To act on changes while the worker is off, or on another package's table, declare a
@@ -2081,7 +2084,8 @@ function Feeds() {
   callbacks are not awaited. It takes table writes too (`useTool(news.tables.Feeds.save)`)
   or any async function. `run` keeps one identity
   across renders and calls the latest function; nothing updates after unmount.
-- **Tables** have the package's table methods and `dataChanged.subscribe(handler)`. Each call
+- **Tables** have the package's table methods and `dataChanged.subscribe(handler, options)`,
+  whose options can [filter the changes](#filtered-subscriptions). Each call
   goes through the package's table, so `save` takes the schema's input and the package's
   defaults, transforms, and overrides apply, and each change reaches the UI through the
   table's `dataChanged`. **Events** have `subscribe(handler)`. **Observables** are
@@ -2133,6 +2137,96 @@ function Feeds() {
 - **Files.** `hostContract(SystemFiles)` saves a file from a screen, and `useFileUrl(fileId)`
   from `@peers-app/peers-ui` gives a URL to show it, such as an `<img src>`
   ([System Files](../System/Files.md#from-a-screen)).
+
+### Getting only the changes you show {#filtered-subscriptions}
+
+A table subscription gets every change to the table unless you filter it. Put the filter in the
+subscription's options, and Peers checks each change before sending it. A change your screen
+doesn't show never reaches it. If you subscribe from a worker, a change you filter out never
+reaches your worker or runs your handler.
+
+Without a filter, this task detail gets every change in the group:
+
+```ts
+Tasks.dataChanged.subscribe((change) => {
+  if (change.dataObject.taskId === taskId || change.dataObject.parentTaskId === taskId) reload();
+});
+```
+
+With a filter, it gets only the changes to the task and its subtasks:
+
+```ts
+Tasks.dataChanged.subscribe(reload, {
+  where: { $or: [{ taskId }, { parentTaskId: taskId }] },
+  leaving: true,
+  onReconnect: reload,
+});
+TaskComments.dataChanged.subscribe(reload, { where: { taskId }, onReconnect: reload });
+```
+
+The filter's keys, all optional, work as they do on a [reaction](#reactions). A change must
+match every key you set.
+
+- **`on`**: a list of one or more of `"insert"`, `"update"` and `"delete"`, such as
+  `on: ["update", "delete"]`. Leave it out for all three.
+- **`source`**: `"local"` for changes made on this device, `"remote"` for changes synced from
+  another, or `"any"`, the default.
+- **`where`**: a filter on the row after the change, or on the deleted row. It uses the same
+  operators as a reaction's `where`, and the same limit: up to 4,000 characters as JSON (about
+  140 ids in an `$in`).
+- **`whereBefore`**: for updates, a filter on the row before the change.
+- **`changed`**: for updates, field names. At least one of them must change.
+- **`leaving`**: with `where`, also get updates that take a row out of it. The row before the
+  change matched `where`, and the row after it doesn't. Use it to drop a row your screen shows.
+- **`withPrevious`**: hand each update the row before it, as `previous`.
+
+A filtered subscription also differs in what it gets:
+
+- An update comes with `changedFields`, the names of the top-level fields whose values changed,
+  when Peers has the row before it. Some updates come without it (some tables never send it, as
+  below), so check for it: `change.changedFields?.includes("status")`.
+- A save that changed nothing isn't sent.
+- A delete synced for a row this device never had isn't sent.
+
+Subscriptions without a filter work as before.
+
+**Where you subscribe:**
+
+- From a screen: a contract table's `dataChanged.subscribe(handler, options)`. `onReconnect`
+  goes in the same options as the filter.
+- From a worker, on your own table: `Requests(ctx).subscribe(handler, filter)`
+  ([Watching your own tables](#watching-your-own-tables)).
+- From a worker, on a consumed table:
+  `ctx.subscribeConsumedTableEvent(contractId, version, "Tasks", "dataChanged", handler, filter)`.
+
+Each filter is its own subscription. Two parts of a screen can follow the same table with
+different filters.
+
+**What Peers refuses.** A filter Peers can't check makes `subscribe` throw on a screen. In a
+worker, the promise `subscribe` returns rejects. Examples are an operator Peers doesn't match in
+memory such as `$expr`, `on` given as a string instead of a list, or `leaving` without `where`.
+The message says what's wrong. In a worker, a filter with a key Peers doesn't know is refused
+too. A screen's options take the filter's keys and `onReconnect`, and ignore any other key, as
+they always have, so check the spelling of the keys you pass.
+
+Some tables can't give a subscriber the row before a change. They refuse `whereBefore`,
+`changed`, `leaving` and `withPrevious`, and their updates come without `changedFields`:
+
+- a package table whose reads go through its provider's worker: its class overrides
+  `dataChanged` or another read, it's declared with `viaWorker: { reads: true }`, or its package
+  was built before Peers recorded this
+  ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)). On such a
+  table, the provider's worker still handles each change that `on` and `source` let through,
+  and `where` is checked on the change as the worker shaped it.
+- Peers' own tables, such as the tables on its system contracts. On these, a save that changed
+  nothing, and a delete synced for a row this device never had (it carries only the row's id),
+  are sent when they match the filter.
+
+Only the provider knows which kind of table it has, so on a screen these refusals don't throw:
+the refusal is logged, and the subscription's `ready` resolves to `false`.
+
+**Older Peers.** A Peers version from before filters ignores them and sends every change. If
+your package runs on such versions, keep the check in your handler too.
 
 ### Screens that show any group
 
@@ -2244,6 +2338,19 @@ host.dispose();
   `@tableMethod({ private: true })` refuses UI calls, as the host does, and hiding `list` stops
   `dataChanged`. Method levels aren't checked, and methods you add aren't served yet: test those
   through the table's class directly.
+- **Filtered `dataChanged` subscriptions** support [all filter keys](#filtered-subscriptions) on
+  [tables Peers reads directly](#calls-peers-serves-without-the-worker). Updates include
+  `changedFields`. Set `withPrevious: true` to get the previous row too. Saving the same row
+  again sends no update. A table from `declareContract` has no class, so the mock serves it this
+  way. In Peers, a provider whose table goes through its worker still refuses the four keys
+  below.
+
+  When reads go through the worker, `where` tests the row your class returns from `dataChanged`.
+  Updates omit `changedFields`. If you use `whereBefore`, `changed`, `leaving` or `withPrevious`,
+  the subscription's `ready` resolves to `false` and the mock logs why. On these tables the mock
+  can still send an unchanged save. It also checks `on` and `source` against the event your class
+  returns. Test in the running app if you rely on skipping unchanged saves or if your class
+  changes `op` or `source`.
 - **Tools** answer with the fakes you pass, given the input as the tool's schema parses it. A
   tool without a fake fails when called, and a private tool refuses UI calls, as the host does.
   Access levels aren't checked.
