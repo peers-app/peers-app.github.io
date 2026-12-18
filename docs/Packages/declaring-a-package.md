@@ -839,6 +839,11 @@ you write zod, and models and the Contract Catalog get JSON Schema generated fro
 | `fields` | `z.object(...)` | The object's own fields, nested up to 16 levels. |
 | `enumValues` | `z.enum`, `z.nativeEnum`, a literal, or a union of literals | The only values allowed. |
 | `defaultValue` | A top-level field on an unsigned table ending in `.default(value)` or `.default(value).describe(...)`. Use a fixed, non-null value that survives a JSON round trip unchanged. | The value Peers fills in for a row that lacks the field. |
+| `defaultFrom` | A top-level field on an unsigned table ending in `.default(Date.now)` (a number) or `.default(newid)` (an id or string) | `"now"` or `"newid"`: Peers fills a row it saves without the field with the time in milliseconds, or a new id. A row that's read doesn't get one. |
+| `min`, `max` | On a table's fields: a string's `.min()`, `.max()`, `.nonempty()` or `.length()`; a number's `.min()`, `.gte()`, `.nonnegative()`, `.max()`, `.lte()` or `.nonpositive()` | The shortest and longest a string may be, or the least and most a number may be, inclusive. On an array field, each element's. |
+| `exclusiveMin`, `exclusiveMax` | On a table's fields: a number's `.gt()`, `.positive()`, `.lt()` or `.negative()` | A number the value must be above, or below. |
+| `integer` | On a table's fields: a number's `.int()` | The value is a whole number. |
+| `minItems`, `maxItems` | On a table's fields: an array's `.min()`, `.nonempty()`, `.max()` or `.length()` | The fewest and most elements the array may hold. |
 
 ```json
 {
@@ -855,10 +860,13 @@ you write zod, and models and the Contract Catalog get JSON Schema generated fro
 - When a value arrives, the Runtime checks a table row, a tool's input, or an event payload
   against `type`, `optional`, and `isArray`, and an observable's value against its
   `valueType`. A tool's input is also checked against each top-level field's `enumValues`,
-  before your handler runs. Otherwise `fields` and `enumValues` describe values for consumers
+  before your handler runs. A save Peers serves itself also checks a table field's length and
+  range, and fills its default
+  ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)).
+  Otherwise `fields`, `enumValues` and the length and range keys describe values for consumers
   and for the models that call tools; the package's schema enforces them when it parses. So a
   row synced from a device running a newer version of the package isn't refused for a value the
-  older schema doesn't list.
+  older schema doesn't list, or for a length the older schema doesn't allow.
 - An object keeps keys its `fields` don't list. An object with no fields of its own
   (`z.object({}).passthrough()`) is opaque: its entry has no `fields`, and any keys pass.
 - Some schemas are described by type only: records (`z.record`), unions of objects, tuples,
@@ -873,7 +881,8 @@ you write zod, and models and the Contract Catalog get JSON Schema generated fro
 - An observable's entry carries the value's full shape as `value`, beside the `valueType` the
   Runtime checks ([Observables](#observables)).
 - Hand-written IR, for a contract defined elsewhere, can use the same keys. `peers-package`
-  fails the build on a field key it doesn't know, so a typo doesn't go unnoticed.
+  fails the build on a field key it doesn't know, so a typo doesn't go unnoticed, and on a
+  length, range or `defaultFrom` key anywhere but a table's fields.
 - A package built with an SDK that writes `fields`, `enumValues`, or `value` needs a Peers host
   from the same release or later; an older host refuses its manifest.
 
@@ -1482,8 +1491,10 @@ Both accept `--check`: it writes nothing and exits `1` if the file is missing or
 including a file whose older generated format needs updating.
 
 The file exports the declaration, its events, and types for observable values, event payloads,
-and table rows. It preserves declared types, descriptions, stored defaults, and tool access
-policy. Code-only validation such as regexes and computed defaults cannot be copied.
+and table rows. It preserves declared types, descriptions, fixed defaults, and tool access
+policy. If you implement the generated declaration, its table schemas omit length and range
+checks, regexes, and defaults made for each row. Supply values such as ids and timestamps
+when saving to those tables.
 For contracts with tables, use an up-to-date Peers host or generate from the provider's
 declaration module or built bundle.
 
@@ -1971,18 +1982,58 @@ whether its reads and its writes need the worker (`viaWorker: { reads, writes }`
 - **Reads** (`get`, `list`, `count`, `findOne`, and changes on their way to `dataChanged`
   subscribers) need it when the table's class overrides one of them.
 - **Writes** (`save` and `delete`) need it when the class overrides one of them, or when the
-  schema does something the manifest can't describe exactly: any default (the worker fills it in,
-  as the schema says), coercion (`z.coerce`), a transform, a refinement, a check such as
-  `.min()`, your own error messages (`required_error`, `invalid_type_error`, `message`,
-  `errorMap`), a native enum, a nested object, or anything else the build doesn't recognize. A
-  plain schema (strings, numbers, booleans, dates, ids, string enums, arrays of those, and
-  `.optional()`) doesn't.
+  schema does something the manifest can't describe exactly: a default Peers doesn't make
+  (below), coercion (`z.coerce`), a transform, a refinement, a check Peers doesn't run (below),
+  your own error messages (`required_error`, `invalid_type_error`, `message`, `errorMap`), a
+  native enum, a nested object, or anything else the build doesn't recognize. A plain schema
+  (strings, numbers, booleans, dates, ids, string enums, arrays of those, and `.optional()`)
+  doesn't, and neither do its length and range checks and defaults, written as below.
 - **Both** need it when the build can't see everything the class does. Examples include a
   constructor, a class field, a computed member name, a static member or block, a private
   (`#`) member, and decorators such as
   `@tableMethod`, whose compiled code runs when each table instance is made. A method you add
   with `@tableMethod` always runs in the worker, and so does a method a class re-levels or hides
   with it.
+
+**Length and range checks Peers runs.** A string's `.min()`, `.max()` and `.nonempty()`; a
+number's `.int()`, `.min()` or `.gte()`, `.max()` or `.lte()`, `.gt()`, `.lt()`, `.positive()`,
+`.negative()`, `.nonnegative()` and `.nonpositive()`; and an array's `.min()`, `.max()` and
+`.nonempty()`. Peers refuses a save that breaks one with the same error your schema would give,
+word for word, so write them the way Peers runs them: `.int()` first, then at most one lower
+bound, then at most one upper bound, each without a message of your own:
+
+```ts
+name: z.string().trim().min(1).max(40),  // .trim() changes the value: the worker
+title: z.string().min(1).max(40),        // Peers
+count: z.number().int().nonnegative().max(99), // Peers
+tags: z.array(z.string().max(30)).max(10).optional(), // Peers
+note: z.string().max(200, "Keep it short").optional(), // your own message: the worker
+```
+
+`.length()`, other checks such as `.regex()`, `.email()` or `.multipleOf()`, and, on a string or
+number, a second check of the same kind (`.min(1).min(2)`) or another order (`.max(9).min(1)`)
+keep writes in the worker. An array keeps only its last `.min()` and its last `.max()`, so their
+order doesn't matter there.
+
+**Defaults Peers fills.** A fixed value, `.default(false)`, `.default("")` or `.default([])`, and
+two that make a value for each row: `.default(Date.now)` on a number field, the time in
+milliseconds, and `.default(newid)` on an id or string field, a new peer id. Pass the function
+itself. A function of your own that calls it keeps writes in the worker, and its result
+(`.default(Date.now())`, `.default(newid())`) is one fixed value, not one for each row:
+
+```ts
+import { newid, z, zodPeerId } from "@peers-app/peers-sdk/define";
+
+itemId: zodPeerId.default(newid),              // Peers
+itemId: zodPeerId.default(() => newid()),       // your own function: the worker
+createdAt: z.number().default(Date.now),       // Peers
+done: z.boolean().default(false),              // Peers
+note: z.string().max(200).default(""),         // Peers, checked too
+dueAt: z.date().default(() => new Date()),      // your own function: the worker
+```
+
+The default goes on the outside, over a value that can't be empty: `.optional().default(...)` and
+`.default(...).optional()` keep writes in the worker, and so does any default on a signed table.
 
 Put overrides in the table class so the build can see them. If `pkg.onStart` or a tool assigns
 a method later, that method runs only on calls through the worker. Use `viaWorker` for the
@@ -2036,7 +2087,9 @@ the worker). For a contract declared with `declareContract`, pass it with the so
 
 A package built before this records nothing, and every call goes through its worker, as before.
 An older Peers refuses a manifest with `viaWorker`, so update Peers on your devices before you
-install a package rebuilt with an SDK that records it.
+install a package rebuilt with an SDK that records it. A Peers from before length and range
+checks and defaults sends a table whose saves rely on them through the worker, reads and writes
+alike: nothing is saved unchecked or unfilled, it's only slower there.
 
 ## Using the contract from a UI
 
@@ -2328,16 +2381,22 @@ host.dispose();
   context, as on the host: a save runs the class's overrides and the schema, defaults
   included, and observed changes reach subscribers through the class's `dataChanged`.
   Delivery hooks stop when the last subscriber leaves or the mock host is disposed. The test
-  context's `callOwnedTable` reaches the mock's rows; its other calls fail. `host.tables` are
-  storage writes, with no class or schema in between, validated against the manifest's fields
-  as host storage does; their changes still pass through the class. Filters are equality
-  (`{ feedId }`) and `$in` (`{ status: { $in: ["running", "paused"] } }`); a filter with other
-  operators (`$or`, `$matchWords`) fails rather than guess. Equality to `null` or `undefined` matches
-  omitted optional fields, as in host storage. Paging and `sortBy` work; other query options,
-  including text search, fail explicitly. A method your class hides with
-  `@tableMethod({ private: true })` refuses UI calls, as the host does, and hiding `list` stops
-  `dataChanged`. Method levels aren't checked, and methods you add aren't served yet: test those
-  through the table's class directly.
+  context's `callOwnedTable` reaches the mock's rows and its other calls fail.
+
+  Give the mock complete rows to start with. Direct saves through `host.tables` take plain
+  objects and check the manifest's field types. They skip the class and package schema, though
+  changes still pass through the class. TypeScript expects a complete row here. At runtime a
+  direct save fills a `.default(newid)` id or `.default(Date.now)` time if the field is omitted
+  or `undefined`. A direct save refuses `null` for these fields. Use the UI's client to test
+  how your schema handles empty fields and defaults.
+
+  Filters are equality (`{ feedId }`) and `$in` (`{ status: { $in: ["running", "paused"] } }`);
+  a filter with other operators (`$or`, `$matchWords`) fails rather than guess. Equality to
+  `null` or `undefined` matches omitted optional fields, as in host storage. Paging and `sortBy`
+  work; other query options, including text search, fail explicitly. A method your class hides
+  with `@tableMethod({ private: true })` refuses UI calls, as the host does, and hiding `list`
+  stops `dataChanged`. Method levels aren't checked, and methods you add aren't served yet: test
+  those through the table's class directly.
 - **Filtered `dataChanged` subscriptions** support [all filter keys](#filtered-subscriptions) on
   [tables Peers reads directly](#calls-peers-serves-without-the-worker). Updates include
   `changedFields`. Set `withPrevious: true` to get the previous row too. Saving the same row
