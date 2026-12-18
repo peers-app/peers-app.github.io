@@ -786,10 +786,10 @@ worker calls yours on the same device, you see `"package"` with B's package id.
 | `"delegate"` | a package acting for you under its "Acts for you" grant, such as Operator | the delegate | |
 | `"device"` | another device, directly or [by mail](../System/Mail.md) | the package it called for, if it named one | the device |
 | `"scheduler"` | a [System Scheduler](../System/Scheduler.md) wake-up | | |
-| `"event"` | an event or subscription delivery, a subscription starting or ending, or a [telemetry trigger](../System/Telemetry.md#triggers) your package declared | | |
+| `"event"` | an event or subscription delivery, a subscription starting or ending, or a [telemetry alert](../System/Telemetry.md#alerts) your package declared | | |
 | `"job"` | one of your [jobs](#jobs), started by Peers | | |
 | `"reaction"` | one of your [reactions](#reactions), handed changes by Peers | | |
-| `"local"` | this device's own Peers window, the `peers` CLI, a user-defined telemetry trigger, or another local source not listed above | | |
+| `"local"` | this device's own Peers window, the `peers` CLI, a user-defined telemetry alert, or another local source not listed above | | |
 
 To accept a button press only from your own screens and pieces, check both the kind and
 the package id.
@@ -2343,8 +2343,10 @@ Timers return numeric ids. A timer or microtask callback that throws or rejects 
 `console.error` instead of stopping the package. Package `console` output is recorded in the
 device's logs, as it is for privileged packages: `peers logs -p worker -s "<package name>"`.
 What a package logs as an object is recorded as the line's data, which metrics can read; a
-package can also declare its own metrics and triggers with `pkg.metrics` and `pkg.triggers`
-(see [Telemetry](../System/Telemetry.md#declaring-a-packages-metrics-and-triggers)).
+package can also declare its own metrics and alerts with `pkg.metrics` and `pkg.alerts`
+(see [Telemetry](../System/Telemetry.md#declaring-a-packages-metrics-and-alerts)).
+`pkg.alerts` was `pkg.triggers` (and each alert's `alertId` its `triggerId`); a package that still
+sets `pkg.triggers` fails to build.
 
 Anything that carries authority stays behind a contract: the network (System HTTP), files,
 processes, and other packages. There is no `fetch`, `process`, `require`, or `Buffer`.

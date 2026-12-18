@@ -28,22 +28,22 @@ A kept copy is only there in case you want to recover something from it; delete 
 don't. A database that's only busy or locked, or on a full disk, is kept and tried again next
 time, and until then metrics and alerts work in memory only.
 
-**Triggers** watch metrics. Each device checks them once a minute against its own metrics, and a
-trigger that fires notifies you, or calls a tool. When its condition stops holding it resolves, and
+**Alerts** watch metrics. Each device checks them once a minute against its own metrics, and an
+alert that fires notifies you, or calls a tool. When its condition stops holding it resolves, and
 its notification is withdrawn. When notifications are enabled, each firing gets its own,
 however soon it follows the last one.
 
-A trigger counts matching values in its window, including those from before you created it or
+An alert counts matching values in its window, including those from before you created it or
 before Peers restarted. Peers resumes alerts that were firing. A value logged in the minute
 Peers quit in can still fire or resolve an alert when Peers starts again (a package's alert
-only if the package loads before the first minute closes after startup). If a trigger was still
+only if the package loads before the first minute closes after startup). If an alert was still
 pending, its run of consecutive checks (`forMinutes`) starts over. Minutes when Peers wasn't
-running have no values, so a trigger that watches for missing activity can fire soon after Peers
+running have no values, so an alert that watches for missing activity can fire soon after Peers
 starts again if it was off for longer than the window.
 
 If a package stops providing a metric you watch, or is still loading after a restart, its last
 values count until they leave the window or another owner takes over the metric. When you remove
-the last running copy of a package, Peers withdraws notifications from the package's own triggers.
+the last running copy of a package, Peers withdraws notifications from the package's own alerts.
 
 Metrics stay on the device that computed them. You can read your other devices over the network
 with Monitoring, `peers logs --device`, or `peers eval`. You can also read a connected device
@@ -71,8 +71,8 @@ choose **Refresh** in **All devices** to update the list. Monitoring has seven s
   Select a device's name to open its Overview.
 - **Metrics:** a chart of any metric over 1 hour to 30 days, with the statistic and the label to
   split it by, a histogram for distributions, and a table.
-- **Alerts:** each trigger's state and firings. Create, edit and delete your own triggers here.
-- **Definitions:** every metric and trigger definition, where it came from, and any a device
+- **Alerts:** each alert's state and firings. Create, edit and delete your own alerts here.
+- **Definitions:** every metric and alert definition, where it came from, and any a device
   stopped. Create, edit and delete your own here. They're saved on this device and sync to your
   others, even while you're looking at another one.
 - **Logs:**
@@ -122,11 +122,27 @@ See [Contracts at a prompt](CLI.md#repl).
 | `listMetrics` | Every metric this device has: kind, unit, labels, series, when it last had a value. |
 | `queryMetric` | A metric over time: per `minute`, `hour` or `day` (chosen from the range unless you say), `count`, `sum`, `avg`, `min`, `max`, `last`, `p50`, `p90`, `p95`, `p99`, kept apart by the labels in `groupBy`, and with `histogram: true` the whole range's histogram. `where` keeps only the series whose labels equal its values; `exclude` leaves out those whose labels equal all of its values, as in `exclude: { contract: "System Telemetry" }` to leave out a monitor's own reads. |
 | `readSpans` | The latest contract calls, or only the slow (a second or more) and failed ones, which are kept a day. Filter by contract, provider, caller or trace. |
-| `alerts` | Each trigger's state (`ok`, `pending`, `firing`) and its recent firings. |
-| `status` | Telemetry's own health. |
-| `listDefinitions` | Every metric and trigger definition: Peers', packages' and yours, and any this device stopped, with why. |
+| `alerts` | Each alert's state (`ok`, `pending`, `firing`), and its recent firings. |
+| `status` | Telemetry's own health. Alerts this device refused are under `stoppedAlerts`. |
+| `listDefinitions` | Every metric and alert definition: Peers', packages' and yours, and any this device stopped, with why. |
 | `saveMetricDefinition`, `deleteMetricDefinition` | Your metric definitions. |
-| `saveTriggerDefinition`, `deleteTriggerDefinition` | Your triggers. |
+| `saveAlertDefinition`, `deleteAlertDefinition` | Your alerts. |
+
+Peers 0.35.7 and earlier called alerts triggers. If you read another device's alerts, update
+both devices. An alert you save with a newer Peers won't run on a device still on 0.35.7 or
+older. In scripts, read `alerts` instead of `triggers` from `alerts` and `listDefinitions`, and
+`stoppedAlerts` instead of `stoppedTriggers` from `status`.
+
+Peers still reads your saved alerts. Check any that use the old names.
+
+- If an action calls `saveTriggerDefinition` or `deleteTriggerDefinition`, change the tool to
+  `saveAlertDefinition` or `deleteAlertDefinition`. In the arguments, rename `triggerId` to
+  `alertId` inside `definition` for a save or at the top level for a delete.
+- If you filter calls to either tool, update `where.op` or `ratioWhere.op` in alerts and
+  `where.op` or `exclude.op` in queries. New calls use `tool.saveAlertDefinition.run` and
+  `tool.deleteAlertDefinition.run`. Past calls keep their original labels.
+- A tool your alert calls now receives the id as `alert.alertId`. Update any tool that expects
+  `alert.triggerId`.
 
 Another device's telemetry can be read, not changed: clearing logs, and saving or deleting
 definitions, work only on the device you run them on. Your definitions sync to your other devices.
@@ -147,7 +163,7 @@ definitions.
 | `frames.boot.ms` | How long each [isolated screen](../Packages/isolated-screens.md#how-a-screen-starts)'s frame took to reach each phase of its start, in ms from its frame being added: `hello`, `boot`, `ready`, `init` and `drawn`, by `phase`, `kind` (`screen`, `piece`, `widget`), `first` (the window's first frame, or a `later` one) and process. Each frame also logs one `frame.boot` line with all its times, and the priming frame a `frame.prime` line. |
 | `workers.start.ms` | How long each package's worker took to start, in ms from the call that needed it: `source` (its code read, for a package whose code is read at its first start), `session` (the worker up and ready for its code) and `ready` (its code ran and its `onStart` hooks finished), by `phase`, `mode` (`sandbox`, `privileged`), `first` (the process's first worker, or a `later` one) and process. Each start also logs one `worker.start` line, ready or failed, with its package, what started it (`reason`: `tool`, `member`, `subscribe`, `event`, `job`, `reaction` or `start`) and its times. |
 | `resource.rssMB`, `resource.heapMB`, `resource.cpuPercent`, `resource.eventLoopLagMs` | The process's memory, CPU and worst event-loop delay each minute. The delay leaves out time the process wasn't running at all, such as a laptop asleep or an app the operating system paused in the background. |
-| `resource.dbMB` | Each open database's size, by `name` (a group id, or `personal`), read every 15 minutes. A trigger on it needs a window of 15 minutes or more. |
+| `resource.dbMB` | Each open database's size, by `name` (a group id, or `personal`), read every 15 minutes. An alert on it needs a window of 15 minutes or more. |
 | `resource.longTasks`, `resource.longTaskMs` | On the PWA, main-thread tasks over 50 ms. |
 | `logs.lines`, `logs.errors`, `logs.warnings` | Lines logged, by level, process, package and source; errors also by `error.name`. |
 | `sync.duration`, `sync.items` | Each sync with another device, by group. |
@@ -265,11 +281,11 @@ A metricId is letters, digits, dots, dashes and underscores, at most 100 charact
 take one Peers or a package uses, nor start with `calls.`, `logs.` or `resource.`, which are
 Peers' own.
 
-## Triggers
+## Alerts
 
 ```json
 {
-  "triggerId": "slow-calls",
+  "alertId": "slow-calls",
   "description": "Contract calls slow at the 95th percentile",
   "metricId": "calls.duration",
   "where": { "where": "local" },
@@ -283,6 +299,8 @@ Peers' own.
 }
 ```
 
+- **`alertId`** names the alert: letters, digits, dots, dashes and underscores, at most 100
+  characters.
 - **`where`** keeps only the series whose labels equal these.
 - **`stat`** is the value compared, over the last `windowMinutes` (1 to 60):
   - `count`, `sum`, `avg`, `min`, `max`, `last`, `p50`, `p90`, `p95` or `p99`;
@@ -290,19 +308,19 @@ Peers' own.
     `{ "stat": "ratio", "ratioWhere": { "outcome": "error" }, "op": ">", "threshold": 0.1 }`
     for an error rate.
 - **`minCount`** ignores the window until it holds that many values.
-- **`forMinutes`** is how many checks in a row the condition must hold before the trigger fires.
+- **`forMinutes`** is how many checks in a row the condition must hold before the alert fires.
 - **`action`** is either or both of:
   - `notify` (`title`, optional `body` and `level`): a notification to you, saying which device
     and what was measured;
   - `tool` (`contractId`, `version`, `toolName`, optional `args` and `providerPackageId`): a tool
     called as you. Its arguments also get `alert`, with the firing's details and the device.
 
-Save yours with `saveTriggerDefinition`. Like your metric definitions, triggers sync to your
+Save yours with `saveAlertDefinition`. Like your metric definitions, alerts sync to your
 devices, and each device checks its own metrics.
 
-## Declaring a package's metrics and triggers
+## Declaring a package's metrics and alerts
 
-A package can declare metrics on its own lines and triggers on its metrics. This example
+A package can declare metrics on its own lines and alerts on its metrics. This example
 measures the rows of each `console.log("Imported", { event: "import.done", rows })` in a
 provider.
 
@@ -319,9 +337,9 @@ export default definePackage((pkg) => {
       value: "rows",
     },
   ];
-  pkg.triggers = [
+  pkg.alerts = [
     {
-      triggerId: "importer.failing",
+      alertId: "importer.failing",
       description: "Imports failing",
       metricId: "logs.errors",
       where: { $packageId: "00mx..." },
@@ -336,14 +354,14 @@ export default definePackage((pkg) => {
 ```
 
 - **A package's metrics see only its own lines.** Peers adds the package filter itself.
-- **A package's trigger can watch:**
+- **A package's alert can watch:**
   - its own metrics;
   - Peers' call metrics (`calls.duration`, `calls.bytesIn`, `calls.bytesOut`), counting only the
     calls it served or made;
   - Peers' log metrics (`logs.lines`, `logs.errors`, `logs.warnings`), counting only its own
     lines.
 - **A package reads only its own telemetry:** its lines, its metrics, the calls it served or
-  made, and its triggers' firings. Unless you granted it **Acts for you**, its `listMetrics`
+  made, and its alerts' firings. Unless you granted it **Acts for you**, its `listMetrics`
   shows Peers' call metrics without their series count or last activity.
 - **Its notification comes from the package.** A tool action calls one of the package's own
   tools.
@@ -351,7 +369,12 @@ export default definePackage((pkg) => {
   skipped. A metricId that changes hands (a package takes one your definition used, or another
   package declares one a removed package had) starts over: its earlier history stays with
   whoever recorded it.
-- **Limits:** at most 50 metrics and 20 triggers. `peers-package build` checks each definition,
+- **Limits:** at most 50 metrics and 20 alerts. `peers-package build` checks each definition,
   as saving one does.
-- **Peers version:** a package that declares them needs a Peers that knows `metrics` and
-  `triggers` in a manifest. Older ones refuse its manifest.
+- **Peers version:** a Peers that predates `metrics` or `alerts` in a manifest refuses a package
+  that declares them. `alerts` needs a Peers newer than 0.35.7.
+- **`pkg.triggers` is now `pkg.alerts`, and each alert's `triggerId` is now its `alertId`.**
+  `peers-package build` fails a package that still sets `pkg.triggers`, and says to rename it. A
+  package built before the rename keeps loading, and its alerts keep running: its manifest lists
+  them under `triggers`, each with a `triggerId`, which Peers still reads. A tool its alert calls
+  gets the alert's id as `alert.alertId` now, not `alert.triggerId`.
