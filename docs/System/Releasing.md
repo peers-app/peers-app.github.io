@@ -312,6 +312,7 @@ afterwards.
 | `frames.*` | First screen, a later screen (the median of the 7 after the first) and a hub of 7 widgets drawn; the longest window task and the heap over 8 screens; each frame runtime's size | Electron, and the PWA in Chromium and WebKit, through the frame bench (`working/tools/frame-bench/`) |
 | `crypto.*` | 870 package author signatures checked; SHA-256 of 64 MiB; 100 handshake sides' X25519; a PWA start's 310 signature checks | Node, Electron's Node, and the PWA in Chromium |
 | `table-reads.*` | A list of 1,000 rows' cost over the table's own; provider workers left running after reads | Node, on 8 bench packages |
+| `worker-wire.*` | Time for a tool to list 1,000 rows from its own table and return the count (`list-own-1000`) or all the rows (`return-1000`) | Node, on one bench package |
 
 `npm run measure` builds nothing, so the release first builds what it reads and Step 2 doesn't:
 Tasks' UI bundles, Electron's production frame runtime (`npm run build:client:prod`), and the
