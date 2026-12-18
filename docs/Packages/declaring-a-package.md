@@ -509,6 +509,9 @@ pkg.onStart(async (ctx) => {
   read what's already there.
 - This is for the package's own tables. A UI or another package subscribes to a contract
   table's `dataChanged` instead ([Using the contract from a UI](#using-the-contract-from-a-ui)).
+- To act on changes while the worker is off, or on another package's table, declare a
+  [reaction](#reactions). Peers starts the worker for matching changes. By default, the
+  reaction [skips its own writes](#reaction-loops) on this device.
 
 ### Moving data from an old-style package
 
@@ -785,6 +788,7 @@ worker calls yours on the same device, you see `"package"` with B's package id.
 | `"scheduler"` | a [System Scheduler](../System/Scheduler.md) wake-up | | |
 | `"event"` | an event or subscription delivery, a subscription starting or ending, or a [telemetry trigger](../System/Telemetry.md#triggers) your package declared | | |
 | `"job"` | one of your [jobs](#jobs), started by Peers | | |
+| `"reaction"` | one of your [reactions](#reactions), handed changes by Peers | | |
 | `"local"` | this device's own Peers window, the `peers` CLI, a user-defined telemetry trigger, or another local source not listed above | | |
 
 To accept a button press only from your own screens and pieces, check both the kind and
@@ -1569,7 +1573,7 @@ pkg.onStop(() => {
 
 ### Stopping on time: `ctx.signal` {#ctx-signal}
 
-Tool calls, scheduled wake-ups and contract event deliveries each get an
+Tool calls, scheduled wake-ups, contract event deliveries and [reactions](#reactions) each get an
 [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) on `ctx.signal`.
 Check `ctx.signal?.aborted` before starting work and between steps. Return promptly when it's
 true. Peers 0.35.3 and earlier leave `signal` undefined.
@@ -1632,10 +1636,205 @@ milliseconds, or less once the call's signal aborts, and resolves `true` after t
 is about to stop. A wait can be up to 2,147,483,647 ms (about 24 days); a negative, longer or
 non-number one is refused. Peers 0.35.4 and earlier don't provide it.
 
+### Reactions: code that runs when rows change {#reactions}
+
+A reaction runs when rows in a table change. Peers checks each change against the reaction's
+filters, even while the package's worker is off, and starts the worker for matches. Declare
+the reaction with `defineReaction` and list it in `pkg.reactions`. Its `run` is private to the
+package.
+
+This example uses your package's `packageId` and `version`, the ID and type of the Tasks
+contract you consume, and your own `fileInvoice` function.
+
+```ts
+import { contractRef, definePackage, defineReaction } from "@peers-app/peers-sdk/define";
+import { packageId, version } from "./package-info";
+import { TASKS_CONTRACT_ID, type TasksContract } from "./tasks-contract";
+import { fileInvoice } from "./invoices";
+
+const Tasks = contractRef<typeof TasksContract>(TASKS_CONTRACT_ID, 1);
+
+const onInvoiceTask = defineReaction({
+  name: "on-invoice-task",
+  description: "Files new tasks that mention an invoice.",
+  table: { contract: Tasks, table: "Tasks" },
+  on: ["insert"],
+  where: { title: { $matchWords: "invoice" } },
+  run: async ({ changes }, ctx) => {
+    for (const { row } of changes) await fileInvoice(ctx, row);
+  },
+});
+
+export default definePackage((pkg) => {
+  pkg.packageId = packageId;
+  pkg.version = version;
+  pkg.consumes(Tasks);
+  pkg.reactions = [onInvoiceTask];
+});
+```
+
+**Choosing a table.** Use `table: Items` for a table from `defineTable` that you expose in a
+contract or list in `pkg.tables`. For another package's table, use `{ contract, table }` and
+declare that contract and version with `pkg.consumes`. A missing required provider makes the
+package [wait](../System/Packages.md#waiting-packages). If the dependency is optional, the
+reaction can show as stopped while the rest of the package runs. When several packages provide
+the contract, the reaction watches the provider the package's own calls reach, so
+`providerPackageIds` and `fallbackToDefaultProvider` in `pkg.consumes` apply to it too
+([declaring a consumed contract](contracts.md#declaring-a-consumed-contract)).
+
+The person signed in must be allowed to list the consumed table, and
+[Peers must serve its reads](#calls-peers-serves-without-the-worker). Otherwise the reaction
+starts out stopped with a reason. If it stopped for lack of access, gaining access alone
+doesn't restart it. Restart Peers to check again. Once the reaction is watching, Peers checks
+access before each batch. If the person loses access, the delivery fails and `run` gets no rows.
+
+**Choosing changes.** All applicable filters must match.
+
+- `on` takes a nonempty list of `"insert"`, `"update"` and `"delete"`, each at most once.
+  Omit it for all three.
+- `source` defaults to `"local"` for writes on this device. Choose `"remote"` for changes synced
+  from elsewhere or `"any"` for both. See [Remote changes](#reaction-remote-changes).
+- `where` tests the row after the change, or the deleted row for a delete.
+- `changed` requires at least one of the named top-level fields to change.
+  `whereBefore` tests the previous row. Both apply only to updates. The build refuses them
+  if `on` excludes updates. They leave inserts and deletes alone.
+
+For example, to catch tasks becoming Done, exclude inserts and deletes explicitly.
+
+```ts
+on: ["update"],
+changed: ["status"],
+whereBefore: { status: { $ne: "Done" } },
+where: { status: "Done" },
+```
+
+Use a filter object for each of `where` and `whereBefore`. As with [`list`](#tables), use field
+values or one operator per field (`$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`,
+`$exists` or `$matchWords`). Combine filters with `$and` and `$or`. Use `$col` inside a comparison.
+Peers also accepts `$substr` inside a comparison, though the SDK's TypeScript types don't cover
+that operand. Use `null` to test for an unset field and ISO strings for dates. The build
+refuses `undefined`, `$expr` and, for your own tables, unknown field names.
+
+`$matchWords` looks for each space-separated word anywhere in the field, ignoring case for
+ASCII letters. It treats `%` and `_` as wildcards. For example, `"50%"` also matches `"500"`.
+
+For consistent results on consumed tables, compare values of the same type and avoid
+filtering on `any` and `blob` fields. In the web app, matching large or high-precision numbers
+as text can also give different results from `list`.
+
+**What `run` gets.** Peers calls `run({ reaction, changes, missed }, ctx)` with the reaction's
+name and up to 50 changes in the order this device saw them. It delivers one batch at a time
+per reaction. Different reactions can run concurrently. Each change has `op`, `source`
+(`"local"` or `"remote"`) and `row`, the row tested by `where`.
+
+An update normally includes `previous`, the row before the change, and `changedFields`, the
+names of the top-level fields that changed. Peers ignores updates with no visible changes,
+treating missing fields and `null` alike. **When the previous row is
+unavailable**, an update passes `changed` and `whereBefore` and carries neither `previous` nor
+`changedFields`. If you need proof of a transition, check `previous` in `run`.
+
+**Who it runs as.** As for a [job](#jobs), calls to other contracts use the person signed in
+on this device and their current role in this group. The write that caused the change grants
+no permissions, and it doesn't limit them either: a change made by someone with less access,
+on this device or another, can lead your reaction to act with the access of the person signed
+in here. When the writer's access should limit the work, do it in the tool that writes the
+row, with that tool's `ctx`. `ctx.caller.kind` is `"reaction"` and `ctx.callerUserId`
+identifies the signed-in person. A reaction can't use their
+[Acts for you](../System/Delegates.md) grant. You can call a tool you provide with
+`ctx.callConsumedTool` under the usual contract checks.
+
+**Best-effort delivery.** A reaction watches its own group on each device running the package,
+including the web app while open. Installing it doesn't replay existing rows.
+
+- Peers keeps changes in memory. It loses changes still waiting when it quits, crashes,
+  turns off the package or replaces the running version. Local changes made while Peers
+  isn't running aren't replayed.
+- If a reaction becomes **stopped**, for example because an optional provider goes away,
+  it loses any changes still waiting. These don't count toward `missed`.
+- When more than 1,000 changes wait for one reaction, Peers drops the oldest. The next batch's
+  `missed` counts drops from overflow and [pauses](#reaction-loops) since the last delivery.
+  It doesn't count failed batches or changes skipped to prevent loops.
+- Each call to `run` has the usual [30-second deadline](#ctx-signal). The whole batch,
+  including previous rows, must fit the usual call size limit. Keep large content in
+  [files](#file-fields). If delivery fails, including when `run` throws or times out, Peers
+  logs the failure and moves on to later changes without sending that batch again. A timed-out
+  handler can still be running when the next batch starts. Check `ctx.signal?.aborted` between
+  steps and return promptly. Late writes to your own tables can set the reaction off again.
+- If your package fails to start for a delivery (an `onStart` hook throws, say), its
+  reactions wait a second before starting it again, and twice as long after each failed start
+  in a row, up to five minutes. The same wait applies if another package fails to start for
+  a call or subscription your handler makes. During the wait, those deliveries, calls and new
+  subscriptions fail instead of starting the package again. Any successful start ends the
+  wait.
+
+When gaps matter, pair the reaction with a short [job](#jobs) that checks for unfinished
+work at startup, catches up and returns. Make it safe to process the same work twice.
+Jobs don't run in the web app.
+
+**Seeing your reactions.** The About tab shows each reaction's status on this device and,
+when available, its description and what it watches. A reaction normally waits or delivers.
+Three failed deliveries in a row mark it as failing. It keeps trying new changes, and a
+success clears the count. While stopped or paused, it shows that status instead.
+The Packages list can show **Reaction failing**, **Reaction stopped** or **Reaction looping**.
+Open the package for a failing reaction's last error, a stopped reason or the pause time.
+`peers packages get <packageId>` prints names and status under **Reactions**. To see even a
+single failure, use `--json` and look for `lastError` in
+[`runtime.reactions`](../System/Packages.md#requested-and-observed-state).
+
+**Limits.** Declare at most 16 reactions with distinct names per package. Start each name with
+a lowercase letter and use only lowercase letters, digits and dashes, up to 40 characters.
+Give each a nonempty description of up to 300 characters. Each filter can have up to 4,000
+characters as JSON and nest up to 32 levels. Leave NUL characters out of filter text. Use
+finite numbers, with whole numbers in JavaScript's safe integer range and nonzero fractions
+at least `1e-50` in magnitude. A `$matchWords` pattern can have up to 999 words, including
+empty ones between spaces. If supplied, `changed` lists 1 to 32 distinct fields.
+
+**Peers version.** Peers 0.35.7 and earlier refuse packages that declare reactions. Update
+your devices first.
+
+#### Changes a reaction makes itself {#reaction-loops}
+
+A reaction that changes the rows it watches can set itself off. Peers limits these loops.
+
+- By default, Peers skips a reaction's own changes, including writes through other calls
+  on this device during delivery. Await those calls in `run`. Work that runs later or on
+  another device can set it off again. In the web app, another local write to the same
+  table at the same moment can also be skipped. Set `reentrant: true` to allow self-triggering.
+- Even with `reentrant: true`, a chain can set off at most eight reactions on this device.
+  Peers skips further matches in that chain. The About tab counts skipped changes.
+- More than 20 matches for one row in 10 seconds pause the whole reaction for a minute.
+  This can happen even with ordinary edits. The triggering change, all changes still waiting
+  and matches during the pause count toward `missed`. The reaction shows as **looping** and
+  resumes automatically. Each successive pause doubles, up to an hour. Once the reaction runs
+  for an hour without pausing, the next pause lasts one minute again.
+
+Narrow the filters to the fields your reaction reads. For example, a reaction that sets `slug`
+from `title` can use `on: ["update"]` with `changed: ["title"]`. This skips edits to `slug`
+alone when Peers has the previous row. To act only on confirmed title changes, check
+`change.changedFields?.includes("title")` for each change in `run`.
+
+#### Remote changes {#reaction-remote-changes}
+
+Leave `source` at `"local"` for actions like sending an email. With `"remote"`, each **other**
+device watching the table can send a copy when it syncs the row. With `"any"`, the writing
+device can send one too. A reaction on another device can answer your own writes.
+
+Changes made elsewhere while this device was off can arrive when it next syncs. Several
+edits to one row can arrive as one change. On first sync, a group's existing rows can all
+arrive as remote inserts, even if they were created years ago.
+
+At startup, Peers waits up to 10 seconds before syncing a group when a version of one of its
+packages that this device has loaded before declares reactions. Sync can start first if the
+package takes longer to load, the first time this device runs a version with reactions, or when
+you join a group while Peers is running. The reaction misses changes that arrive before it
+starts watching.
+
 ### Jobs: work that runs as long as the package does {#jobs}
 
 A job is work the package keeps doing in the background, such as keeping a folder in step with
-its rows, or watching for changes and acting on them. Declare it with `defineJob` and list it in
+its rows, or holding a connection open. For acting on changes to rows, use a
+[reaction](#reactions) instead: it doesn't need the worker running while it waits, and Peers
+starts the worker when a change matches. Declare a job with `defineJob` and list it in
 `pkg.jobs`:
 
 ```ts
@@ -1720,10 +1919,13 @@ round can take more than a moment, check `ctx.signal` between its steps, as in
 
 Which to use:
 
-- A **job** for work that should keep going while Peers runs, such as syncing or watching.
+- A [**reaction**](#reactions) to act on rows as they change, such as filing new tasks that
+  mention an invoice.
+- A **job** for work that should keep going while Peers runs, such as syncing or holding a
+  connection open.
 - [System Scheduler](../System/Scheduler.md) for work at a time, such as a timer or a daily
   refresh. A wake-up booked by a call the person made can use their Acts for you grant; a job
-  can't.
+  or reaction can't.
 - **`onStart`** to set up state when the worker starts, not for work that calls other
   contracts.
 

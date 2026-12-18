@@ -14,13 +14,15 @@ promotion updates the reported tag and isolated contract maturity without restar
 worker. Promoting to stable freezes those contract shapes, so later dev builds must use a
 new contract version to change them.
 
-At startup, Peers opens the app without waiting for packages to load, and every group starts
-syncing right away. Your personal context's and current group's packages load in the
-background. A package in any other group loads the first time something in that group uses
-it: opening the group, a call into it, a scheduled task, or a mention search. A call into a
-group that is still loading waits until it's ready, so the first use of a group after a start
-can take a moment longer. Package workers start on first use too, so the first call to a
-package may take longer while its code loads.
+At startup, Peers opens the app without waiting for packages to load. Your personal
+context's and current group's packages load in the background. Where a package version this
+device has loaded before declares [reactions](../Packages/declaring-a-package.md#reaction-remote-changes),
+its group's sync waits up to 10 seconds for them to start watching. Other groups can sync independently.
+
+Background work can load a group's packages before you open it. Otherwise the first use
+loads them, such as opening the group, a call into it, a scheduled task or a mention search.
+A call into a group that is still loading waits until it's ready. Package workers start on
+first use too, so the first call to a package may take longer while its code loads.
 
 You administer packages from the **Packages** screen, from `peers packages`, or from any
 local client of the **System Packages** contract. All three use the same contract, so they
@@ -113,8 +115,9 @@ and name. Built-in apps are grey.
 
 ```bash
 peers packages                              # list packages and their status on this device
-peers packages get <packageId>              # versions, runtime state, last load error, its jobs,
-                                            # and for a waiting package what provides what it needs
+peers packages get <packageId>              # versions, runtime state, last load error, its jobs
+                                            # and reactions, and for a waiting package what
+                                            # provides what it needs
 peers packages import ./my-package          # import a built package folder
 peers packages import https://github.com/org/pkg.git   # clone, build, import
 peers packages create "My Package"          # scaffold from the template
@@ -200,25 +203,37 @@ The other runtime fields:
   `contractId`, `version`, `name` when this device knows it, and `providerPackageIds` when the
   package accepts only those), and `provides` (what it serves once it starts, so a package waiting
   on one of those can show the chain).
-- `worker`: isolated worker health, `workerRunning` plus `lastWorkerError`. Isolated
-  workers start on the first tool call, so a provider that throws while starting shows up
-  only after a call has failed. A bundle that becomes unavailable or fails verification can
-  also cause a worker error on first use. An unexpected worker exit also updates health
-  immediately, including an exit while idle. A tool call that times out is rejected and the
-  worker keeps running; only if the worker then misses a liveness check (its event loop is
-  stuck) is it stopped, with the timeout recorded as the worker error. A successful worker
-  restart clears the worker error.
+- `worker`: isolated worker health, `workerRunning` plus `lastWorkerError`. A worker starts
+  when needed, including for a tool call, a job or a matching reaction. A provider that
+  throws on startup can therefore fail before its first tool call. An unavailable bundle
+  or one that fails verification can also cause a worker error on first use. An unexpected
+  worker exit updates health immediately, including an exit while idle. A tool call that times
+  out is rejected and the worker keeps running. If the worker then misses a liveness check
+  (its event loop is stuck), Peers stops it and records the timeout as the worker error.
+  A successful worker restart clears the worker error.
 - `jobs`: the package's [background jobs](../Packages/declaring-a-package.md#jobs) on this
   device, one entry each: `name`, `status` (`running`, `done`, `failing` or `stopped`),
   `startedAt` and `endedAt` for its latest run, `failures` in a row, `lastError` (`message`, `at`)
   and, while it's failing, `nextTryAt`. Left out when the package has no jobs or they haven't
   started here: on the web app, and for the first few seconds after Peers starts.
+- `reactions` lists the running version's [reactions](../Packages/declaring-a-package.md#reactions)
+  on this device. It's omitted when none are registered. Each entry gives the reaction's
+  `name` and `status` (`waiting`, `delivering`, `failing`, `looping` or `stopped`).
+  - `delivered` counts changes in successful batches. `pending` counts changes waiting for
+    the next batches. `missed` totals changes dropped during pauses or on overflow since the
+    reaction started. `skipped` includes its own writes and changes too many reactions deep.
+  - `failures` counts consecutive failed deliveries. Three in a row mark the reaction
+    `failing`. A success resets the count. `lastError` keeps the latest failure's `message`
+    and time (`at`). `lastDeliveredAt` records when the latest attempt ended, even if it failed.
+  - `pauses` counts successive pauses and stays visible after a pause ends. `pausedUntil`
+    gives the time the pause ends. A stopped reaction gives a `stoppedReason`.
 
 Runtime state is in memory. It describes the current process and starts again when Peers
 restarts, which reloads every package anyway. In the Packages list, a healthy running package
 shows only its version and release tag. Any other status shows as a badge, such as **Waiting**,
-**Failed**, **Stopped** (unloaded on this device), **Worker failed** or **Job failing**. Open the
-package to see the running version and the last error.
+**Failed**, **Stopped** (unloaded on this device), **Worker failed**, **Job failing**,
+**Reaction failing**, **Reaction stopped** or **Reaction looping**. Open the package to see the
+running version and the last error; its About tab lists its jobs and reactions.
 
 ### Waiting packages
 
@@ -246,7 +261,7 @@ itself provides never hold a package back. Installing is never refused for this.
 
 1. `peers packages get <packageId> --json`, then read `runtime.status`,
    `runtime.lastError`, `runtime.worker.lastWorkerError`, and, for a job that keeps failing,
-   its entry in `runtime.jobs`.
+   its entry in `runtime.jobs` (for a reaction, `runtime.reactions`).
 2. Fix the package and rebuild it (`npm run build`).
 3. `peers packages reload <packageId>`. It exits `0` once the new version is running.
 

@@ -22,16 +22,17 @@ When a person's call leads to the schedule, the wake-up runs as that person. Tha
 
 Work a package schedules on its own wakes without a user. That includes a schedule made from a wake-up that wasn't for a person, from an event or table subscription set up at startup, or from another group member's call. Such a wake-up can run the package's own tools and use its own data, but calls that need a signed-in user are refused. `list` doesn't say which kind a schedule is.
 
-A wake-up booked by a package's [job](../Packages/declaring-a-package.md#jobs) is in between. It runs as the person signed in on the device, as the job does, so calls that need a signed-in user work. Like the job, it isn't something the person did, so it can't use their [Acts for you](./Delegates.md) grant. The same goes for a wake-up booked from a subscription's callback, when a person's call opened the subscription.
+A wake-up booked by a package's [job](../Packages/declaring-a-package.md#jobs) or [reaction](../Packages/declaring-a-package.md#reactions) is in between. It runs as the person signed in on the device, as the job or reaction does, so calls that need a signed-in user work. Like the job or reaction, it isn't something the person did, so it can't use their [Acts for you](./Delegates.md) grant. The same goes for a wake-up booked from a subscription's callback, when a person's call opened the subscription.
 
 Official Timers' `fire-timer` and News' `refresh` require Writer (40), matching their
 ordinary write/refresh operations. Writers may call these tools directly as well. Losing
 Writer access can stop their scheduled callbacks; scheduling does not grant Self authority.
 
-### A wake-up or a job
+### A wake-up, a reaction or a job
 
-Book a wake-up for work at a time: a timer, a reminder, a daily refresh. For work that should
-keep going while Peers runs, such as syncing or watching for changes, declare a
+Book a wake-up for work at a time: a timer, a reminder, a daily refresh. To act on rows as they
+change, declare a [reaction](../Packages/declaring-a-package.md#reactions). For work that should
+keep going while Peers runs, such as syncing or holding a connection open, declare a
 [job](../Packages/declaring-a-package.md#jobs) instead: Peers starts it shortly after it starts
 and keeps it running, with no schedule to book again. Work that repeats every few minutes
 while Peers runs, such as checking a feed, fits a job that waits between rounds with
