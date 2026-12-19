@@ -13,14 +13,28 @@ It aborts if either scan fails or the npm login is missing or rejected. `gh`
 must be able to see `peers-app/peers-services`:
 
 ```bash
-npm run release            # keep the current version
-npm run release -- patch  # or minor / major
+npm run release                  # keep the current version
+npm run release -- patch         # or minor / major
+npm run release:rerun -- patch   # after a failed release: no 1Password request
+npm run release -- --forget      # delete a failed release's saved secrets
 ```
 
-`npm run release` runs `scripts/release.sh`, which injects
-`~/.config/peers/release.env` through `op run` for that process. 1Password
-still asks you to approve the request. The arguments after `--` are passed to
-`full-release.js`.
+`npm run release` runs `scripts/release.mjs`. It resolves
+`~/.config/peers/release.env` through `op run`, and 1Password asks you to approve
+the request: that approval is what starts each release. The script saves the
+secrets `full-release.js` uses to a file only your account can read
+(`peers-release/secrets.json` in the macOS per-user temp folder, which Time
+Machine skips and a restart clears), then runs `full-release.js` with them,
+masking their values in its output as `op run` does. The arguments after `--`
+are passed to `full-release.js`.
+
+A release that succeeds deletes the file, so the next one needs your approval
+again. A failed release keeps it for a day: fix the problem and run
+`npm run release:rerun` with the same arguments, without another approval.
+The rerun passes on whatever arguments it is given, so after a failure partway
+through Step 3, give it none to keep the version (see below).
+`PEERS_CORE_SIGNING_KEY` is never saved: a stable Tasks release freezes
+contracts with it, so that always waits for an approval.
 
 A release takes most of an hour. On macOS the script keeps the Mac from idle-sleeping
 until it exits (`caffeinate -i`): on battery an idle Mac sleeps, the e2e devices' timers stall,
@@ -31,7 +45,8 @@ and the gate times out. Closing the lid still sleeps the Mac, so leave it open.
 No release step reads a `.env` file inside a repository. Every credential is
 injected into the process environment for the duration of the command by the
 [1Password CLI](https://developer.1password.com/docs/cli/secrets-environment-variables)
-and resolved only when the 1Password app approves the request. The env file
+and resolved only when the 1Password app approves the request. The one
+exception is the file a failed release keeps for its rerun (above). The env file
 holds `op://` references and non-secret identifiers, never values, so it is
 safe to leave on disk:
 
@@ -670,7 +685,8 @@ After `npm publish`, Step 3 waits for the version to be served before the next r
 npm must list the version and its tarball must download. npm scans new versions first ("Your
 package is being processed and may take a few minutes to become available"), which has taken up
 to about 25 minutes, so the wait allows 45. If a release
-stops partway through Step 3, run it again without a release type (`npm run release`): it keeps the
+stops partway through Step 3, run it again without a release type (`npm run release:rerun`, or
+`npm run release` once its saved secrets are gone): it keeps the
 version, skips packages already on npm after tagging and pushing their release commits, and
 carries on from the first repo it hadn't finished.
 
