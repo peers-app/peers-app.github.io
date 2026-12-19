@@ -1224,6 +1224,15 @@ Subscribing to the event doesn't start your worker either. `defineContract` take
   `z.array(z.enum([...])).optional()`: Peers doesn't apply a length or value check on it
   (`.max()`, `.nonempty()`, `.int()`), and the build refuses a `z.nativeEnum` list (use
   `z.enum`). Leave `payload` out for an event without one.
+- **TypeScript checks names.** It checks the event against the contract, columns in `changed`,
+  `where`, `whereBefore` and `$distinct` against the table, and payload fields against the event's
+  schema. A misspelled payload field gives an error on the event's name. The last line identifies
+  the field, for example `Type '"itemIdz"' is not assignable to type '"itemIds"'`.
+  Write `payload` in the `whenRowsChange` call and let TypeScript infer the binding's type.
+  A `Record<string, …>` payload or an `IAutoEmitBinding[]` annotation leaves field names to the
+  package build. So does an event declared with `payloadFields`, a schema that accepts any key
+  and names none, or an event name inferred as `string` (a definition kept in a variable without
+  `as const`) or as a pattern such as `` `${prefix}Changed` `` with a `string` prefix.
 - **More than 200 values.** A list that would hold more is left out of the payload, never cut
   short. Write subscribers so a missing list means "anything may have changed": read everything
   again.
