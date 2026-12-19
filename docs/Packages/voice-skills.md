@@ -173,8 +173,9 @@ The view gets these props:
 A summary takes its own height. A selected context's `focus` view fills the area under Voice Hub's
 chips, with no card, header or padding around it, so give it its own margins and let it use the
 width (a kiosk's is about 1200 pixels). A widget set to Full on the Overview gets `focus` too,
-inside its card, a column wide. `active` is true for the focused widget. A widget can't tell which
-hub embeds it; give it options as props instead.
+inside its card, a column wide. `active` is true for the focused widget. `sound` says when a
+widget with an alert sound may play it ([Your own alert sound](#your-own-alert-sound)). A widget
+can't tell which hub embeds it; give it options as props instead.
 
 Other hubs show your widget too. Family Hub's screensaver puts each widget's `focus` view beside
 its photos, with `active: true`, for about 20 seconds at a time, then
@@ -209,6 +210,7 @@ attention:
 | `hold` | Keep your widget in front for a while. |
 | `attention` | `true` while it needs attention, `false` once it doesn't ([Alert](#alert)). |
 | `attentionDetail` | While it needs attention, the line to say aloud. |
+| `alerts` | What your widget plays its own alert sound for now: each alert's `title` (as in your `alert` event) and `occurredAt` (milliseconds). Send it only if your widget makes a sound ([Your own alert sound](#your-own-alert-sound)). |
 
 ```ts
 emit.status({ empty: false, hold: true, attention: true, attentionDetail: "Your Tea timer is done." });
@@ -246,8 +248,26 @@ import { voiceSkillAlert } from "./contracts/voice-skill.v2";
 await voiceSkillAlert.emit({ kind: "timer-expired", title: "Tea", detail: "Your Tea timer is done." });
 ```
 
-Timers waits to chime until Voice Hub finishes speaking the alert. This sound coordination
-applies within one application window.
+### Your own alert sound
+
+If your widget plays a sound of its own while something needs attention (Timers' chime), let the
+hub decide when. Your widget runs in its own frame, so it can't hear Voice Hub speaking. Voice Hub
+passes your view a `sound` prop from its first render: `false` until it has spoken the alerts your
+widget lists in its status's `alerts`, and again while it speaks. Play your sound only while it's
+`true`, and stop at once when it turns `false`. A hub that doesn't speak alerts (Family Hub's
+panel, an older Voice Hub) leaves `sound` out: then play your sound as you would on your own.
+
+```tsx
+function TimersWidgetView({ props, emit }: PieceComponentProps<typeof VoiceSkillWidgetUI, "widget">) {
+  // props.sound: undefined means play on your own; true or false means the hub decides.
+  return <TimersWidget view={props.view} sound={props.sound} onStatus={emit.status} />;
+}
+
+emit.status({ attention: true, alerts: [{ title: "Tea", occurredAt: finishedAt }] });
+```
+
+An alert that went off before Voice Hub opened isn't spoken, so Voice Hub lets its sound play at
+once. One card per package sounds at a time, so a summary and a focused view don't both play.
 
 Use alerts sparingly, for time-sensitive state such as an expired timer, not for routine refreshes
 or every successful call.
