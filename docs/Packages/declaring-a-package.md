@@ -482,9 +482,18 @@ uninstalled.
 
 ### Watching your own tables
 
-A package can react to changes in its own tables, whoever made them: its own handlers, a UI or
-another package through a contract, or another device through sync. Subscribe in
-[`pkg.onStart`](#background-work):
+A package can respond to changes in its own tables, whoever made them: its own handlers, a UI or
+another package through a contract, or another device through sync. Pick the way by what the
+response is:
+
+- **To tell other packages and screens** that rows changed, bind one of your contract's events
+  to the table with [`autoEmit`](#auto-emit). Peers emits the event itself, without your worker,
+  and subscribing to it doesn't start your worker either.
+- **To do work** when rows change, even while your worker is off, declare a
+  [reaction](#reactions). Peers starts the worker for the changes that match.
+- **Only while your worker runs anyway**, subscribe in [`pkg.onStart`](#background-work). The
+  subscription starts and ends with the worker, and a package with `onStart` has its worker
+  started by anyone subscribing to its events (an [`autoEmit`](#auto-emit) event aside).
 
 ```ts
 pkg.onStart(async (ctx) => {
@@ -512,6 +521,9 @@ pkg.onStart(async (ctx) => {
   ([Getting only the changes you show](#filtered-subscriptions)).
 - This is for the package's own tables. A UI or another package subscribes to a contract
   table's `dataChanged` instead ([Using the contract from a UI](#using-the-contract-from-a-ui)).
+- Don't subscribe in `onStart` just to emit an event when rows change: that keeps your worker
+  running for every subscriber, and its changes are missed while it's off. Bind the event with
+  [`autoEmit`](#auto-emit).
 - To act on changes while the worker is off, or on another package's table, declare a
   [reaction](#reactions). Peers starts the worker for matching changes. By default, the
   reaction [skips its own writes](#reaction-loops) on this device.
@@ -1168,6 +1180,69 @@ await finished.emit({ title: "Tea" }); // no ctx
 - For a contract defined elsewhere, pass `payloadFields` (Peers IR) instead of a schema, or list
   the IR event in the contract's `events` directly when the package doesn't emit it.
 
+**Subscribing doesn't start your worker** when your package has no `pkg.onStart`: nothing in it
+would run because a subscriber arrived. Your code's `emit`s reach subscribers whenever the worker
+runs for something else: a tool call, a job, a reaction. A package with `onStart` has its worker
+started by the first subscriber, as before, so its start hook can emit. An event bound with
+[`autoEmit`](#auto-emit) never starts it.
+
+### Events Peers emits from your tables {#auto-emit}
+
+When an event only says "these rows changed", let Peers emit it. Bind the event to one of your
+own tables with `whenRowsChange`, in the `autoEmit` of the contract that lists the event:
+
+```ts
+import { implementContract, whenRowsChange } from "@peers-app/peers-sdk/define";
+
+export const TasksCalendarSource = implementContract(CalendarSource, {
+  tools: { /* … */ },
+  autoEmit: {
+    itemsChanged: whenRowsChange(Tasks, {
+      changed: ["title", "body", "status", "dueDT", "repeats", "sortOrder"],
+      payload: { itemIds: { $distinct: "taskId" } },
+    }),
+  },
+});
+```
+
+Peers checks each change to the table against the binding, gathers the ones that match for
+250 ms, and emits the event once with what they listed, on each device, without your worker.
+Subscribing to the event doesn't start your worker either. `defineContract` takes the same
+`autoEmit` for a contract your package defines.
+
+- **Filters.** `on`, `source`, `where`, `whereBefore` and `changed` mean what they mean on a
+  [filtered subscription](#filtered-subscriptions), and the build refuses a filter Peers can't
+  match, with the same message. `source` is `any` unless you say otherwise: subscribers want to
+  hear about changes synced from other devices too. With `where`, a row that stops matching it
+  also fires the event (`leaving`), so a task whose due date is cleared leaves the calendar; pass
+  `leaving: false` to turn that off. With no filters, every change fires it.
+- **Payload.** Each payload field is `{ $distinct: "<column>" }`: the distinct values of one
+  column across the changes in the batch, before and after an update. A row with nothing there
+  adds nothing. The field must be an optional list in the event's payload schema, of the
+  column's type (a list of strings holds ids), and the event can't have a required field the
+  binding doesn't fill. Declare the list plainly, as `z.array(z.string()).optional()` or
+  `z.array(z.enum([...])).optional()`: Peers doesn't apply a length or value check on it
+  (`.max()`, `.nonempty()`, `.int()`), and the build refuses a `z.nativeEnum` list (use
+  `z.enum`). Leave `payload` out for an event without one.
+- **More than 200 values.** A list that would hold more is left out of the payload, never cut
+  short. Write subscribers so a missing list means "anything may have changed": read everything
+  again.
+- **Only while someone listens.** Peers watches the table only while the event has a subscriber
+  on that device. A change with nobody listening emits nothing, as an event nobody hears does.
+- **Your code may still emit it.** `emit()` works on a bound event too, with the same payload
+  schema, and subscribers get both alike, so one change can arrive twice.
+- **One or more bindings.** Pass a list to fire one event from several tables or filters; each
+  binding gathers and emits on its own. A package can have up to 16 bindings.
+- **Your own tables only.** To act on another package's table, declare a [reaction](#reactions).
+- **Not part of the contract.** Adding or changing a binding changes no contract version, and
+  consumers don't see it.
+- A package that uses `autoEmit` needs Peers 0.35.10 or later: an older Peers refuses it rather
+  than load it with events that never fire. So does any package with events and no `onStart`,
+  once it's built with this SDK: its manifest tells Peers that subscribers don't need the worker.
+
+The Packages screen lists each binding in the package's About tab, beside its reactions, and so
+does [`peers packages get`](../System/CLI.md#peers-packages).
+
 ## Observables
 
 An observable is one value other packages and the UI can read, watch, and (when `writable`)
@@ -1656,6 +1731,8 @@ A reaction runs when rows in a table change. Peers checks each change against th
 filters, even while the package's worker is off, and starts the worker for matches. Declare
 the reaction with `defineReaction` and list it in `pkg.reactions`. Its `run` is private to the
 package.
+To tell other packages that rows changed, without running code, bind an event instead
+([`autoEmit`](#auto-emit)).
 
 This example uses your package's `packageId` and `version`, the ID and type of the Tasks
 contract you consume, and your own `fileInvoice` function.
@@ -2048,8 +2125,10 @@ reads and watches observables declared over package variables. For a writable ob
 Peers can serve writes with a plain string, number, boolean, SDK id, `z.any()` or `z.unknown()`
 schema, or with a `valueType` and no schema. An object or array schema, or one with extra
 checks, keeps writes in the worker. While the worker is starting or running, a consumer's write
-goes through it, after any write the package's code has queued. In-memory observables, events
-and tools always run in the package. The worker still starts for anything else, and the
+goes through it, after any write the package's code has queued. In-memory observables and tools
+always run in the package. Peers delivers events to subscribers itself when they're bound with
+[`autoEmit`](#auto-emit) or the package has no `onStart` ([Events](#events)). The worker still
+starts for anything else, and the
 package's own calls work as before.
 
 Two things differ from a call through the worker. A read Peers serves works even when the worker

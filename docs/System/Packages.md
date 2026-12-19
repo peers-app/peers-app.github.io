@@ -227,13 +227,18 @@ The other runtime fields:
     and time (`at`). `lastDeliveredAt` records when the latest attempt ended, even if it failed.
   - `pauses` counts successive pauses and stays visible after a pause ends. `pausedUntil`
     gives the time the pause ends. A stopped reaction gives a `stoppedReason`.
+- `running.autoEmit` lists the events Peers emits from the running version's tables, without
+  its worker ([`autoEmit`](../Packages/declaring-a-package.md#auto-emit)): one entry per binding,
+  with its `contractName`, `eventName` and `binding` (its table, filters and payload, as the
+  manifest has them). Omitted when the package has none.
 
 Runtime state is in memory. It describes the current process and starts again when Peers
 restarts, which reloads every package anyway. In the Packages list, a healthy running package
 shows only its version and release tag. Any other status shows as a badge, such as **Waiting**,
 **Failed**, **Stopped** (unloaded on this device), **Worker failed**, **Job failing**,
 **Reaction failing**, **Reaction stopped** or **Reaction looping**. Open the package to see the
-running version and the last error; its About tab lists its jobs and reactions.
+running version and the last error; its About tab lists its jobs, its reactions and the events
+Peers emits from its tables.
 
 ### Waiting packages
 

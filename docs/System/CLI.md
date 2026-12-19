@@ -906,7 +906,7 @@ peers delegates --device <deviceId>
 level. For a new grant that's writer in personal and reader in a group. `--json` prints JSON
 for any of these verbs.
 
-### `peers packages`: Packages
+### `peers packages`: Packages {#peers-packages}
 
 These commands list, inspect, import, reload, activate, and remove packages through the
 [System Packages](./Packages.md) contract. They work against the desktop app and against
@@ -915,7 +915,7 @@ group.
 
 ```bash
 peers packages                                  # name, id, running version, status
-peers packages get <packageId> --json           # versions, runtime state, last error, jobs, reactions
+peers packages get <packageId> --json           # versions, runtime state, last error, jobs, reactions, events
 peers packages import ./my-package              # relative paths resolve against this shell
 peers packages import https://github.com/org/pkg.git
 peers packages import ~/peers/packages/new-name --name "New Name"  # rename, or move its folder
@@ -952,6 +952,12 @@ registered reaction's name and status under **Reactions**. Examples include
 `waiting, 12 delivered (1 skipped)`, `delivering, 3 waiting`, `failing (3 in a row)` with its last
 error underneath, `looping, paused for 2 min (2 missed)` and `stopped: <reason>`. With `--json`
 they're in `runtime.reactions`.
+
+For a package whose events Peers emits from its tables
+([`autoEmit`](../Packages/declaring-a-package.md#auto-emit)), `get` lists each binding under
+**Events Peers emits (no worker)**: the event, the contract it's on, and what fires it, such as
+`itemsChanged  on Calendar Source: Tasks rows added, changed or deleted on any device; changing
+title or status; lists itemIds (taskId)`. With `--json` they're in `runtime.running.autoEmit`.
 
 **Renaming a package or moving its folder.** A package keeps the name it was imported with;
 `reload` doesn't change it, even when `package.json` does. Import the folder again, from its
