@@ -213,7 +213,14 @@ sentence), then listens for a few seconds, so you can just answer: "stop", "dism
 "add two minutes". It repeats that for a minute while the timer still rings, then a short rising
 three-note pluck takes over, about every 3 seconds, until it's dismissed.
 Say “stop” to dismiss all alarming timers, or tap the timer's **Stop**. Other running timers
-continue. With voice output off, no spoken line delays the chime.
+continue: an answer to the alert is about that alert, so a bare "stop" leaves a timer that's still
+counting down alone unless you name it. With voice output off, no spoken line delays the chime.
+
+A timer canceled by mistake can come back (Timers 0.6.13 and later). Say "undo that" or "bring
+back the pizza timer" within 30 minutes. It ends when it would have if it had never been canceled
+(a paused one comes back as it was), and Voice Hub says how long it has left. If that time has
+already passed, Voice Hub says when it would have finished. Canceling a timer reports what it had
+left, and "how much was left on the pizza timer?" gets that answer.
 
 The Timers card on Overview lists your timers, each with a pause, resume or stop button. With none
 running, it offers 5, 10 and 15 minute timers in one tap. Open it for the full view: a card for each
@@ -408,7 +415,8 @@ A turn permits four rounds of skill calls, followed by a response-only summary. 
 request fails after a skill succeeds, Voice Hub reports that the whole request was not completed.
 
 Voice Hub tells the assistant today's date, time and time zone, so "tomorrow", "Friday" and
-"12/24" mean what you'd expect. A date said without a year is the next one to come: in December,
+"12/24" mean what you'd expect. It also sees when each earlier turn happened, so "how long ago did
+I set it?" or "a timer as if the first one had kept running" can be worked out. A date said without a year is the next one to come: in December,
 "January 5th" is next January. The assistant reads and writes skills' times as local dates and
 times ("2026-12-09T15:00"), and Voice Hub converts them to and from what each skill stores, in
 the device's time zone, so "3 p.m. today" is saved as 3 p.m. today.

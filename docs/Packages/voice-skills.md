@@ -21,15 +21,17 @@ npx peers-package contract add ../voice-hub/src/contracts/voice-skill.ts#VoiceSk
 ```
 
 ```ts
-import { implementContract, observable } from "@peers-app/peers-sdk/define";
+import { deviceVar, implementContract } from "@peers-app/peers-sdk/define";
 import { VoiceSkill, type VoiceSkillObservables } from "./contracts/voice-skill.v2";
 
 export const NewsVoiceSkill = implementContract(VoiceSkill, {
   observables: {
-    widget: observable<VoiceSkillObservables["widget"]>({
-      peersUIId: newsWidgetId,
-      iconClassName: "bi-newspaper",
-      order: 40,
+    widget: deviceVar<VoiceSkillObservables["widget"]>("voiceSkillWidget", {
+      defaultValue: {
+        peersUIId: newsWidgetId,
+        iconClassName: "bi-newspaper",
+        order: 40,
+      },
     }),
   },
   exposes: [News],
@@ -46,6 +48,11 @@ pkg.provides(NewsVoiceSkill);
 - **`widget`** says whether you have a widget in Voice Hub, with its title, icon and order, or is
   `null` when you have none. The widget itself is a piece of the Voice Skill Widget UI contract
   ([below](#contextual-widget)).
+- **Keep `widget` in a package variable,** with the value as its `defaultValue`, as above, and
+  don't write to it. Peers then reads it for Voice Hub without starting your package, which
+  matters on a phone, where Voice Hub reads every skill in the group as it opens. An
+  `observable()` works too, but each read starts your package's worker. To change the widget,
+  change the default in a new release; a value written to the variable would outlast it.
 - **The `contract add` command** works next to Voice Hub's source, as in the Peers repository.
   Without it, generate the copy from a skill's `dist/package.bundle.js` (add
   `--contract 00muxgugn6xvs8f2r80ru205t@2`) or from a running Peers with a skill installed: see
@@ -86,13 +93,17 @@ find what the last request made. Calendar's `calendar-save-event` returns the sa
 Voice Hub keeps about the first 1,200 characters of each output, so put the id and the fields a
 person would ask about early.
 
+**A tool that cancels or removes something says what was lost, and a tool brings it back.** People
+say "stop" or "cancel" to the wrong thing, then "undo that". Timers' `cancel-timers` returns what
+each timer had left, and `restore-timer` brings a canceled timer back as if it had kept running.
+
 When a tool only changes something, Voice Hub confirms it with a tone and an emoji rather than
 speech. When the person asked a question, Voice Hub's model answers from your tool's output. Failed calls use the failed tone, and Voice Hub keeps the error so the person can ask what
 went wrong.
 
 **Expose a small contract** when your main one has tools a voice model shouldn't reach. Timers
 exposes Timer Controls (`set-timer`, `add-time`, `remove-time`, `pause-timer`, `resume-timer`,
-`cancel-timers`, `list-timers`), not its main contract, whose `fire-timer` is the scheduler's callback. The small
+`cancel-timers`, `restore-timer`, `list-timers`), not its main contract, whose `fire-timer` is the scheduler's callback. The small
 contract's tools work for the assistant and the CLI too.
 
 ## Contextual widget

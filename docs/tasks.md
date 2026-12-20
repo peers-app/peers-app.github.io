@@ -59,9 +59,10 @@ of a task's details show under its title.
 - **All:** everything, Backlog and done tasks too (the newest 50 done tasks in each list).
 - **Done:** what you finished in the last 7 days, newest first, under a heading for each day, in
   place of the outline. Each task says which task it's under and when it was finished; a repeating
-  task shows each time you completed it. Zoomed into a task, it shows only what was finished below
-  it. **Show 7 more days** goes further back. Click a task for its details, or its bullet to reopen
-  it (for a repeating task, to undo that completion).
+  task shows each time you completed it, and each time you canceled it (with the canceled mark).
+  Zoomed into a task, it shows only what was finished below it. **Show 7 more days** goes further
+  back. Click a task for its details, or its bullet to reopen it (for a repeating task, to undo that
+  completion or cancel).
 
 ### Writing tasks
 
@@ -239,6 +240,13 @@ Its due date brings it back when it's needed: in Due Soon, in Desk's **Plan the 
 Calendar. Queued stays for the tasks waiting to be picked up. A task set to repeat with **No
 Schedule** has no next date to bring it back, so it goes to the top of Queued instead.
 
+**Canceling a repeating task** cancels only this time, the same way: it doesn't close the task.
+Tasks records "Canceled" in its history, with no time logged, and moves it to its next date, as
+completing it does. Desk shows that day's row as canceled, and a time block for that day on
+Calendar shows as canceled too. To stop a task repeating for good, clear its repeat (the repeat
+chip's **Stop repeating**, or `clearRepeats` in Tasks Screen's `update-task-fields`), then
+complete or cancel it.
+
 A repeat set to **After Completed** counts its next date from when you complete it, and one set
 to **After Due Date** from its due date. Completing a task before its due date always moves it
 past that day. If counting from today would land on or before the current due date, Tasks counts
@@ -254,8 +262,8 @@ week that many weeks on. With no day chosen, a weekly repeat keeps the weekday i
 monthly repeat on a weekday of the month (**Monday of week 2**) skips as many months as it says,
 as one on a day of the month does.
 
-**Undoing a completion** (its bullet in the outline's **Done** view) puts the task back In
-Progress with the due date it had before, worked out from the schedule. A repeat set to **After
+**Undoing a completion** (its bullet in the outline's **Done** view), or a cancel, puts the task
+back In Progress with the due date it had before, worked out from the schedule. A repeat set to **After
 Due Date** gets that date back exactly. One set to **After Completed** gets the day you completed
 it, since its next date was counted from that day, not from the old due date. Only the latest
 completion's undo moves the date; undoing an earlier one leaves the date alone.
@@ -263,7 +271,8 @@ completion's undo moves the date; undoing an earlier one leaves the date alone.
 The **Tasks card** in Voice Hub lists a repeat waiting in Backlog once it's due soon (within a
 week, or overdue), among the Queued tasks, where a completed repeat went before 0.33.27.
 
-Before Tasks 0.33.27, a completed repeating task went to the top of Queued. Before 0.33.30, an
+Before Tasks 0.33.47, canceling a repeating task closed it for good. Before Tasks 0.33.27, a
+completed repeating task went to the top of Queued. Before 0.33.30, an
 After Completed task done early could come back on the due date it already had. Before 0.33.41,
 undoing a completion kept the date it had moved to, and the Tasks card didn't list a repeat
 waiting in Backlog.

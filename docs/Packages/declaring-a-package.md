@@ -1492,7 +1492,9 @@ consumers may then call those contracts' tools on that provider:
 pkg.provides(News);
 pkg.provides(
   implementContract(Hub, {
-    observables: { widget: observable({ peersUIId: newsWidgetId }) },
+    observables: {
+      widget: deviceVar("voiceSkillWidget", { defaultValue: { peersUIId: newsWidgetId } }),
+    },
     exposes: [News],
   }),
 );
@@ -2178,6 +2180,27 @@ An older Peers refuses a manifest with `viaWorker`, so update Peers on your devi
 install a package rebuilt with an SDK that records it. A Peers from before length and range
 checks and defaults sends a table whose saves rely on them through the worker, reads and writes
 alike: nothing is saved unchecked or unfilled, it's only slower there.
+
+### Totals over a growing table {#running-totals}
+
+Tables count rows (`count(filter)`) but don't sum them. A screen that shows a total over a table
+that only grows, such as a points balance over a ledger, would read every row on each open, and
+keeping the total in your worker (in `onStart` or a tool) starts the worker for every screen that
+shows it. Store partial sums instead, which screens read like any table, without the worker:
+
+- **A checkpoints table.** Each row sums the rows dated before a fixed day, per whatever the total
+  is kept for (a member, an account). Pick the day from the date alone, such as the Monday one to
+  two weeks back, so every device picks the same one, and a reader adds at most two weeks of rows.
+- **An id from its day,** with ``idFromKey(`checkpoint:${day}`)``, and sums from the rows alone, so
+  two devices that make it at once save the same row rather than two.
+- **The count it summed.** A reader uses the newest checkpoint whose count still matches
+  `count({ dateKey: { $lt: day } })`, plus the rows since. A row dated before it that arrives late
+  by sync changes the count, so readers pass over that checkpoint until it's made again. A count
+  can't see one old row removed and another added, so build one now and then from every row.
+- **Made by a tool,** which a screen calls after drawing when it finds this week's checkpoint
+  missing. That starts the worker about once a week, not on every open.
+
+Family Hub keeps its points balances this way, in its `PointCheckpoints` table.
 
 ## Using the contract from a UI
 
