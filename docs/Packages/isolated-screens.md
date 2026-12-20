@@ -208,6 +208,10 @@ The frame is part of your page, so it behaves as a frame on any web page does:
 
 - What your screen draws over the piece's box, such as a drawer, a menu or an overlay, covers the
   piece.
+- A piece that takes its own height draws past its box while Peers' mention picker is open in it
+  and it has the focus, over your screen's content around the box, as a dropdown menu would. It
+  goes no farther than your screen shows around the box (a scrolling area of yours cuts it off),
+  and it's back in its box once the picker closes or the focus leaves the piece.
 - A mouse wheel, a trackpad or a finger over a piece scrolls the piece when it can scroll that way,
   and your screen when it can't.
 - Tab moves into the piece's controls and out again in your screen's order.

@@ -232,8 +232,12 @@ comments panel can be nothing at all.
 
 - A view fills its box (`height="fill"`, the default) and scrolls inside it, or takes its own
   height with `height="content"`. A view that takes its own height is exactly as tall as its
-  content and never scrolls, so a menu that reaches past its edge, such as the mention picker
-  under the last line of an editor, is cut off there.
+  content and never scrolls, so a menu of your own that reaches past its edge is cut off there:
+  open it inside the view, or in a popover. Peers' mention picker in an editor isn't cut off at
+  the view's edge: while it's open and the view has the focus, the view's frame draws past its
+  box, over the screen around it, as far as the screen shows. The picker opens on the side with
+  more room and scrolls its list when that room is short. On a narrow screen, a short room shows
+  the list without the preview card. With very little room on both sides, it's still cut off.
 - A piece adapts to its box, not the window: `usePieceSize()` gives the box's size.
 - A view sits on the embedding screen's surface: Peers paints nothing under it, so give a
   background only to the parts of your piece that need one. A popover has the page's background.
