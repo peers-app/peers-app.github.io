@@ -134,6 +134,12 @@ for that subject, signing
 same kind of signature, with purpose `peers-key-status`, retires or revokes
 it. A user's key is not in that rule.
 
+**A subject's type** (`user`, `package`, `group`, or `device`) is fixed by its
+first key. `key.subjectType` is optional: left out, the key takes the
+subject's type, or `user` when it is the subject's first key. A value that
+differs from the subject's type returns 403, so a user's key can't be added
+as a device key to avoid the session.
+
 Stored rows still use `active`, `retired`, and `revoked`. Revoked is final.
 The anchor document only lists keys that are active. Signing in
 (`/api/v1/auth/authenticate`) accepts an active key and refuses any other.
@@ -142,6 +148,13 @@ The anchor document only lists keys that are active. Signing in
 
 - Signing in (`/api/v1/auth/authenticate`) and the Socket.IO connection accept
   **any** active key of the user and refuse a revoked one.
+- A connection whose key can't be checked, because Peers Services can't read
+  the user's keys just then, is refused like one that failed the check. The
+  device connects again by itself.
+- A sign-in token works only while the key that signed in is active. Once that
+  key is retired or revoked, the mailbox, push, inference and embeddings routes
+  answer its token with 401, however much of its 30 days is left. A device that
+  holds the user's current key signs in again by itself.
 - `/api/v1/auth/register` reports `already_registered` for a key the registry
   knows and asks you to add an unknown key through the registry instead.
 - The legacy per‑user record keeps a copy of the newest active key so older
@@ -208,6 +221,8 @@ device that still presents the old one is refused.
 Holding the current key does not authorize a write. A user's first key is
 still a self-registration. A later key, or a status change, needs a session
 whose token carries `scope: anchor-write`. A normal sign-in token does not.
+Nor is the session's token a sign-in: the mailbox, push, inference and
+embeddings routes answer it with 403.
 
 The recovery email lives in `account_auth`, separate from the public key
 records. Binding it is signed by a current key, and the one-time code goes to

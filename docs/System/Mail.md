@@ -113,9 +113,12 @@ const { mailId, state } = await SystemMail(ctx).tools.send({
   have it, the mail waits on their device.
 - **`args`**: the tool's arguments. A mail is at most 64 KB once sealed, so send text and ids,
   not files.
-- **`key`**: your id for this mail, unique among your mail to this person. Sending the same key
-  again, from any of your devices, is the same mail, sent once. Include a revision when the same
-  thing can be sent again after a change.
+- **`key`** identifies one mail to this person across your devices. Use a fresh key or include
+  a revision for each new send. For ordinary mail, repeating a key while the mail appears in
+  `status` returns its current state. After that, Peers can send it again with the same
+  `mailId`. A late receipt can make the new send look delivered, or the tool can run again
+  if the recipient has forgotten the first mail. The recipient usually remembers it until
+  about a day after its `expiresAt`.
 - **`expiresAt`**: epoch milliseconds after which it's no longer delivered. The default, and the
   most, is 30 days.
 - **`previewTitle`, `previewBody`**: a short description that the recipient's device may show
@@ -130,9 +133,9 @@ the background, across restarts, until a device of the recipient takes it or it 
 
 ### Knowing it arrived
 
-Each delivered mail comes back with a receipt signed by the recipient. Subscribe from your
-package's worker in the user's Personal to hear about its mail. The `delivered` event reports
-receipts and `expired` reports mail nobody took in time.
+Subscribe from your package's worker in the user's Personal to hear about its mail.
+`delivered` means the sender received a signed receipt from the recipient. `expired` means
+the sender had no receipt by the deadline. The tool may still have run.
 
 ```ts
 import { type IMailDeliveryEvent, mailContractId } from "@peers-app/peers-sdk";
@@ -145,11 +148,13 @@ await ctx.subscribeConsumedEvent(mailContractId, 1, "delivered", async (payload,
 
 `status({ mailIds })` or `status({ keys })` reports where your mail is: `queued`, `sent`
 (waiting in the recipient's mailbox at Peers Services), `delivered`, `expired`, or `canceled`.
+Delivered, expired and canceled mail can disappear from `status` once it's a week old.
 `cancel({ mailId })` withdraws mail that hasn't been delivered. Mail already in a mailbox may
 still arrive. A package sees only its own mail.
 
-Delivered means one of the recipient's devices has it, not that the person has seen it. A
-"read" receipt is your package's own mail back to the sender.
+A delivery receipt says that one of the recipient's devices took the mail. If you need to
+know whether the person has seen it, have your package send a read receipt as mail back to
+the sender.
 
 ## Who may mail
 
@@ -193,11 +198,17 @@ It drops waiting requests for the same user ID signed with a different key.
 
 - **Delivery** takes a direct connection to one of the recipient's devices if there is one,
   then the Peers mesh, then the recipient's mailbox at Peers Services, which keeps mail 30 days.
-  Mail can wait on the sending device until a route becomes available.
+  Mail can wait on the sending device until a route becomes available. A connection or the mesh
+  has taken mail only when one of the recipient's devices signs for the letter. An answer from
+  any other device on the way doesn't count, and the mail goes on to the mailbox.
 - **The sending device sends it.** Your other devices see its status, but only the device that
   sent it delivers it, so mail sent from a laptop that then sleeps waits for the laptop.
 - **Store received mail in Personal** so it syncs to the recipient's other devices.
 - **Size.** A mail is at most 64 KB once sealed; `send` refuses one that's larger.
+- **Limits for each sender.** A recipient's device runs at most 600 arriving calls an hour from
+  one sender. It keeps at most 100 of one sender's mails waiting, counting message requests and
+  mail for a package that isn't installed, and not counting any that have expired. Mail over a
+  limit stays `queued` or `sent`. With `live: true`, the send fails.
 - **The mailbox** at Peers Services is used only when both people are registered there (the
   welcome screen, or **Identity → Account**). Without it, mail still goes whenever both people's
   devices can reach each other, directly or through the mesh.

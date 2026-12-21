@@ -92,6 +92,8 @@ Non-`localOnly` tables are wrapped in a tracked data source. Writes do not last-
 
 An insert, a restore, or a save with `saveAsSnapshot` records one row at path `/` for the whole record. Its value is read from the table when changes are listed, so it is not stored twice. An update records one row per changed path (a JSON Patch of the old and new record), and each row's value is encoded and decoded on its own.
 
+For entries that people edit independently, use an object keyed by id or day. If two devices update different entries of an existing object before they sync, both edits survive, even with keys like `20261204` and `20261205`. With a list, the later edit replaces the whole list. These merge rules apply to ordinary updates. A snapshot replaces the whole row.
+
 A record whose fields share one object, such as a tool whose `inputSchema` and `outputSchema` are the same object, is compared as if each field held its own copy. Nothing is recorded when equal copies become one shared object. A cycle can't be split into separate rows, so an update that adds one is recorded as a root snapshot.
 
 Older versions could split a shared object from its reference into separate rows. Peers then decoded the reference to `{}`, and schema validation could [park the record](./Network-Diagnostics.md#automatic-record-recovery) for good. At startup, the device that wrote such rows (the only one that keeps them in that form) records each affected record again as a root snapshot from its own row. Peers rebuild the record from that snapshot on their next sync.

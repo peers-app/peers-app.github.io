@@ -51,6 +51,19 @@ Share my profile**) is a long-lived, reusable variant that produces contact
   role, revoke the waiting invite in **Identity → Activity**, then send a new one.
   If the contact has since joined through your link, you can take back the outstanding
   direct invite and they stay in the group.
+
+  A direct invite grants the membership when it's sent, so the contact is listed in the
+  group while the invite waits. Declining or revoking it takes the membership back. An
+  invite that expires unanswered leaves it, because an acceptance may not have reached
+  your device, so the contact stays listed. While the expired invite is in **History**,
+  you can invite them again with the same role or another from the CLI (`peers groups invite`)
+  or the Invites tools. Peers refuses a new invite if you changed their role, another Admin
+  approved them or changed their role, they joined through your link, or one of their
+  devices has been seen in the group since you sent the invite.
+
+  If the unanswered invite is gone from **History**, remove the contact from the group's
+  member list before inviting them again. Do this too if you're inviting from the member
+  list, which offers only contacts who aren't listed.
 - **Link, approve each join** — anyone with the link can *request* to join. The
   inviter approves or denies each request. Default lifetime seven days.
 - **Link, anyone joins** — anyone with the link is admitted automatically as
@@ -108,7 +121,10 @@ open the shared paste-and-scan screen. Older `#contacts`, `#groups`, and
 
 Rows are `pending` until resolved, then `accepted`, `declined`, `expired`,
 or `revoked`. Pending rows expire with their token (inbound requests
-after 30 days) and resolved rows are purged after 30 days.
+after 30 days) and resolved rows are purged after 30 days. For a group you still
+have, an expired direct invite can stay in History longer so you can invite the
+contact again. If you remove the group, the invite can disappear from History
+even if you restore the group later.
 
 Actions on a row:
 
@@ -144,6 +160,15 @@ the request before the newly issued link has synchronized to it, that device
 asks the sender to retry instead of treating the request as complete. Opening
 the same pending link again also retries it safely.
 
+A reply sent directly or through the mesh counts as delivered only when one of
+the recipient's devices signs for it. Otherwise it goes to the mailbox or stays
+`queued`.
+
+A join request can't add a group to your list. If you
+[remove a group](./Groups#removing-a-group), a request through either kind of
+link won't reopen it or admit anyone. Requests wait until you restore the group
+and can then go through if the link is still valid.
+
 Replies are signed by the sender and encrypted to the recipient's key before
 they leave the device. The mailbox stores only that ciphertext, for at most 30
 days, with per-sender rate limits and per-recipient quotas. An account can opt
@@ -155,7 +180,10 @@ welcome screen or **Identity → Account** on desktop and PWA, `--register-servi
 on a headless host). Registration issues a 30-day account token that the
 runtime renews on its own: it re-authenticates with the account key a week
 before the token expires, and once more if the service ever rejects the token
-it holds. A user who never registered is never registered automatically.
+it holds. The service rejects a token as soon as the key that signed in for it
+is rotated out, replaced by a recovery, or revoked, so the old key's holder
+loses the mailbox at once. A user who never registered is never registered
+automatically.
 
 None of this requires `peers.app`. Two devices on the same network, or any
 chain of connected Peers devices, can complete every flow described here.

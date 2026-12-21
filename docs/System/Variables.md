@@ -54,7 +54,11 @@ A `PersistentVar<T>` is an `Observable<T>` with two extra members:
 - **`loadingPromise`** — resolves when the initial database lookup has finished and subscriptions are wired. A missing row is allowed and is not created just by loading. Await this before calling `delete()` or assuming persistence has caught up.
 - **`delete()`** — removes the row and resets to the default value when a default was provided. Setting a new value afterwards restores the same deterministic record ID, including when changes are tracked.
 
-Reading and writing use the observable call form: `myVar()` to read, `myVar(newValue)` to write. Writes debounce through to `PersistentVars` save logic.
+Use `myVar()` to read and `myVar(newValue)` to write. The value changes immediately. Peers saves it in the background and may skip intermediate values if you write several in quick succession.
+
+To catch a save failure, await `myVar.loadingPromise` immediately after changing the value. If the save fails, the variable keeps the new value in memory and later changes can still be saved. Setting the same text or number again on the observable won't trigger another change.
+
+In a package handler, use `await writePackageVar(v, value)` from `/define` when you need to know whether the save succeeded. If it fails, you can call it again with the same value. Repeating a successful write of the same text or number won't notify subscribers again.
 
 ### Defaults and initial writes
 

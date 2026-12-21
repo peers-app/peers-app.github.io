@@ -229,7 +229,12 @@ saving such a row unchanged doesn't write the default into it, as long as the fi
 returns the default unchanged: an object default whose keys have defaults of their own
 (`z.object({ theme: z.string().default("light") }).default({})`), or a default a transform
 changes, is written by the first save of each such row. Give the field the full value instead
-(`.default({ theme: "light" })`). Choose a JSON value the field's type accepts. A text default
+(`.default({ theme: "light" })`). Choose a JSON value the field's type accepts.
+
+Only text can fill a new required field marked [`any` in the manifest](#schemas-in-the-manifest).
+This includes records, `z.any()` and unions of number literals. For a map with a default
+of `{}`, declare the new field with `z.object({}).catchall(z.number())` if its entries
+are numbers. For a number with a default of `2`, use `z.number()`. A text default
 can't contain a NUL character (`"\0"`) or an unpaired surrogate; registering such a table fails.
 For a computed value, a date, or an id with no valid default, add an optional field and fill it
 in your package's code. New fields on [signed tables](#signed-tables) and
@@ -239,7 +244,12 @@ an earlier version must be optional.
 On a synced table, Peers refuses a version that adds a required field without such a default,
 makes an optional field required, or removes the fixed default of a field that stays required.
 It also refuses changing that default, since devices on different versions would fill the same
-row with different values. The error names the field. Local-only tables can add required fields without a fixed default.
+row with different values. The error names the field. If an earlier release accepted a
+non-text default on a required `any` field, keep that default unchanged. Older rows that
+lack the field still read `""`.
+
+Local-only tables can add required fields without a fixed default. Rows saved before then
+read the field type's empty value, such as `""`, `0` or `false` (`""` in an `any` field).
 
 Peers also refuses a version that changes a field's type or array shape, on any table. Add a
 field with a new name instead. Devices can skip releases, so reserve a removed field's name for

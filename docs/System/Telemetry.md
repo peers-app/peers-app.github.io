@@ -83,6 +83,11 @@ choose **Refresh** in **All devices** to update the list. Monitoring has seven s
 - **Calls:** the latest contract calls, or the slow and failed ones. A trace shows its calls as a
   tree, linked to the lines logged in it.
 
+On another account's device, the metrics and alerts its owner defined are marked **Owner's**
+instead of **Yours**. You can read them there, but you can't edit or delete them. What you
+create while looking at that device is still saved to your account, so it runs on your own
+devices and not on that one.
+
 Console Logs is now Monitoring's Logs section; a saved Console Logs tab opens it.
 
 ## Reading telemetry from the CLI
