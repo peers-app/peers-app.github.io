@@ -166,6 +166,14 @@ In a handler, `Headlines(ctx)` has `get(id)`, `list(filter?, options?)`, `count(
 options as any Peers table (`Headlines(ctx).list({ feedId }, { page: 1, pageSize: 20 })`);
 page numbers start at 1.
 
+To page through a list while rows change, end `sortBy` with the table's primary key so ties
+stay in the same order. Use the same filter and sort on every page. Read the first page with
+`Headlines(ctx).list({ feedId }, { sortBy: ["title", "headlineId"], pageSize: 50 })`.
+For each following page, pass the last row you read as `skipPast` in
+`Headlines(ctx).list({ feedId }, { sortBy: ["title", "headlineId"], pageSize: 50, skipPast: last })`.
+The next page starts after that title and id even if the row was deleted. A row whose title
+changes between reads can appear twice or be missed.
+
 A filter is an object of field values. `{ feedId }` matches rows whose field equals the value, and
 an operator object compares: `{ publishedAt: { $gte: since } }`. The operators are `$eq`, `$ne`,
 `$gt`, `$gte`, `$lt`, `$lte`, `$in` and `$nin` (with a list), `$exists`, and `$matchWords`
