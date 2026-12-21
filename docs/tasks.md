@@ -31,11 +31,19 @@ doesn't list it under a status, and can only change its status, not edit it.
 
 ## The outline (desktop)
 
-The page shows your top-level tasks, each group under its own heading when several groups are in
-view. Zoom into a task and it becomes the page: its status, title, group, progress and details at
-the top, then its subtasks. The path at the top, on a row of its own above the buttons, goes back
-up. Click the arrow next to a task's **done/total** count to zoom into it, or press ⌘]
-(Ctrl+] elsewhere) on it; ⌘[ or ⌘, zooms back out.
+The page shows your top-level tasks. When several groups are in view it's called **Everything**, and
+each group is a parent line with its tasks under it. Collapse or expand a group with the arrow to
+its left, as you would a task; it stays that way on this device, whatever **Show** is set to. Click
+a group's name, or its count of open top-level tasks, to open the group's page, with only its tasks.
+
+Zoom into a task and it becomes the page: its status, title, group, progress and details at
+the top, then its subtasks. Click the arrow next to a task's **done/total** count to zoom into it,
+or press ⌘] (Ctrl+] elsewhere) on it; ⌘[ or ⌘, zooms back out one level.
+
+The path at the top, on a row of its own above the buttons, shows where you are and goes back up:
+**Everything › Home › Plan the trip**. Click the group to see only its tasks, and **Everything** to
+see all the groups in view again. With one group in view, the path starts with that group. (Groups
+as parent lines, and their pages, need Tasks 0.33.49 or later.)
 
 The ← and → at the left of the row of buttons go back and forward through every task you've
 selected and every page you've zoomed into, as in a browser: clicking or arrowing to a line,
@@ -169,8 +177,7 @@ It's off until you turn it on (Tasks 0.33.33 and later; before that it was on).
 
 Search (⌘P) finds open tasks by their title and details as you type, and closed ones by full text
 a moment later; pick one to go to it. Paste a task's id (or a `peers://task/` link) to find just
-that task, open or closed, in any of your groups. Going to a task in a group that isn't in view
-adds that group to the view.
+that task, open or closed, in any of your groups, whether or not **Everything** includes them.
 
 ## On a phone: the list
 
@@ -196,6 +203,10 @@ first; completed and canceled matches follow under **Completed**. Press Enter to
 that title instead. A task's id (or a `peers://task/` link) finds just that task, in any of your
 groups.
 
+Below the header, the path to the level you're on starts with the groups, as on a desktop
+(**Everything › Home › …**): tap the group to see only its tasks, or **Everything** to go back to
+all the groups in view (Tasks 0.33.49 and later).
+
 A task's details show its id at the top, next to its status. Click it to copy the id, a short way
 to point someone (or an agent) at that task that stays the same when the title changes.
 
@@ -210,27 +221,39 @@ opens it. Elsewhere in Peers, `<` finds tasks the same way. See [Mentions](./Pac
 
 A link to a task opens it in Tasks without switching groups, from a mention, a notification, or
 another app's **Open in Tasks**, since Tasks can show any of your groups (Tasks 0.33.24 and
-later). When the task's group isn't in view, Tasks adds it to the groups it shows, next to the
-ones already there, and the groups menu changes it back. A record from an app that
+later). When the task's group isn't in **Everything**, the task still opens, on its group's page or
+its parent's, and your checkboxes in the groups menu stay as they are (before Tasks 0.33.49, the
+link added the group to the view). A record from an app that
 shows one group at a time still switches groups to open it.
 
 ## Choosing groups
 
-The groups menu picks which groups Tasks shows: in the outline, the arrow next to the first entry
-of the path above the page; on a phone, the groups button in the list header (next to the timer).
+The groups menu lists your groups: in the outline, it's the arrow next to the first entry of the
+path above the page; on a phone, the groups button in the list header (next to the timer). Each
+group has two controls:
 
-- **Current group:** follows the group selected at the top of the app (the default).
-- **All groups:** your personal space and every group you're in.
-- **Choose groups:** check any set of them, for example Personal and one work group.
+- **Its name goes to it:** Tasks shows only that group's tasks, whether or not its box is checked.
+  **Everything**, at the top, goes back to all the checked groups.
+- **Its checkbox, under In Everything, includes it in Everything** or leaves it out. Checking or
+  unchecking a group doesn't move you off the page you're on. At least one group stays checked.
 
-With more than one group in view, each task shows its group, and the header shows which groups
-are in view. Each group has the color and icon it has everywhere else in Peers (Tasks 0.33.26
+The box beside **Everything** checks every group, and includes any you join later. A device where
+you haven't chosen starts that way.
+
+The checkboxes are kept on each device, so a work computer can include one group and your phone
+another. They don't change when you switch groups at the top of Peers. (Before Tasks 0.33.49, the
+menu only had checkboxes, and a **Current group** choice, the default, followed that switch.)
+
+With more than one group in view, a task shows its group wherever the list mixes them. Each group has the color and icon it has everywhere else in Peers (Tasks 0.33.26
 and later, on Peers 0.33.19 and later; before that, Tasks picks its own colors). Change them in
-Peers ([Groups → Colors and icons](./System/Groups#colors-and-icons)). In the outline,
-a new task goes into the group of the list you add it to (the **New task** box at the top level
-adds to the first group listed). On a phone, a new task goes
-into the current group if it's in view, otherwise the first group listed; start its title with
-`#groupname` to put it in a specific group. A subtask always goes in its parent's group.
+Peers ([Groups → Colors and icons](./System/Groups#colors-and-icons)). Groups are listed in
+[the order you've put them in](./System/Groups#the-order-of-your-groups).
+
+In the outline, a new task goes into the group of the list you add it to; the **New task** box adds
+to the group whose page is open, or, on **Everything**, to the first group listed, which it names. On
+a phone, a new task goes to the group you're looking at, or, on **Everything**, to your personal
+space (when Personal is left out, to one of the groups that's in). Start the title with `#groupname`
+to put it in a specific group. A subtask always goes in its parent's group.
 
 ## Repeating tasks
 
