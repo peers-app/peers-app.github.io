@@ -388,7 +388,9 @@ more when it re-runs a suite.
   frames.electron` reruns just some measures.
 - **Another checkout.** `npm run measure -- --root <dir>` measures a folder of `peers-*` repos,
   such as a worktree set, against this checkout's snapshot. Its numbers can't be accepted; a
-  change's snapshot is accepted when it lands.
+  change's snapshot is accepted when it lands. Add `--out <dir>` to keep the run in that folder
+  rather than `.measure/`: it then stays out of `.measure/runs/`, so it doesn't push out the runs
+  you mean to accept, and two such runs at once don't overwrite each other.
 
 #### When the measurements warn
 
