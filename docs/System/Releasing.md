@@ -701,6 +701,31 @@ isolated package runtime, and the Tier 1 e2e scenarios fail. If the relink
 fails, the script says so; run `node link-deps.js` before using the dev app or
 running e2e.
 
+Step 5 packages `peers-electron/public/` from this checkout. In Steps 2c and 5,
+`npm run build:client:prod` runs `npm run clean:public` in `peers-electron/`
+before webpack. The cleanup deletes ignored files in `public/`, including old
+bundles, fonts and development source maps. It keeps `index.bundle.js` and
+`frame.bundle.js` available to the dev app during compilation. Webpack overwrites
+them in place, so if a reload or a package screen fails during the write, retry
+after the build finishes. The 0.35.11 Mac app carried about 35 MB of development
+maps and their gzip copies in `public/`.
+
+Keep local work out of ignored paths. Before retrying Step 5, check `public/`
+for untracked files that Git doesn't ignore. They can go into the installer.
+Stop webpack watchers before releasing.
+
+The packager (`electron-builder.js`, `files`) excludes `*.map` files throughout the
+app and old gzip copies of the public bundles. Electron keeps `peers-device` and
+`peers-isolate` as `file:` links even in a release. From those folders the packager
+copies only `package.json`, `dist/` (without tests) and production dependencies.
+The 0.35.11 Mac app included about 19 MB of sources, tests, maps and other
+leftovers from those links, plus 30 MB for peers-device's Node build of
+`better-sqlite3-multiple-ciphers`. The packager omits that build because Electron
+passes its own driver to peers-device. The after-pack check
+(`packaged-app-verifier.js`) fails the build if the app's driver is missing from
+`app.asar`, if peers-device resolves a different copy, or if the driver can't open
+an in-memory database in the packaged Electron.
+
 If Step 5 fails (notarization refused with HTTP 403 means Apple wants a new
 developer agreement signed), everything else is already published, so re-run
 only that step. By then the abort has put the links back, and

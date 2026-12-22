@@ -128,6 +128,10 @@ task each get their own.
 - **Each discussion** is a card: who started it and when, its opening post, and under a line its
   latest reply, with how many came before and, in salmon, how many you haven't read (Tasks 0.33.45
   and Threads 0.6.7 and later).
+- **They finish with the task.** Marking the task Done or Canceled closes its discussions, so an
+  agent's thread there stops waiting for you in Daemon; opening the task again opens them. You can
+  still read them and write in them. A repeating task's stay open (Tasks 0.33.50 and Threads
+  0.7.2 and later).
 - **Click a discussion** to open it. It fills the details panel, as a thread does in Threads' side
   pane: its title at the top (✎ renames it), only the messages scroll, and the box to reply stays
   at the bottom. It opens at your first unread reply, under a **New** line. The back button at the
