@@ -29,6 +29,10 @@ same Console, with the same output, variables, group and unfinished line.
 The header shows the group your calls run in and a button that clears the output. The panel's
 header also has buttons to dock, maximize and collapse the panel.
 
+If Peers reconnects while the Console is loading contracts, the Console starts the load again
+on the new connection and keeps your group. If loading contracts at startup or after a reconnect
+takes longer than 10 seconds, the Console shows an error and tries again on the next entry.
+
 ## At the prompt
 
 ```js

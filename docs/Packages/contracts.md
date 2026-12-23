@@ -170,6 +170,9 @@ export const Notes = defineContract({
   optional fields, and an output or event may gain fields. Required outputs and event payload
   fields stay required; table fields keep their optionality. Nested fields and enum values
   aren't checked for compatibility yet, so keep those compatible yourself.
+- Callers can use only the members their version declares. If v2 adds a table, v1 callers
+  can't read or write its rows or subscribe to its `dataChanged` event. They also can't use
+  observables or events added in v2. An observable that v2 makes writable stays read-only through v1.
 - The list doesn't chain: v3 names every older version it still serves. Drop a number to stop
   serving it.
 - An older version's callers run the new version's tools under the new version's policy: its
@@ -411,12 +414,21 @@ operation that spans tables or reaches outside the table. See
 ### Observables and events
 
 Define observables with `defineObservable`, backed by a package variable or an in-memory
-source. Consumer reads, writes, and subscriptions go through the provider's worker, except that
-Peers reads a package variable, sends its changes, and writes a plain value itself, without
-starting the worker, unless the observable says `viaWorker` ([Calls Peers serves without the worker](./declaring-a-package#calls-peers-serves-without-the-worker));
-only observables declared `writable` accept consumer writes. In a UI, use `useObservable`
-and wait for the observable's `loadingPromise` when the initial value matters. Provider
-code reads or writes through `Contract(ctx).observables.name.get()` or `.set(value)`.
+source. Consumers need Reader to get the value or subscribe to changes. Writing requires
+Writer and an observable declared `writable`. A package capped at Reader can read the
+value but can't change it, even when the person using it is a Writer.
+
+Peers checks access before starting the provider's worker or serving the call itself.
+The worker serves in-memory observables. For a package variable, Peers can read the
+value, send changes and write plain values without starting the worker unless the
+observable says `viaWorker`
+([Calls Peers serves without the worker](./declaring-a-package#calls-peers-serves-without-the-worker)).
+In a UI, use `useObservable` and wait for the observable's `loadingPromise` when the initial
+value matters. Provider code reads or writes through `Contract(ctx).observables.name.get()`
+or `.set(value)`. That call is checked like a consumer's, with the level of whoever started
+it, so a tool a Reader runs can't `.set` this way. To change the value no matter who
+started the tool, write the observable's source: the package variable or the in-memory
+observable.
 
 Define events with `defineEvent` and emit them with the event's `emit(payload)`. Events
 have no replay: subscribers receive only events emitted while subscribed. Store durable

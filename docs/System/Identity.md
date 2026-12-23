@@ -192,12 +192,19 @@ A recovery is a new key that the anchors list without the old key's
 signature. Peers that still hold the old key see a notice and wait 72 hours,
 measured from when they first saw the anchors confirm the new key. Showing a
 peer the key before an anchor lists it starts no wait, so the notice always
-has its 72 hours. After that, with no objection,
-they adopt it. A device that still holds the old key can contest it. The
-contest is signed by that key, carried to contacts in the handshake, and
-posted where Peers Services can be reached. A contest holds the new key until
-someone who can see the notice accepts it. An attacker who controls an anchor
+has its 72 hours.
+
+A device that still holds the old key can sign a contest. It sends the
+contest to contacts in the handshake and posts it to Peers Services when
+available. Contacts remember the contest across restarts, even if it arrives
+before they see the new key. A contest holds the new key until someone who
+can see the notice accepts it. An attacker who controls an anchor
 but not the old key cannot produce that contest.
+
+When the wait ends, peers with Peers Services enabled check for contests
+there once more. If they can't read the list, they keep the old key and try
+again. With Peers Services off, peers rely on contests received in handshakes.
+If nobody has contested the recovery, they adopt the new key.
 
 On a signed-out desktop, `peers keys email session --user <userId>` opens a
 session from the recovery mailbox, and `peers keys recover --user <userId>`

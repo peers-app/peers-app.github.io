@@ -164,10 +164,11 @@ A reply sent directly or through the mesh counts as delivered only when one of
 the recipient's devices signs for it. Otherwise it goes to the mailbox or stays
 `queued`.
 
-A join request can't add a group to your list. If you
-[remove a group](./Groups#removing-a-group), a request through either kind of
-link won't reopen it or admit anyone. Requests wait until you restore the group
-and can then go through if the link is still valid.
+A join request can't add a group to your list. Your devices ignore requests for
+links someone else issued, even if you're an Admin. If you
+[remove a group](./Groups#removing-a-group), requests through your own links wait
+without reopening the group or admitting anyone. They can go through when you
+restore the group if the link is still valid.
 
 Replies are signed by the sender and encrypted to the recipient's key before
 they leave the device. The mailbox stores only that ciphertext, for at most 30
@@ -225,6 +226,6 @@ confirm.
 - Group approvals include the group's encryption secret boxed to the joiner, so
   a new member can read and write group data immediately. Only an Admin or
   Owner who holds the secret can produce an approval.
-- Auto-admit links are re-verified by the inviter's device at join time: the
-  signature, expiry, epoch, and the issuer's current role must all still be
-  valid.
+- Before admitting someone automatically, the inviter's device checks that the
+  link is still pending in **Activity**. It also checks the signature, expiry,
+  invite epoch, and the inviter's current role.

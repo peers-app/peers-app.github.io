@@ -74,12 +74,20 @@ it if nobody who holds the key on record has contested it. A key a peer was
 shown earlier, while the anchors refused it or did not answer, started no wait.
 While no anchor answers, a waiting recovery keeps its place and is not adopted.
 An anchor that stops listing the key ends the wait, and a later listing starts
-a new one. A contest is a signed statement
-posted to `POST /api/v1/account/contest` and listed by
-`GET /api/v1/account/contest?userId=`. The registry accepts it from an active
-key or from the key the recovery retired as lost; a key its holder rotated
-away from, or a revoked key, cannot contest. It stays pending until a peer
-accepts the new key. A key that is no longer on the personal row is not accepted.
+a new one.
+
+A contest is a signed statement posted to `POST /api/v1/account/contest` and
+listed by `GET /api/v1/account/contest?userId=`. The registry accepts it from an active
+key or from the key the recovery retired as lost. A key its holder rotated
+away from, or a revoked key, cannot contest. A peer also keeps signed contests
+it receives in handshakes, even across restarts.
+
+With Peers Services enabled, a peer checks the contest list again before
+automatically adopting a recovery. A failed request or an unreadable list
+leaves the recovery pending. The peer schedules another check in one minute.
+The 72-hour wait still counts from the first confirmation. A valid contest
+keeps the recovery pending until the peer explicitly accepts the new key.
+A key that is no longer on the personal row is not accepted.
 
 An anchor list changes the same way. The anchors already on record must
 publish the new list: one confirming document and no veto. peers-services

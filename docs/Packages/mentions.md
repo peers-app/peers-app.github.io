@@ -159,7 +159,9 @@ import { MarkdownEditor, MarkdownWithMentions } from "@peers-app/peers-ui";
   editor also makes dividers, callouts (`> [!NOTE]`) and tables. To create a table, type
   `| a | b |` and press Enter, or paste a complete markdown or HTML table. Both modes support
   web links (⌘⇧K and a popup to edit or remove one) and code blocks colored by language.
-  The editor's value stays plain markdown.
+  The editor's value stays plain markdown. It can hold backslash escapes (`\*`) and numeric
+  character references (`&#80;` for `P`) that keep typed characters and formatting as
+  written, so show it with `MarkdownWithMentions` rather than as raw text.
 - **Making a link from selected text.** Pass `effects` to the editor: once it's mounted,
   `effects.getSelectedText()` returns the selection as plain text, and
   `effects.replaceSelectionWithMention({ kind, id, label })` replaces it with a chip. For example,

@@ -524,8 +524,11 @@ pkg.onStart(async (ctx) => {
 ```
 
 - Changes arrive one at a time, in the order they happened. `op` is `insert`, `update`, or
-  `delete`; `source` is `local` for a change made on this device and `remote` for one synced
-  from another; `dataObject` is the row as `list` returns it.
+  `delete`. `source` is `local` for a change made on this device and `remote` for one synced
+  from another. `dataObject` is the row as `list` returns it.
+- When two local saves of the same new id overlap and both succeed, the handler gets one
+  local `insert` followed by one local `update`. If the row already exists, both writes
+  arrive as local updates.
 - The package's own writes arrive too, including the ones the handler makes, so make sure a
   handler's write doesn't set it off again.
 - A handler that throws is logged, and later changes still arrive.
@@ -534,8 +537,9 @@ pkg.onStart(async (ctx) => {
 - The subscription lasts until you call the function `subscribe` resolves to, or the worker
   stops. Changes made while the worker isn't running aren't replayed: subscribe first, then
   read what's already there.
-- To get only some changes, pass a filter: `Requests(ctx).subscribe(handler, { where:
-  { status: "pending" } })`. Peers checks each change before it reaches the worker
+- To watch only pending requests changed on this device, use
+  `Requests(ctx).subscribe(handler, { source: "local", where: { status: "pending" } })`.
+  Peers checks each change before it reaches the worker
   ([Getting only the changes you show](#filtered-subscriptions)).
 - This is for the package's own tables. A UI or another package subscribes to a contract
   table's `dataChanged` instead ([Using the contract from a UI](#using-the-contract-from-a-ui)).

@@ -29,6 +29,8 @@ Only `groupVar` stores its row in a group database. For `groupDeviceVar` and `gr
 
 This matters because server-side code usually pins a `dataContext` (for example `packagePrefsVar(packageId, dataContext)` in the package version resolver) while renderer code follows the default group and passes none. Both address the same personal-DB row, so a version selected in the Packages UI is the version the main process loads.
 
+Without a pinned `dataContext`, all three table-backed variables follow the default group. If you edit a value or call `delete()` in group A and switch to B before the operation finishes, the change still goes to A. Loading B's value updates the observable without writing the value back.
+
 Earlier releases stored a pinned `groupDevice` / `groupUser` var in the pinned group's database. On first load, a var that has no personal-DB row copies any such legacy row forward (secrets excepted, since their ciphertext is bound to the group key). The legacy row is left in place; the personal copy is authoritative from then on.
 
 ### Duplicate names
@@ -54,7 +56,7 @@ A `PersistentVar<T>` is an `Observable<T>` with two extra members:
 - **`loadingPromise`** — resolves when the initial database lookup has finished and subscriptions are wired. A missing row is allowed and is not created just by loading. Await this before calling `delete()` or assuming persistence has caught up.
 - **`delete()`** — removes the row and resets to the default value when a default was provided. Setting a new value afterwards restores the same deterministic record ID, including when changes are tracked.
 
-Use `myVar()` to read and `myVar(newValue)` to write. The value changes immediately. Peers saves it in the background and may skip intermediate values if you write several in quick succession.
+Use `myVar()` to read and `myVar(newValue)` to write. The value changes immediately. Peers saves it in the background and may skip intermediate values if you write to the same row several times in quick succession.
 
 To catch a save failure, await `myVar.loadingPromise` immediately after changing the value. If the save fails, the variable keeps the new value in memory and later changes can still be saved. Setting the same text or number again on the observable won't trigger another change.
 

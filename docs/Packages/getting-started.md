@@ -70,7 +70,12 @@ while the previous version keeps running. `peers packages get <packageId>` shows
 version and the last error, and `peers packages uninstall <packageId>` removes the package.
 See [Packages](../System/Packages.md).
 
-Importing the same local package by name into Personal or another group reuses its publisher identity. Deleting the package leaves your personal signing secret and its cached public key intact, so re-importing after uninstall also preserves that identity. Import fails without changing keys if the available public keys disagree, or if an existing secret has no recoverable public key.
+Importing the same local package by name into Personal or another group reuses its publisher identity.
+Even if two groups first import the package at the same time on one device, both use the same key.
+Before importing on a second device, let your personal data sync. If each device creates its own
+key, one group can fail to re-import after sync.
+
+Deleting the package leaves your personal signing secret and its cached public key intact, so re-importing after uninstall also preserves that identity. Import fails without changing keys if the available public keys disagree, or if an existing secret has no recoverable public key.
 
 ### Share your package's source through Peers
 

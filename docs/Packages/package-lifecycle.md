@@ -35,6 +35,8 @@ isolated packages whose manifest says `guestApi: 2` or has no `guestApi`. Rebuil
 with `definePackage()` and `peers-package`. The package's status shows the rebuild
 instruction in the UI and in `peers packages get <packageId>`. If an update fails,
 the previously running version keeps serving, and other packages can still load.
+If an automatic update fails to load at startup, Peers tries the version you
+selected on this device, or the group's selection if you haven't picked one here.
 
 If a package was built for a newer guest API, Peers instead reports that it
 “needs a newer version of Peers; update Peers to use it.” Update Peers before
