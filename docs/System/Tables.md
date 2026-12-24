@@ -18,7 +18,7 @@ This page is intentionally short. Deeper ORM and sync documentation will grow he
 
 ## Values in object and array fields
 
-A top-level field is stored by its declared type: a `Date` as ISO text, a `boolean` as 0/1, and a `string` or `number` as itself. Object and array fields are stored as JSON text written by Peers' serializer (`toJSONString` / `fromJSONString` in `@peers-app/peers-sdk`). The same serializer carries change values between devices and RPC arguments between processes. It keeps these values that plain JSON can't:
+A top-level field is stored by its declared type: a `Date` as ISO text, a `boolean` as 0/1, and a `string` or `number` as itself. Object and array fields are stored as JSON text written by Peers' serializer (`toStoredJSONString` / `fromStoredJSONString` in `@peers-app/peers-sdk`). Nearly the same form (`toJSONString` / `fromJSONString`) carries change values between devices and RPC arguments between processes; [the difference](#text-that-spells-a-marker) is how it treats text that looks like the serializer's own. Both keep these values that plain JSON can't:
 
 | In your value | Comes back as |
 | --- | --- |
@@ -36,11 +36,24 @@ What doesn't survive storage:
 - `Map` and `Set` become `{}`, and class instances become plain objects.
 - `-Infinity` becomes `null`, and `-0` becomes `0`.
 - `BigInt` values and invalid Dates throw when the row is saved.
-- Symbol values are dropped (inside an array, a Symbol becomes `null`), and so are `__proto__` keys. A function is stored as its source text and comes back as a `"__FUNCTION …"` string.
-- A string that spells one of the serializer's markers comes back as the marked value. For example, `"__UNDEFINED"` becomes `undefined`, and `"__DATE tomorrow"` becomes an invalid Date. Until the serializer escapes these, don't store arbitrary user text that starts with two underscores inside object or array fields.
-- Keys named `__this_ref` or starting with `__DOLLAR_`, and a first array element that starts with `__this_ref:`, are reserved for the serializer's own bookkeeping and don't come back as written.
+- Symbol values are dropped (inside an array, a Symbol becomes `null`). A function is stored as its source text and comes back as a `"__FUNCTION …"` string.
 
 A field whose schema Peers can't map to one of its types, such as `z.record()`, `z.union()` or `z.any()`, is written the same way. In a package table, a read returns the value as it was saved: an object, a number or a boolean comes back as one. A filter or sort on such a field sees only its text values, so use a typed field for anything you query by. Rows saved by an earlier release of Peers keep the text they were stored as: an object comes back as its JSON, and a number or boolean as a string.
+
+### Text that spells a marker
+
+The serializer writes a value plain JSON can't hold as marked text: `undefined` as `"__UNDEFINED"`, a `Date` as `"__DATE 2026-01-01T00:00:00.000Z"`. Storage escapes your own text and keys when they spell such a marker, so on the device that saved it, a field holding the string `"__UNDEFINED"` reads back as that string.
+
+Values sent to another device or process aren't escaped yet, in any field, a top-level string included:
+
+- `"__UNDEFINED"` arrives as `undefined`, and `"__DATE 2026-01-01"` as a `Date`. A `"__DATE …"` or `"__REGEXP …"` string that doesn't hold a valid one stays text.
+- Keys named `__this_ref` or starting with `__DOLLAR_`, and a first array element that starts with `__this_ref:`, don't arrive as written, and `__proto__` keys are dropped.
+- When another device's change to a row is merged, the row's other fields are decoded the same way, on the device that saved them too.
+- A [signed table](../Packages/declaring-a-package#signed-tables) signs each row as other devices receive it, so text inside an object or array field is decoded when the row is saved, on the device that saved it too.
+
+So in a table that syncs, don't rely on text that starts with two underscores arriving as written.
+
+Rows an earlier release saved with such text read back as the value it spells.
 
 ## Package tables without the worker
 

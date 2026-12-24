@@ -48,9 +48,10 @@ on. They're signed with your account's key and stored with the device in your ow
 and in each of its groups. Other desktops and headless hosts can use those addresses to
 reconnect directly, even while Peers Services is unavailable. If a device moves networks or
 changes its address, Peers can find it through another connected device or Peers Services.
-A device answering at an address must still prove it is the device expected. The phone app
-publishes no addresses; connecting to it needs another connected device or Peers Services
-to relay the connection setup.
+A device answering at an address must still prove it is the device expected. A connection from
+another account that gives the ID of one of your devices, or of a group member's, is refused.
+The phone app publishes no addresses; connecting to it needs another connected device or Peers
+Services to relay the connection setup.
 
 Desktops and headless hosts with WebRTC also publish a direct address for the phone app,
 which carries the fingerprint of the desktop's own certificate. With your permission, the

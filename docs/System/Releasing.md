@@ -587,12 +587,12 @@ table it knows before it updates to the release that declares the field.
   `SYNC_PROTOCOL`, don't serve the table's changes to peers below it, and reset sync
   positions at the new release's first start, as for a new kind of change, so devices that
   update list what they missed. If the table syncs in shared groups, raise `SYNC_PROTOCOL`
-  and use that reset even when every device already defers unknown tables. A device that
-  keeps only a Reader's identity rows still passes on its position for the Reader's device,
-  and the Reader's other device can take that position past a row it deferred. After the
-  reset it lists the row again, and takes no position from a device on the earlier protocol.
-  It can still take the position from a device on the new release that doesn't have the row
-  yet, and miss the row.
+  and use that reset even when every device already defers unknown tables. A device on 0.35.12
+  or earlier that keeps only a Reader's identity rows still passes on its position for the
+  Reader's device, and the Reader's other device can take that position past a row it
+  deferred. After the reset it lists the row again, and takes no position from a device on
+  the earlier protocol. On a later release, a pull that keeps only a Reader's identity rows
+  moves no position, so a device passes none on past rows it left out.
 - **A local-only system table made synced.** An older device skips incoming rows for that
   table. A later change from the same peer moves its position past a skipped row, so it
   misses the row after updating. It also passes that position on, so a device on the new

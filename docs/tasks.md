@@ -85,7 +85,7 @@ Click anywhere on a task's row to edit its title. Typing works like a document:
 | ⌘Enter or Shift+Enter | Edit the task's details right under its title (Escape or Shift+Enter goes back). On a new task, it saves the title first. |
 | ↑ / ↓ | The task above or below, keeping your place in the line |
 | ← at the start, → at the end | The end of the task above, or the start of the task below |
-| Backspace on an empty line | Remove it (an empty task with no subtasks, details or comments is deleted) |
+| Backspace on an empty line | Remove it (an empty task with no subtasks, details, plan, discussions or comments is deleted) |
 | ⌘I | Show or hide the side panel with the task's details |
 | ⌘P | Search |
 

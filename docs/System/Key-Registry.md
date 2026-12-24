@@ -98,7 +98,15 @@ origin, or the request host when that variable is unset. A public hostname is
 advertised as `https` even when a TLS terminator leaves the process speaking
 plain HTTP, so production lists `https://peers.app`. Loopback and private
 addresses keep the request's scheme, which is how a local fleet stays on
-`http`. An empty stored list is an opt-out. A browser that cannot
+`http`.
+
+An empty stored list is an opt-out. Peers doesn't add the default anchor back
+when it starts, and a contact drops the list it had once the anchors on record
+publish the empty one. To opt back in, add an anchor: with none on record, the
+new list is published at the anchors it names, and contacts take it from the
+user's signed profile.
+
+A browser that cannot
 fetch an arbitrary https anchor reads it through
 `GET /api/v1/account/anchor-fetch?url=`. That proxy returns the bytes. It does
 not decide whether the document is trusted, and it refuses addresses that are

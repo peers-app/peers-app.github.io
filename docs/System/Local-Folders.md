@@ -157,7 +157,9 @@ the screen open those files and their containing folder.
 - **A pipe, socket or device** is shown in the file manager. On Linux, asking to show a pipe
   or device fails with `Path is not a file or folder`.
 - **A folder opens in the file manager,** unless its name has an extension (`Foo.app` is a Mac
-  app, which opening would launch): then it's shown in its folder.
+  app, which opening would launch), or, on a Mac, its Finder information marks it as a package or
+  that information can't be read: then it's shown in its folder. (On an exFAT or FAT drive that
+  Finder information can come from a `._name` file a package could write.)
 - **`reveal: true`** asks the file manager to show the item and select it if possible.
 
 The result tells the screen which action Peers requested. A file manager may show the folder

@@ -37,8 +37,10 @@ npx peers-headless --db ~/peers/headless/alice
 With an on-disk `--db`, `--new-user` writes the credential record to
 `<db>/credentials.json` (mode 0600) and refuses to overwrite an existing file.
 Explicit `--user-id`/`--secret-key`, `--credentials <file>`, or
-`USER_ID`/`SECRET_KEY` override it. `--name` only applies on first boot; a
-rename from another device is kept. `peers app restart` re-execs as the same
+`USER_ID`/`SECRET_KEY` override it. `--name` is your display name, and only
+applies on first boot; a rename from another device is kept. Leave it out when
+you start an existing account on an empty `--db`: there it counts as a rename,
+and reaches your other devices. `peers app restart` re-execs as the same
 identity.
 
 ### The credential record
@@ -112,6 +114,9 @@ receives the credentials over a direct WebSocket, writes
 `<db>/credentials.json` (mode 0600), and continues booting as that account in
 the same process. The secret never appears on argv, in the environment, or in
 logs. Later launches need only `--db`.
+
+With `--pair`, `--name` is what the signed-in device calls this host when it
+asks you to approve. It doesn't change your own name.
 
 While pairing, the process listens on `--peer-port` (default 3341) for the
 signed-in device and advertises `http://<lan-ip>:<port>` and
@@ -259,7 +264,7 @@ move an existing WebRTC connection to it; see
   them, such as System HTTP credentials
 - Installs `peers-core` from the local bundle (S3 only
   when `--services-url` is not `none`)
-- Registers the Node isolated-package runtime
+- Runs packages in the Node isolated-package runtime
 - Captures console output into its telemetry database (`<db>/telemetry`; see [Telemetry](Telemetry.md))
 - Serves the same socket.io RPC and system contracts the CLI already uses,
   including [System Packages](./Packages.md): `peers packages import`, `create`,

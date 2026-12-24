@@ -730,7 +730,8 @@ class FeedsTable extends PackageTable<typeof feedSchema> {
   as one made under a Read only [delegate grant](../System/Delegates.md), can still add a row.
   A lower level doesn't change what a group shares: a group's Reader can then save, but those
   rows stay on that person's own devices, because other members' devices keep nothing a Reader
-  writes ([Groups](../System/Groups.md)).
+  writes ([Groups](../System/Groups.md)). If the person later becomes a Writer, the rows they
+  saved as a Reader sync to the group too.
 - **`private: true`** hides a standard method from callers; your own code still calls it. Hide
   `save` and `delete` to make a table read-only, so its rows change only through your tools.
   A table's `dataChanged` follows `list`: it needs the same level, and hiding `list` hides it too.

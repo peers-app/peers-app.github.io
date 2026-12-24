@@ -264,6 +264,7 @@ again resolves that conflict.
 If a save reports that the record changed while signing, review the latest state and save again.
 
 Readers can view group data and update their own profile and device information.
+When a Reader becomes a Writer, changes already stored on their devices sync to the group too.
 Group settings also have a [Files tab](./Files.md#seeing-your-files), which lists the group's
 files as this device holds them and shows the group's retention.
 

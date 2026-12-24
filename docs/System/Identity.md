@@ -134,9 +134,11 @@ The **Anchors** card lists the places peers already trust for this account.
 **Add** publishes the new list at those places, then stores it here. An https
 address has to be serving the new list before the command finishes. **Remove**
 does the same with the shorter list. With no anchors left, a lost key cannot
-be recovered. `peers keys anchors list`, `add --url`, and `remove --url` do
-the same from a signed-in host. A contact adopts the new list only after an
-anchor already on record publishes it.
+be recovered, and Peers doesn't add an anchor back by itself. You can add one
+again later: that list is published at the anchors it names.
+`peers keys anchors list`, `add --url`, and `remove --url` do
+the same from a signed-in host. A contact adopts the new list, an empty one
+included, only after an anchor already on record publishes it.
 
 For a contact with no anchors yet, the first list must be authorized by that contact's
 identity key. Merely sharing an edited contact profile cannot add a recovery provider.
