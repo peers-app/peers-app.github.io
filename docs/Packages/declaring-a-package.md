@@ -529,6 +529,9 @@ pkg.onStart(async (ctx) => {
 - When two local saves of the same new id overlap and both succeed, the handler gets one
   local `insert` followed by one local `update`. If the row already exists, both writes
   arrive as local updates.
+- Rarely, one edit arrives in two updates: when code in the Peers app changes a row again
+  while saving it, the first update can already show the later edit, and the save that stores
+  it sends it again.
 - The package's own writes arrive too, including the ones the handler makes, so make sure a
   handler's write doesn't set it off again.
 - A handler that throws is logged, and later changes still arrive.
@@ -1854,7 +1857,9 @@ per reaction. Different reactions can run concurrently. Each change has `op`, `s
 
 An update normally includes `previous`, the row before the change, and `changedFields`, the
 names of the top-level fields that changed. Peers ignores updates with no visible changes,
-treating missing fields and `null` alike. **When the previous row is
+treating missing fields and `null` alike. Rarely, one edit arrives in two updates: when code in
+the Peers app changes a row again while saving it, the first update's `row` can already show
+the later edit, and the save that stores it sends it again. **When the previous row is
 unavailable**, an update passes `changed` and `whereBefore` and carries neither `previous` nor
 `changedFields`. If you need proof of a transition, check `previous` in `run`.
 
