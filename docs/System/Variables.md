@@ -54,7 +54,7 @@ Some pvars hold Peers' own state. Read and change them through the contract name
 A `PersistentVar<T>` is an `Observable<T>` with two extra members:
 
 - **`loadingPromise`** — resolves when the initial database lookup has finished and subscriptions are wired. A missing row is allowed and is not created just by loading. Await this before calling `delete()` or assuming persistence has caught up.
-- **`delete()`** — removes the row and resets to the default value when a default was provided. Setting a new value afterwards restores the same deterministic record ID, including when changes are tracked.
+- **`delete()`** — removes the row and resets to the default value, or to `undefined` when no default was provided. The same happens when the row is deleted elsewhere, such as in the Variables screen or on another device. Setting a new value afterwards restores the same deterministic record ID, including when changes are tracked.
 
 Use `myVar()` to read and `myVar(newValue)` to write. The value changes immediately. Peers saves it in the background and may skip intermediate values if you write to the same row several times in quick succession.
 

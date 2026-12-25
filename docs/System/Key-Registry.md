@@ -104,7 +104,9 @@ An empty stored list is an opt-out. Peers doesn't add the default anchor back
 when it starts, and a contact drops the list it had once the anchors on record
 publish the empty one. To opt back in, add an anchor: with none on record, the
 new list is published at the anchors it names, and contacts take it from the
-user's signed profile.
+user's signed profile. A `peers-services` anchor in that list has to be the
+registry this host is configured for; [`peers keys anchors`](./CLI.md#keys)
+shows the command.
 
 A browser that cannot
 fetch an arbitrary https anchor reads it through
@@ -241,8 +243,12 @@ Nor is the session's token a sign-in: the mailbox, push, inference and
 embeddings routes answer it with 403.
 
 The recovery email lives in `account_auth`, separate from the public key
-records. Binding it is signed by a current key, and the one-time code goes to
-that mailbox. Opening a session mails a code to the verified address and does
+records. Binding it is signed by a current key, and the one-time code — twelve
+digits, mailed in dash-separated groups and accepted with or without the
+dashes — goes to that mailbox. Twelve digits because a code mailed for a
+session needs no signing key, so guessing it is held off only by this account's
+own attempt cap, not by a client the guesser can swap out. Opening a session
+mails a code to the verified address and does
 not require the signing key, so the same step is what recovery uses. The
 session lasts about ten minutes. A rotation sent during it includes the
 previous key's succession signature when the device still holds that key.
@@ -258,6 +264,10 @@ that transport serves codes over `/email/last-code`; set the key, or set
 404 when Resend is the transport. Five wrong codes burn the code, and a code
 expires after ten minutes.
 
+One client (IP address) can have at most ten codes mailed a minute, whichever
+accounts and addresses it names, and one account can start at most ten binds a
+minute, from any number of clients. Past that, Services answers 429.
+
 A **passkey** opens the same kind of session. Registering one is signed by a
 current key; a later assertion needs no key at all, which is what recovery
 relies on. Set `PEERS_WEBAUTHN_RP_ID` to the registry's host (for example
@@ -270,8 +280,8 @@ acceptable for local development. An origin that names no host (a page loaded
 from a file, such as the desktop window) is refused. Each ceremony is held
 for five minutes under its own challenge, so a sign-in started for a user by
 someone else does not cancel the one that user has in flight, and a challenge
-is accepted once. The four `passkey/*` routes share the per-user, per-IP
-limit of the mailed-code routes (ten a minute).
+is accepted once. Each `passkey/*` route takes ten requests a minute per user
+and IP, like the routes that check a mailed code.
 
 Opting out means leaving the mailbox unbound. Peers Services then refuses
 every later key. Another anchor you already listed can still confirm a
@@ -280,9 +290,9 @@ account cannot be recovered.
 
 ```bash
 peers keys email bind --email you@example.com
-peers keys email verify --email you@example.com --code 123456
+peers keys email verify --email you@example.com --code 4821-0675-9330
 peers keys email session
-peers keys email session --code 123456
+peers keys email session --code 4821-0675-9330
 peers keys rotate
 ```
 

@@ -208,9 +208,10 @@ there once more. If they can't read the list, they keep the old key and try
 again. With Peers Services off, peers rely on contests received in handshakes.
 If nobody has contested the recovery, they adopt the new key.
 
-On a signed-out desktop, `peers keys email session --user <userId>` opens a
-session from the recovery mailbox, and `peers keys recover --user <userId>`
-publishes the new key and signs this host in. `peers keys recover --user
+On a signed-out desktop, `peers keys email session --user <userId>` mails a
+code to the recovery mailbox, and the same command with `--code <code>` opens a
+session. `peers keys recover --user <userId>` then publishes the new key and
+signs this host in. `peers keys recover --user
 <userId> --manual` prints a document for an operator instead. A headless host
 is never signed out; see
 [Headless › Recovering a lost key](./Headless.md#recovering-a-lost-key).

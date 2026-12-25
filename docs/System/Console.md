@@ -87,7 +87,8 @@ help()                                             // everything else
   (`archerGroup`), its id, or the group itself. `use(Groups.home)` and `Groups.home.use()`
   select Home by id. If a name matches several groups, use one of the ids in the error.
   If you stop waiting for a `use()` and then run another, you stay where the later one
-  moved you.
+  moved you. A contract, table, tool or var you saved in a variable before a `use()` is closed,
+  so a call through it is refused: get it from its global again.
 - **`within(Tasks)`** lets you type `tasks.list()` for `Tasks.tasks.list()`.
   `within(Devices.pc)` gives you the PC's tools and tables through names like `Tasks`.
   The header shows the stack (`personal › Tasks › Devices.pc`). `without()` leaves the innermost object and

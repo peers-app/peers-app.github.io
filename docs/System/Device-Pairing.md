@@ -139,7 +139,8 @@ group access follows your verified membership.
 
 Canceling, closing either screen, losing the connection, or a failed code check
 ends the ceremony and closes the temporary connection immediately. The new
-device shows a new code; the signed-in device returns to the code entry.
+device shows a new code. The signed-in device says why a pairing failed or was
+rejected, and asks for a code the next time you choose **Add device**.
 Temporary identities and ceremony state are kept only in memory.
 
 If installation on the new device fails before the atomic commit, Peers rolls
@@ -153,6 +154,8 @@ host exits non-zero and must be started again.
 - **Code not recognized:** Check each word. A word in the wrong slot is
   rejected before anything is sent. Codes expire after five minutes; if the new
   device has rotated, read the current code.
+- **Pairing code did not match:** Every word was a valid one, but the code
+  wasn't the one shown. The new device now shows a new code, so enter that one.
 - **The devices never connect:** Confirm both devices can reach the configured
   Peers service. A restrictive network may require its TURN relay. For a
   headless destination, the signed-in device must be able to reach one of the

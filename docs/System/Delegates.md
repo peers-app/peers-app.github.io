@@ -187,7 +187,9 @@ try {
 ```
 
 - **The globals** are the contracts installed packages provide in the package's group: not
-  Peers' own, and not the package's. `session.overview()` lists them, a line each, and
+  Peers' own, and not the package's. A contract named after a JavaScript built-in, such as
+  `Map` or `JSON`, doesn't take its place: code reaches it through its package, as in
+  `myAtlas.Map`. `session.overview()` lists the contracts, a line each, and
   `session.help(name)` describes one, or one of its members.
 - **The code** awaits its calls. It's one expression, whose value is the result, or statements
   that `return` it. It runs in a sandbox of its own that sees only the globals, `help`,
@@ -196,7 +198,8 @@ try {
 - **Other groups.** For a package installed in the person's Personal, `await use("Home")` moves
   the session to another group where the person has granted it, with that group's contracts as
   the globals, and `groups()` lists those groups. Each call there is checked against that
-  group's grant and the person's role in it. A later run carries on in the group the last one
+  group's grant and the person's role in it. A table or tool the code saved in a variable before
+  the move is closed: get it from its global again. A later run carries on in the group the last one
   moved to, and `use()` goes back. `session.groups()` and `session.use(group)` do the same from
   the package's own code, and a run's result says which group it ended in (`group`). Consume
   System Delegates too; without it, or on a Peers version before this, the session stays in the

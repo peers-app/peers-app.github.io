@@ -53,7 +53,8 @@ Share my profile**) is a long-lived, reusable variant that produces contact
   direct invite and they stay in the group.
 
   A direct invite grants the membership when it's sent, so the contact is listed in the
-  group while the invite waits. Declining or revoking it takes the membership back. An
+  group while the invite waits. Declining or revoking it takes the membership back, unless
+  you [blocked](./Groups.md#blocking-someone) them meanwhile: then they stay blocked. An
   invite that expires unanswered leaves it, because an acceptance may not have reached
   your device, so the contact stays listed. While the expired invite is in **History**,
   you can invite them again with the same role or another from the CLI (`peers groups invite`)
@@ -64,6 +65,11 @@ Share my profile**) is a long-lived, reusable variant that produces contact
   If the unanswered invite is gone from **History**, remove the contact from the group's
   member list before inviting them again. Do this too if you're inviting from the member
   list, which offers only contacts who aren't listed.
+
+  If you've [removed the group](./Groups#removing-a-group) when a direct invite is declined or
+  revoked, the group stays removed. The invite ends at once, and one of your devices takes the
+  membership back after you restore the group, usually within an hour. A membership another
+  Admin has granted since then stays.
 - **Link, approve each join** — anyone with the link can *request* to join. The
   inviter approves or denies each request. Default lifetime seven days.
 - **Link, anyone joins** — anyone with the link is admitted automatically as
@@ -121,7 +127,8 @@ open the shared paste-and-scan screen. Older `#contacts`, `#groups`, and
 
 Rows are `pending` until resolved, then `accepted`, `declined`, `expired`,
 or `revoked`. Pending rows expire with their token (inbound requests
-after 30 days) and resolved rows are purged after 30 days. For a group you still
+after 30 days) and resolved rows are purged after 30 days. A declined or revoked direct
+invite stays until its membership has been taken back. For a group you still
 have, an expired direct invite can stay in History longer so you can invite the
 contact again. If you remove the group, the invite can disappear from History
 even if you restore the group later.
@@ -168,7 +175,8 @@ A join request can't add a group to your list. Your devices ignore requests for
 links someone else issued, even if you're an Admin. If you
 [remove a group](./Groups#removing-a-group), requests through your own links wait
 without reopening the group or admitting anyone. They can go through when you
-restore the group if the link is still valid.
+restore the group if the link is still valid. A request that already waits for your approval
+can be approved only after you restore the group.
 
 Replies are signed by the sender and encrypted to the recipient's key before
 they leave the device. The mailbox stores only that ciphertext, for at most 30
@@ -220,6 +228,11 @@ confirm.
   code lets someone use it for themselves; it doesn't let them answer someone else's
   request, even under that person's user ID. The one exception is a one-off link nobody
   has used yet, which whoever holds it can turn down.
+- Someone who asks to join under the user ID of a contact, a member, or anyone with a profile
+  in the group is admitted only with that person's key, or with a new key
+  that person's [anchors](./Identity.md#how-peers-decide-which-key-is-yours) confirm. Holding
+  a link doesn't let anyone take over another member's place in the group. A person who
+  recovered a lost key can join through a link once your device accepts their new key.
 - Accepting an invite leaves the new contact at the default trust, New User for
   their first week and then Known, unless you pick a level. Trust is always a
   local decision.
@@ -228,4 +241,5 @@ confirm.
   Owner who holds the secret can produce an approval.
 - Before admitting someone automatically, the inviter's device checks that the
   link is still pending in **Activity**. It also checks the signature, expiry,
-  invite epoch, and the inviter's current role.
+  invite epoch, and the inviter's current role, and that the person isn't
+  [blocked](./Groups.md#blocking-someone) from the group.

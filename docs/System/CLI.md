@@ -101,6 +101,11 @@ shows one command's options. Neither starts the app. An unknown command or optio
 `peers status` or `peers --hlep`, is an error: the CLI prints it on stderr with the help and
 exits with status 1, without starting the app or calling it.
 
+Each command also refuses what it can't read in its own arguments: an option or action it doesn't
+know, an extra word, or a value of the wrong kind, such as `--since 1h` where `--since` takes
+minutes. It prints the error and exits with status 1 without running the command. If the app
+wasn't running, it may have been started first.
+
 ### `peers db` — Database
 
 Query the local SQLite database, or a directly connected device's database, with read-only
@@ -164,7 +169,7 @@ vacuum a database once by itself, a few minutes after starting, when that frees 
 | --- | --- |
 | `-n, --limit <count>` | Maximum rows to return (default: 20) |
 | `--json` | Output as JSON (one object per line) |
-| `-c, --context <id>` | Data context: a groupId, or `personal` (default) |
+| `-c, --context <id>` | Data context: a groupId, or `personal` (default). The id of a group you removed, or that this device doesn't have, is refused |
 | `--device <id>` | Query a directly connected device instead of the local desktop |
 
 Remote results are capped at 500 rows and 1 MB. The result indicates when that provider-side
@@ -292,14 +297,15 @@ Show the signing key of the account the connected host is signed in to.
 peers keys                               # current key, previous keys, anchors, registry status
 peers keys show --json
 peers keys email bind --email you@example.com
-peers keys email verify --email you@example.com --code 123456
-peers keys email session --code 123456
+peers keys email verify --email you@example.com --code 4821-0675-9330
+peers keys email session --code 4821-0675-9330
 peers keys rotate                        # publish through the open session; prints a document for any https anchor
 peers keys rotate --manual               # write nowhere: print the document, then wait for every anchor
 peers keys email unbind
 peers keys contest --pending <publicKey>
+peers keys email session --user <userId>  # signed out, key lost: mail the code
 peers keys email session --user <userId> --code <code>
-peers keys recover --user <userId>
+peers keys recover --user <userId>       # publish a new key and sign in
 peers keys recover --user <userId> --manual
 peers keys anchors list
 peers keys anchors add --url https://example.com/.well-known/peers-identity.json
@@ -327,8 +333,14 @@ never signed out (see
 Groups need a new
 invite, and secrets wrapped under the lost key stay unreadable.
 `peers keys anchors add` and `remove` publish the full list at the anchors
-already on record. An https anchor has to be serving that list first. A
-passkey, added from the account screen, opens the same session as the
+already on record. If none are on record, Peers publishes the list at the
+anchors it names. An `https` anchor must already serve that list.
+
+If you include a `peers-services` anchor in your first list, it must point to
+the registry configured on this host. For the default registry, open a session and use
+`peers keys anchors add --type peers-services --url https://peers.app/api/v1/keys/<userId>`
+with your own user ID. With Peers Services turned off, use an `https` anchor.
+A passkey added from the account screen opens the same session as the
 recovery email. See
 [Key Registry › User key rotation](./Key-Registry.md#user-key-rotation) and
 [Identity › Lost your key](./Identity.md#lost-your-key).
@@ -483,7 +495,8 @@ help()                                             // everything else
   With text, `use()` looks for an exact id first, then the group's name ("Archer Group"),
   then the name `Groups` prints (`archerGroup`). Both names work in any case. If a name
   matches several groups, the error lists their ids. `use()` and `use("personal")` always
-  go back to Personal.
+  go back to Personal. Each `use()` closes the contracts, tables, tools and vars you saved in
+  variables before it, so a call through one is refused: get it from its global again.
 - **Reading names with `within()`.** After `within(Tasks)`, `tasks.list()` means
   `Tasks.tasks.list()`. You can also run `peers eval 'within(Tasks); tasks.count()'`.
   Keep the full path for names the prompt uses itself, such as `help`, and JavaScript
@@ -721,9 +734,9 @@ member, so a group only you were in can't come back.
 | `--uses <n>` | Link uses: `1` or `unlimited` (default) |
 | `--expires <duration>` | Lifetime such as `30m`, `12h`, `7d` |
 | `--trust <level>` | Trust level for a new contact when accepting |
-| `--status <status>` | `peers invites list` filter: `pending`, `accepted`, `declined`, `expired`, `revoked`, `used` |
+| `--status <status>` | `peers invites list` filter: `pending`, `accepted`, `declined`, `expired`, `revoked` |
 | `--direction <dir>` | `peers invites list` filter: `in` or `out` |
-| `--all-removed` | `peers groups purge`: every removed group's and orphan's files |
+| `--all-removed` | `peers groups purge`: every removed group's and orphan's files, instead of named groups |
 | `--yes` | `peers groups purge`: delete, rather than list what would be deleted |
 | `--device <id>` | `peers groups purge`: run on one of your directly connected devices |
 | `--json` | Output JSON |

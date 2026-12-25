@@ -167,6 +167,10 @@ group, the tasks it's under and how many open subtasks it has, with the words yo
 the results, takes the task out from under its parent. You can also drag a task onto another in
 the outline. This picker needs Peers 0.34.15 or later.
 
+A task can't go under itself or one of its own subtasks. If two devices each put one of two tasks
+under the other before they sync, the outline shows one of them at the top level with the other
+below it. To settle it, use **Remove parent** on the one you want on top.
+
 The row of buttons sits over the page's title: the menu (☰), your unlogged time and the
 **Details** button, then search and **Show** (Open, Now, Upcoming, All, Done). Click the time to
 pause, resume or reset the timer (paused, you can type a new time), and to log the
@@ -378,6 +382,8 @@ space by default).
   unlogged time against it, as the checkbox does; add `"logTime": false` to complete it without
   logging, and the timer keeps counting (Tasks 0.33.13 and later). `"status": "Inbox"` puts a
   task in the Inbox (Tasks 0.33.19 and later); a new task without a status goes to Backlog.
+  Deleting a task also deletes its comments and logged time, for good, so that time leaves Desk's
+  totals too. Its subtasks stay, as top-level tasks.
 - **`write-task-comment`** adds a comment to a task, or deletes one. Where the task's group has
   Threads, a new comment starts a discussion on the task instead (Tasks 0.33.45 and later), so
   it's read and answered where people talk about the task. It still returns the task's id; there's

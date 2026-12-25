@@ -166,6 +166,10 @@ If the owner is frozen in the background, return to it so it can finish the hand
 Peers requires a browser with Web Locks to keep your data safe across tabs. If your browser
 cannot start Peers, update it or use a supported browser.
 
+A browser profile is signed in to one account at a time. Once a tab has signed in, a tab still
+showing the sign-in screen can't sign in to another account. Reload it to open the account that is
+signed in. To switch accounts, sign out first.
+
 Peers keeps your data in the browser's file storage and reads only what it needs, reducing
 pauses when opening large groups and saving changes. Data from an earlier version of Peers
 moves into file storage the first time you open each group, so a large group may pause briefly

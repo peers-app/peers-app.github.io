@@ -90,8 +90,9 @@ and `peers groups join <token>`. See [CLI](./CLI#peers-contacts-peers-groups-pee
 **Remove group**, at the bottom of a group's **Info** tab, takes the group off your list on all
 your devices. Other members keep the group, and you stay a member: they still see you in it,
 but your devices stop syncing it until you restore it. If it was the group you had open, Peers
-switches to Personal. Its data stays on each of your devices, so removing a group doesn't free
-disk space: `peers groups purge <groupId>` deletes one device's copy (see below). **Removed
+switches to Personal. Its page shows only **Info** while it's removed, and commands run in it
+(`-c <groupId>`) are refused. Its data stays on each of your devices, so removing a group doesn't
+free disk space: `peers groups purge <groupId>` deletes one device's copy (see below). **Removed
 groups**, under the list on **Identity → Groups**, shows the groups you removed, and **Restore**
 brings one back on all your devices. Accepting an invite to a group you removed restores it
 the same way. **Remove**, in the menu next to **Save**, does the same as
@@ -271,6 +272,19 @@ files as this device holds them and shows the group's retention.
 Each device publishes its own entry in the group's device list, signed with its owner's key.
 Once a device's owner has signed for it, nobody else can claim that device or remove its entry.
 Targeted messages require a verified device owner and are encrypted for that owner's account.
+
+### Blocking someone
+
+To block someone, set their role to **None** on the group's **Members** screen. They lose
+access, including anything the group's public role gives everyone, and an **Anyone with the
+link joins** link won't let them back in. They return only when an Admin approves their request
+to join or gives them a role again.
+
+Removing someone isn't a block: they can join again through a link that still works. A block
+is on the person's account, and a link admits anyone who holds it, so also revoke open links
+you no longer want used.
+
+### When roles or keys change
 
 **When an Admin's role changes.** Memberships an Admin granted count only while that Admin is
 still an Admin. Before you demote or remove an Admin, have the founder or another Admin re-sign

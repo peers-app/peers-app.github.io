@@ -579,6 +579,9 @@ WebRTC and must wait for the sidecar to recover. Look for `[Sidecar]` or `[WebRT
   identifies whether this device was dialing or answering and counts the frames it observed.
   Zero frames received means this device received no frames before the deadline; compare
   both devices' logs to investigate where communication stopped.
+- `[WebRTC] Couldn't admit <deviceId> (<connectionId>): …` means the devices authenticated, but
+  this device failed while setting the connection up; the error says why. It closes the
+  connection, so the devices can connect again.
 
 Use timestamps, device IDs, group IDs, and the WebRTC connection ID to correlate the PWA
 trace with the desktop Network Viewer.

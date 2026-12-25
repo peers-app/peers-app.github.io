@@ -97,7 +97,7 @@ check is the authorization.
 | `requestGrant({ groupId, mode, packageId?, absolutePath?, pick?, files? })` | Create or reuse a grant. Omit `absolutePath` on the desktop to open the folder picker, or with `pick: "files"` the file picker. `files` (with `absolutePath`) grants only those files ([grants of picked files](#grants-of-picked-files)). Isolated packages cannot call this. |
 | `listGrants()` | Active grants visible to the caller. Returns `{ grants }`. |
 | `revokeGrant({ grantId })` | Revoke one grant. Returns `{ revoked }`. |
-| `list({ grantId, relPath?, recursive? })` | Directory entries (`kind`, `size`, `mtimeMs`, `inode`). Returns `{ entries }`. Skips `.peers`. |
+| `list({ grantId, relPath?, recursive? })` | Directory entries (`kind`, `size`, `mtimeMs`, `inode`). Returns `{ entries }`. Skips `.peers`, and anything deleted while it's listing. Fails when the folder itself is missing or, with `recursive`, when a folder in it can't be read. Peers 0.35.12 and earlier also fail, with `ENOENT`, when an entry is deleted while they're listing. |
 | `stat({ grantId, relPath })` | One entry. |
 | `readRange({ grantId, relPath, offset, length })` | Up to 256 KB, returned as base64. |
 | `open({ grantId, relPath?, reveal? })` | On the desktop, open a folder in the file manager or a file in its app, or show it in its folder. Returns `{ opened }`: `folder`, `app` or `revealed`. See [Opening a folder or file](#opening-a-folder-or-file). |
@@ -133,6 +133,14 @@ different folder appearing at its path, it's watched again and `changed` reports
 `relPath`: changes made while it was away weren't seen one by one, so look the
 whole folder over. `stat` with an empty `relPath` gives the folder's own
 `inode`, to tell a folder that's back from a different one at the same path.
+
+The same happens when the native watch fails, as it does on macOS and Windows
+when too many changes come at once. On Peers newer than 0.35.12, the folder is
+watched again within about ten seconds, and `changed` then reports one change
+with an empty `relPath`. A folder whose watch keeps failing, such as one on a
+network drive that doesn't report changes, is tried again after longer and
+longer waits, up to an hour. On Linux, changes lost this way aren't noticed, so
+look a folder over now and then even if `changed` is quiet.
 
 ## Opening a folder or file
 
@@ -180,7 +188,19 @@ index per grant at a time, and it can be cancelled between blocks. It skips a
 file when size, mtime, and inode are unchanged, and it can resume per file.
 Block rows are written before the file row, so an interrupted file is indexed
 again on the next run. A path that no longer exists drops the stale rows for
-that path. `move` replaces any stale index rows at the destination, so a
+that path.
+
+A file or folder the job can't read (no permission, or locked by another app) is
+left out, and the rest is still indexed. The finished job's `result` is
+`{ files, rehashed, skipped, removed, failed? }`: `failed` lists what it couldn't
+read as `{ relPath, error }` (at most 10,000), and is absent when it read
+everything. A file listed there has no index row, so `getFileBlocks` returns
+`indexed: false` for it; the rows under a folder it couldn't list stay as they
+were. A job that could read nothing it was asked to, such as one for a single
+unreadable file, ends with `status: "error"` instead. Peers 0.35.12 and earlier
+end the job at the first file they can't read and don't index the ones after it.
+
+`move` replaces any stale index rows at the destination, so a
 rename onto a path that was deleted outside Peers does not fail. Progress events
 can be missed; `getJob` is the catch-up, and finished jobs stay readable for one
 hour. `getFileBlocks` is how a package reads the block list without querying the
@@ -227,15 +247,20 @@ stream mode as `[u16 hash length][hash][data]`. An empty payload means this
 device cannot serve that block (the row is gone, the grant was revoked, the
 file mtime changed, or the bytes no longer match the hash). The server checks
 authorization on every request: the caller is the same user, or has at least
-Reader on the grant's group. A group id that does not exist does not count as
-founder. The same-user check is what lets a synthetic `--folder` group id work
-before a `Groups` row exists.
+Reader on the grant's group, with the signing key
+[that role belongs to](./Groups.md#who-can-change-what). A group id that does not
+exist does not count as founder. The same-user check is what lets a synthetic
+`--folder` group id work before a `Groups` row exists.
 
 The manifest key is the SHA-256 of the block hashes joined by newlines. The
 partial file is `<root>/.peers/tmp/<key>.part`, preallocated to the total size,
 with `<key>.state.json` holding a received-block bitmap. A bit is set only
 after the partial file is `fdatasync`'d, so a crash cannot mark a block that is
 not on disk. A later `assemble` of the same block list resumes from that file.
+Jobs for the same block list in one folder (two copies of a file, or two grants
+on the folder) take turns: a job stays `running` while it waits, then copies its
+blocks from the file the one before it finished, so they're pulled once. Peers
+0.35.12 and earlier run them together, and one fails with `ENOENT`.
 Blocks already in this device's index are copied locally before anything is
 pulled. When the file is complete the host fsyncs, renames it onto `relPath`,
 applies `mtimeMs` and the low 9 mode bits, and writes the index rows from the
@@ -258,6 +283,10 @@ Indexing uses FastCDC and SHA-256 (`node:crypto`):
 | Minimum | 256 KB (a smaller file is one block) |
 | Average | 1 MB |
 | Maximum | 4 MB |
+
+An empty file is one block with `size: 0`. `assemble` writes an empty file from that list or from an
+empty one. Peers 0.35.12 and earlier refuse a block of size 0 (`block size must be from 1 to ...`),
+so empty files don't copy to a device running one of those.
 
 The same bytes always cut in the same places. Inserting bytes in the middle of
 a file changes the block at the edit and at most the neighboring block, then
@@ -338,7 +367,8 @@ peers fs assemble <grantId> <relPath> --from <manifest.json|-> [--source <device
 peers fs watch <grantId>
 ```
 
-`--json` prints JSON. `index` prints `indexed done/total` and a summary line.
+`--json` prints JSON. `index` prints `indexed done/total` and a summary line,
+then names any files it couldn't read and exits with an error.
 It also polls `getJob` every 1.5 seconds so a missed `jobFinished` cannot
 hang the command. `blocks` prints the indexed manifest as JSON and exits with
 an error when the path is not indexed. `assemble` reads a blocks array, or
