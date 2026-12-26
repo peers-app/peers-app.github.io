@@ -20,6 +20,11 @@ Desk's Capture and its add box, Notes' **Make task**, Voice Hub, and the Tasks c
 create. A task you add inside a list or under another task is already filed, so it starts with
 that list's status as before.
 
+The **Inbox app**, which comes with Threads, lists them too, from every group, beside your threads.
+Open one there to see its details, **Archive** it to Backlog, or mark it done (on a phone, swipe
+left or right). A task that repeats or has open subtasks is finished in its details. This needs
+Tasks 0.33.54 and Threads 0.8.1 or later.
+
 The Inbox counts as open, like In Progress, Queued and Backlog, so its tasks show wherever open
 tasks do: Due Soon and search, and Desk's **Plan the day** when it's due or overdue, or a
 project's next task. To clear a task from it, give it its real status:
