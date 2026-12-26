@@ -31,13 +31,13 @@ This matters because server-side code usually pins a `dataContext` (for example 
 
 Without a pinned `dataContext`, all three table-backed variables follow the default group. If you edit a value or call `delete()` in group A and switch to B before the operation finishes, the change still goes to A. Loading B's value updates the observable without writing the value back.
 
-Earlier releases stored a pinned `groupDevice` / `groupUser` var in the pinned group's database. On first load, a var that has no personal-DB row copies any such legacy row forward (secrets excepted, since their ciphertext is bound to the group key). The legacy row is left in place; the personal copy is authoritative from then on.
+Earlier releases stored some pinned `groupDevice` and `groupUser` variables in the group's database. Peers leaves those rows alone. It reads these scopes only from the personal database and uses the default if the personal row is missing.
 
 ### Duplicate names
 
-`name` is unique. Current builds address a variable by a deterministic record id derived from that name. Older builds used a random id. If two devices each created a different id for the same name before they synchronized, both change records stay active and neither insert can land on the other device.
+`name` is unique within a data context. Peers looks up a variable by name and keeps its stored id when loading or editing it. A new row saved without an id gets one derived from its name. Variables created in the Variables screen and some rows from before Peers 0.16.5 have random ids.
 
-Sync resolves that pair without asking: the deterministic id owns the name when either row has one, otherwise the lexicographically smaller id does. The value, scope, and secret flag come from the row with the newer `modifiedAt` (a missing timestamp counts as zero; a tie keeps the identity winner's value). The other id is tombstoned, so every device ends on the same row. The rule only uses the two records every device already has, which is why the devices agree.
+When two synced rows with different ids compete for the same name, sync keeps the name-derived id when either row has one. Otherwise it keeps the lexicographically smaller id. The value, scope and secret flag come from the row with the newer `modifiedAt`. A missing timestamp counts as zero. On a tie, the row whose id survives supplies the value. Sync records a deletion (a tombstone) for the other id. Device-only rows stay local.
 
 ### Variables Peers itself uses
 
@@ -54,7 +54,7 @@ Some pvars hold Peers' own state. Read and change them through the contract name
 A `PersistentVar<T>` is an `Observable<T>` with two extra members:
 
 - **`loadingPromise`** — resolves when the initial database lookup has finished and subscriptions are wired. A missing row is allowed and is not created just by loading. Await this before calling `delete()` or assuming persistence has caught up.
-- **`delete()`** — removes the row and resets to the default value, or to `undefined` when no default was provided. The same happens when the row is deleted elsewhere, such as in the Variables screen or on another device. Setting a new value afterwards restores the same deterministic record ID, including when changes are tracked.
+- **`delete()`** — removes the row and resets to the default value, or to `undefined` when no default was provided. The same happens when the row is deleted elsewhere, such as in the Variables screen or on another device. If the name is still free, setting a new value through the observable uses the id derived from the name. A deletion recorded for a random id applies only to that id.
 
 Use `myVar()` to read and `myVar(newValue)` to write. The value changes immediately. Peers saves it in the background and may skip intermediate values if you write to the same row several times in quick succession.
 
@@ -66,9 +66,9 @@ In a package handler, use `await writePackageVar(v, value)` from `/define` when 
 
 `defaultValue` is a non-authoritative in-memory fallback. Constructing or loading a pvar whose row does not exist does not persist the default by itself.
 
-The first observable-driven save for a locally absent pvar with no deletion history is a **weak insert**. It still synchronizes, but any established normal write from another device has higher conflict priority. This prevents a newly connected device from replacing an existing `userVar`, `groupVar`, or `groupUserVar` value with locally initialized state before synchronization catches up. Once the row exists locally, subsequent writes are normal updates and take normal conflict priority.
+The first observable-driven save of a synced variable is a **weak insert** when the record id has no local row or deletion history. An established normal write on another device takes priority for that same id. Subsequent edits have normal priority. Setting a variable again after its random-id row was deleted is such a first save: the deletion belongs to the old id, so a value another device wrote under the name-derived id meanwhile can win, even an older one. If the devices have different ids for the name, [duplicate name resolution](#duplicate-names) uses `modifiedAt` to choose the value.
 
-Saving a previously deleted pvar restores it with normal conflict priority. `PersistentVarsTable.save` defaults to `restoreIfDeleted: true`; callers can explicitly pass `false` to reject restoration. Re-declaring a name under another scope resets it to the new scope's default; the old scope's value is dropped. Changing a `user` variable to `device` (or `groupUser` to `groupDevice`) removes its synced copy from your other devices. Changing back shares the new default again.
+Saving under a previously deleted id restores it with normal priority. `PersistentVarsTable.save` defaults to `restoreIfDeleted: true`. Callers can pass `false` to reject restoration. Re-declaring a name under another scope resets it to the new scope's default and drops the old value. Changing a `user` variable to `device` (or `groupUser` to `groupDevice`) removes its synced copy from your other devices. Changing back shares the new default again.
 
 ## Secrets
 
