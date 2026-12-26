@@ -475,9 +475,10 @@ owner online for each group whose data you need. The PWA reconnects Services aut
 you do not need to wait for a discovery rescan.
 
 If this is a new device with empty lists, keep the device you paired with or joined through
-online until the first sync completes. Without that first connection, broadcast discovery
-can fail on a busy Services instance. Reopening the introducing device is more useful than
-repeatedly restarting the new one. **Troubleshoot** shows recent connection attempts and
+online until the first sync completes. For a group, that's whichever of the inviter's devices
+answered the invite, not always the one it was made on. If the new device restarts before that
+first connection, it tries the same device again. Reopening the introducing device is more
+useful than repeatedly restarting the new one. **Troubleshoot** shows recent connection attempts and
 whether some contexts are waiting for connection capacity.
 
 A reconnecting device can briefly refuse a mesh message. Peers may still deliver it through
