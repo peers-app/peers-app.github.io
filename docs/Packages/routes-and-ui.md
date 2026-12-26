@@ -58,6 +58,7 @@ Key points:
 - **`uiCategory`** — set it to `"screen"` to open the route in a tab. If you used `"*"` for a tab in Peers 0.35.1, change it to `"screen"`. Peers now ignores every other category. To show your UI inside another package's screen, provide a [UI contract](./ui-contracts) piece.
 - **`opensAnyGroup`** — optional, for a screen that shows any of the user's groups itself rather than the active group. Opening a notification from another group then goes to its link in place, with `groupId` added, instead of switching groups (which reloads the app). See [Screens that show any group](./declaring-a-package#screens-that-show-any-group).
 - **`fillsTab`** — optional, for a screen that fills its tab edge to edge and handles its own spacing. Peers then leaves off the padding it puts around a screen (`p-3`, `p-2` on a phone), and the screen scrolls inside itself, so it can keep a header or a toolbar in place while its content scrolls. Peers versions before 0.34.17 ignore it and keep the padding.
+- **`takesShares`** — optional, for a screen that takes what other apps share with Peers, such as a link from the phone's Share list. See [Taking what other apps share](./taking-shares). Peers 0.35.13 and earlier ignore it.
 - **`declare const exportRoutes`** — tells TypeScript about the function that the runtime injects when evaluating the bundle. Do not import it.
 
 Build the routes bundle with a dedicated webpack config (entry: `src/routes.ts`, output: `dist/routes.bundle.js`). The template includes a working `webpack.routes.config.js`.

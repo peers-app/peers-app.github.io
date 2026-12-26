@@ -75,6 +75,9 @@ What a screen reaches, and how, is what this page is about.
   handle (it doesn't call `preventDefault`) goes on to Peers, so ⌘K and the other app shortcuts work
   from inside your screen. Call `preventDefault` for a shortcut you take over. For a shortcut that
   works from any app, register a [command](./global-widgets#commands).
+- On an Android phone held upright, your screen gets shorter while the phone's keyboard is up, so a
+  text box at the bottom of it stays in view. On its side, on an iPhone, and in Peers 0.35.13 and
+  earlier, the keyboard covers part of the page, which slides to the focused field instead.
 - `alert`, `confirm`, file inputs, downloads and the clipboard work.
 
 ## What a screen can't do
