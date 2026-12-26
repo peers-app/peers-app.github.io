@@ -102,11 +102,19 @@ pkg.appNavs = [
 ];
 ```
 
-`color` names a color from the Peers palette, `APP_COLORS` in the SDK: `blue`, `teal`, `red`,
-`amber`, `purple`, `orange`, `green`, `pink`, `violet` or `slate`. Each looks the same in light and
-dark mode, and the icon's glyph is readable on it in both. An app without a `color` gets one
-picked from its package id and name, the same on every device. `peers-package build` warns about
-a name outside the palette, and the app is drawn in its picked color.
+Set `color` to a palette name (`blue`, `teal`, `red`, `amber`, `purple`, `orange`, `green`,
+`pink`, `violet` or `slate`) or a six-digit hex color (`#rrggbb`), such as `"#1f3b73"`.
+
+The tile keeps your color in both themes, with a white or dark Bootstrap icon. Choose a color
+that stands out on the light tab strip. In light mode the tab icon uses your color as given.
+In dark mode Peers lightens the tab icon if needed.
+
+If you omit `color`, Peers picks a palette color based on the package id and app name, the same
+on every device. If you use an unrecognized string, `peers-package build` warns you and Peers
+uses the same fallback.
+
+Peers 0.33.9 through 0.35.13 show palette colors but use the fallback for `#rrggbb`. To see
+custom colors, use a version newer than 0.35.13.
 
 Peers 0.33.8 and earlier refuse a package whose app nav has `color`, or any other key they don't
 know, so the package doesn't load there. Add `color` once every device that runs your package has
