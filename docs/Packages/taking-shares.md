@@ -9,8 +9,8 @@ On an Android phone with Peers installed from Chrome, Peers is in the system's S
 someone shares a link, some text, photos, videos or audio with Peers, it opens the screen of an app
 that takes shares. Yours can be one: say so on its route, and read the share when it opens.
 
-Needs a Peers release after 0.35.13. Older ones ignore the route's field and never offer your
-screen a share.
+Needs Peers 0.35.14 or newer. Older ones ignore the route's field and never offer your screen a
+share.
 
 ## Say your screen takes shares
 
@@ -67,6 +67,8 @@ with these fields.
 - **Read it when your screen opens, once.** Reading it removes it. If Peers reloads before your
   screen has read it, it can't be read after. Keep what you need, in a draft, before anything can
   reload your screen.
+- **Expect a fresh start.** Android closes the installed app's window before it delivers a share, so
+  Peers starts again even when it was open. Save drafts as people type, not when they leave.
 - **Ask where to send it before publishing.** Choosing Peers leaves the group or recipient up to
   the person sharing.
 
