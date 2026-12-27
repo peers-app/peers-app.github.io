@@ -100,6 +100,25 @@ Omit `--group` from `promote` to use automatic selection. When the group stays o
 
 If the group's selected version **isn't on this device**, `get` and Versions warn that it may not have synced yet. Wait for sync, or have an Admin select an available beta or stable version with `activate ... --group`. Reloading an unchanged release does not repair the group selection. See [System: Packages](../System/Packages.md).
 
+## Old versions are deleted
+
+Peers doesn't keep every version of a package. In each group, and in your personal space, it keeps:
+
+- the version the group runs;
+- versions created in the last 7 days;
+- for beta and for stable, the newest version, the last one of the previous minor (0.4.9 when 0.5.x
+  is the newest) and the last one of the previous major;
+- versions an admin marked **Keep** in **Versions**;
+- dev versions.
+
+Any other version is marked for deletion, and an admin's device deletes it 7 days later.
+**Versions** shows the date. To stop it, an admin chooses **Keep** or makes that version the
+group's. Admins can also delete a version by hand at any time.
+
+If one of your devices runs a version that's marked, for example because you pinned it there, you
+get a notification with the date. Once that version is deleted, the device is no longer pinned: it
+runs the group's version, and updates by its own settings if it has any.
+
 ## Signed publish artifacts (local)
 
 Use the local-only System Desktop Tools v1 member `publish-package` to build distributable files **on disk** after you have a signing key and built bundles:
@@ -174,7 +193,8 @@ The tabs are:
   changed name or update address and **Cancel** puts them back. Below them: the network hosts it
   may reach, its widgets, the microphone, its background jobs (what each does and where it
   stands on this device) and what it may do for you.
-- **Versions** — every version with its hash and tag: **Activate**, **Promote** and the rest.
+- **Versions** — every version with its hash and tag: **Activate**, **Promote**, **Keep** and the
+  rest. [Old versions are deleted](#old-versions-are-deleted) unless an admin keeps them.
 - **Updates** — the group's settings, which an admin device acts on for everyone:
   - **Follow**: choose **Stable and beta** to take betas, or **Stable** for stable releases
     only. If you choose **Stable** while the group runs a beta, it keeps that beta until a newer
@@ -189,7 +209,8 @@ The tabs are:
 - **Folders** — the folders on this computer the package may use
   ([Local folders](../System/Local-Folders.md)).
 
-Pinned devices keep their active version even when new stable or beta versions sync in.
+Pinned devices keep their active version even when new stable or beta versions sync in, until that
+version is [deleted](#old-versions-are-deleted).
 
 ## Multi-device testing
 
