@@ -38,6 +38,10 @@ const receiveLetter = defineTool({
 - **`accessLevel: AccessLevel.None`.** The sender has no role in the recipient's Personal, so
   a tool that takes mail must admit callers at None. Anyone on the recipient's own device can
   call it too, as the recipient.
+- **Calls your handler makes are the sender's too,** at None. It can read and write your
+  package's own tables. Of Peers' contracts, it can ask System Identity's `getSession` whose
+  device it runs on, but a tool that needs Reader, such as System Group Members' `getMembers`,
+  refuses.
 - **For mail, [`ctx.caller`](../Packages/declaring-a-package.md#ctx-caller) has kind
   `"device"`.** A live call from another device has the same kind. For mail, `deviceId` is
   the device the sender's letter names. Peers checks the sender's key, not their device, so
