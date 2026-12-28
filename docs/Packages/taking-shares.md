@@ -68,7 +68,9 @@ with these fields.
   screen has read it, it can't be read after. Keep what you need, in a draft, before anything can
   reload your screen.
 - **Expect a fresh start.** Android closes the installed app's window before it delivers a share, so
-  Peers starts again even when it was open. Save drafts as people type, not when they leave.
+  Peers starts again even when it was open. Save drafts as people type, not when they leave: a share
+  can end your screen at any moment, in the middle of a sentence. Keep each one on the device, such
+  as in `localStorage` or a `deviceVar`, and put it back when your screen opens.
 - **Ask where to send it before publishing.** Choosing Peers leaves the group or recipient up to
   the person sharing.
 
@@ -79,7 +81,93 @@ If the browser has cleared Peers' offline support, it can send the share to Peer
 Services opens Peers without reading or saving the share. Let Peers load online, then try
 sharing again.
 
+## Send a link without your screen
+
+Peers takes a few seconds to start on a phone. When the share is a link or some text, Peers can show
+a **Send to** list at once instead, and send it through your app while the rest of Peers loads. The
+person picks one or more people or groups, taps **Send**, sees **Sent**, and is back where they were.
+Your screen never opens.
+
+To offer it, provide the **Share Target** contract. It has two members: `shareChoices`, whom the
+person can send to, and `sendShare`, which sends to one of them.
+
+Needs Peers 0.35.15 or newer, and `@peers-app/peers-sdk` 0.35.15 to build. Older versions of Peers
+open your screen with the share, as above, so keep `takesShares` on your route.
+
+```ts
+// src/share-target.ts
+import {
+  deviceVar,
+  implementContract,
+  type IShareChoices,
+  ShareTarget,
+} from "@peers-app/peers-sdk/define";
+import { Posts } from "./data/tables";
+
+const shareChoices = deviceVar<IShareChoices>("shareChoices", { defaultValue: { choices: [] } });
+
+export const MyShareTarget = implementContract(ShareTarget, {
+  tools: {
+    sendShare: async ({ sendId, sentAt, url, text }, ctx) => {
+      const posts = Posts(ctx);
+      if (!(await posts.get(sendId))) {
+        await posts.save({ postId: sendId, authorUserId: ctx.callerUserId, createdAt: sentAt, url, text });
+      }
+      return { ok: true };
+    },
+  },
+  observables: { shareChoices },
+});
+
+// src/package.ts
+pkg.provides(MyShareTarget);
+```
+
+Your screen keeps the choices current. In a screen, import `deviceVar` from
+`@peers-app/peers-sdk`, not from `/define`: only that one is shared with the rest of your package.
+
+```ts
+// In your screen
+import { deviceVar, type IShareChoices } from "@peers-app/peers-sdk";
+
+const shareChoices = deviceVar<IShareChoices>("shareChoices", { defaultValue: { choices: [] } });
+
+await shareChoices.loadingPromise;
+shareChoices({
+  choices: [
+    { groupId: family.groupId, name: "Family", detail: "Ana, Ben and you", icon: "bi-house-heart" },
+    { groupId: myUserId, name: "Only me", icon: "bi-lock-fill", color: "#8bd5ca" },
+  ],
+});
+```
+
+- **Peers reads the choices from your package in Personal,** and lists them in your order, so put
+  whoever they send to most at the top. Your screen has to have run there once on that phone before
+  the list has anyone in it. Until then, or when the list is empty, Peers opens your screen instead.
+- **`sendShare` runs in the choice's own `groupId`,** once for each choice the person picked. Offer
+  each group, and each person, only once: two choices with the same `groupId` and `toUserId` get the
+  same `sendId`.
+- **To offer one person,** set the choice's `toUserId`, and the `groupId` your app sends to people from.
+  `sendShare` gets the `toUserId` and has to send it to them, for example by
+  [System Mail](../System/Mail). Give it a few seconds to go: when `status` still says `queued`, answer
+  `{ ok: true, waiting: true }`, and Peers says that it hasn't reached them yet instead of **Sent**.
+  The example above only saves to groups, so it offers no people.
+- **Offer only groups your package is installed in,** since `sendShare` runs there.
+- **Save under `sendId`, and check for it first.** If the person closes Peers before it has finished,
+  Peers sends again the next time it starts, with the same `sendId` and `sentAt`.
+  A `sendId` doesn't sort by time, so order by `sentAt`.
+- **Answer `{ ok: true }` once it's saved.** For a group, Peers then waits up to 8 seconds for
+  another device to have it before it says **Sent**. Otherwise it says that it hasn't reached the
+  group yet, and that it goes out the next time the person opens Peers. In Personal it says **Sent**
+  within 3 seconds, whether or not another of their devices has it yet. If `sendShare` throws, Peers
+  tries again the next time it starts, for a week.
+- **Files still open your screen,** and so does **More options** on the list.
+- **When several of your packages offer choices,** Peers lists those of the first one it finds.
+
 ## Which app opens
+
+A link or text shows the **Send to** list when an app offers one. Everything else opens an app's
+screen:
 
 - **One app that takes shares** in the active group opens at once.
 - **With several,** Peers asks which.

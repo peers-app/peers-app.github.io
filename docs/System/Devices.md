@@ -162,6 +162,8 @@ inspect or screenshot its UI with `peers ui … --device <deviceId>`, and restar
 The PWA runs one tab per account in a browser profile. Other tabs show **Peers is open in
 another tab**. Choose **Use it here** to move the device to that tab. Peers finishes pending
 work and saves its data before the new tab starts. The old tab then shows the same choice.
+A window that opens because you shared something to Peers from another app moves the device to
+itself without asking.
 If the owner is frozen in the background, return to it so it can finish the handover.
 Peers requires a browser with Web Locks to keep your data safe across tabs. If your browser
 cannot start Peers, update it or use a supported browser.
