@@ -64,6 +64,23 @@ What a screen reaches, and how, is what this page is about.
   other's changes until one of them is opened again. `sessionStorage` lasts as long as the screen.
 - There are no cookies and no IndexedDB in a screen.
 
+### Unsaved work when Peers closes
+
+To have people asked before they lose unsaved work, add a `beforeunload` handler while there is some,
+and remove it once it's saved:
+
+```ts
+const ask = (event: BeforeUnloadEvent) => event.preventDefault();
+window.addEventListener("beforeunload", ask);
+// Once saved:
+window.removeEventListener("beforeunload", ask);
+```
+
+In the desktop app, closing the window or choosing **Quit** then asks "Close Peers with unsaved
+changes?". A reload, an update, a restart and `peers app quit` go ahead without asking, so save
+drafts as people type if losing them would hurt. Before Peers 0.35.16, a handler like this silently
+stopped the desktop app from closing.
+
 ## Navigation, links and the keyboard
 
 - `mainContentPath`, `goToTabPath`, `updateActiveTabTitle` and `closeCurrentTab` from
