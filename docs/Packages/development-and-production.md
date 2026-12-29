@@ -76,6 +76,9 @@ Automatic cross-group propagation requires all of the following:
 - Required bundle metadata and bytes are available. A source group is not a public release
   feed for unrelated customers. A signed release URL is an alternative distribution path.
 
+Even Readers can get the release in Personal if the app there follows it. See
+[Releasing to the group](./package-lifecycle#releasing-to-the-group).
+
 Propagation copies package versions and bundle files. It does not copy application data.
 Production selects a release when it is newer, matches its followed tags and version range,
 and is not pinned. Beta releases can be copied into a stable-only group without becoming

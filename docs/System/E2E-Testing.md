@@ -398,6 +398,9 @@ it("a row written on one device reaches the others", async () => {
   a process restart. Reading the historical v4 bundle while the devices are
   partitioned verifies eager all-version bundle caching rather than an
   on-demand fetch.
+- `personal-package-updates.e2e.test.ts` has one person publish an app in a group and another,
+  a Reader with one device, keep it in Personal. It checks that a new release reaches that
+  Personal, and that a pinned app stays where it is until it's unpinned and its device restarts.
 - The fixture copier requires guest API 3, keeps `manifest.json` consistent with
   the bundle, and rewrites the bundled runtime message for each version. Replacement
   probe sources receive table/observable member and delivery handlers, so

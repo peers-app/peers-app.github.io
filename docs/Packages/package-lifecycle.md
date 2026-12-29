@@ -100,6 +100,14 @@ Omit `--group` from `promote` to use automatic selection. When the group stays o
 
 If the group's selected version **isn't on this device**, `get` and Versions warn that it may not have synced yet. Wait for sync, or have an Admin select an available beta or stable version with `activate ... --group`. Reloading an unchanged release does not repair the group selection. See [System: Packages](../System/Packages.md).
 
+**Updates in Personal.** If you've added the app to Personal, you can get newer signed releases from any group you belong to, even as a Reader. Keep the app enabled and use **Updates** in Personal to choose which channels and versions to follow.
+
+Personal accepts beta and stable releases from the same publisher. Your current version keeps running while the update downloads. If it misses a release, the next one brings it up to date.
+
+To stay on your current version, set **Update by itself** to **Never** in Personal and turn off **Different settings on this device** on each of your devices. Choosing **Never** on just one device isn't enough.
+
+If you're an Admin in another group, that group can also receive the release. Its own update settings decide when to switch. See [Development and production groups](./development-and-production#how-a-stable-release-reaches-production).
+
 ## Old versions are deleted
 
 Peers doesn't keep every version of a package. In each group, and in your personal space, it keeps:
