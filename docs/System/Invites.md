@@ -79,6 +79,12 @@ Share my profile**) is a long-lived, reusable variant that produces contact
   membership packet travel; no person needs to approve it. Each automatic join
   appears in your Activity history.
 
+A link never lowers a role. Someone who [removed the group](./Groups#removing-a-group) from
+their list is still a member, so if they come back through a link they keep a role that's
+higher than the link's. To give them another one, choose the role when you approve the request
+(`peers invites approve <inviteId> --role writer`), or change it on the group's **Members**
+screen.
+
 Only Admin or Owner members can issue group invites, and a link cannot grant a
 role above the issuer's own.
 

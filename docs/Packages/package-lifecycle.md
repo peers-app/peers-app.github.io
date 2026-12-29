@@ -59,7 +59,7 @@ Activation scope depends on the version and override state:
 - Activating a **non-dev** version with device override **on** updates only this device.
 - Activating a **dev** version updates only this device, even when override is off.
 - Promoting the version this device is already running to a tag the group follows (default `stable`) advances the group active version under the same admin / override / not-pinned rules as Activate.
-- Automatic non-dev upgrades advance the group active version only when the device is following group settings and the current user is a group Admin or higher. Otherwise the upgrade remains local to the device.
+- Automatic non-dev upgrades advance the group active version only when the device is following group settings, the current user is a group Admin or higher, and the group's own settings would take that release from the version it runs. Otherwise the upgrade remains local to the device. For example, a group on 2.0.0 that takes **Patches only** stays there when an Admin's device that activated 1.0.0 updates to 1.0.1.
 
 ## Day-to-day development
 
@@ -98,7 +98,7 @@ peers packages activate <packageId> <packageVersionId> --group
 
 Omit `--group` from `promote` to use automatic selection. When the group stays on another version, the result explains why and gives the activation command. Add `-c <groupId>` to work in a group.
 
-If the group's selected version **isn't on this device**, `get` and Versions warn that it may not have synced yet. Wait for sync, or have an Admin select an available beta or stable version with `activate ... --group`. Reloading an unchanged release does not repair the group selection. See [System: Packages](../System/Packages.md).
+If the group's selected version **isn't on this device**, `get` and Versions warn that it may not have synced yet, and this device's automatic updates don't select a version for the group meanwhile. Wait for sync, or have an Admin select an available beta or stable version with `activate ... --group`. Reloading an unchanged release does not repair the group selection. See [System: Packages](../System/Packages.md).
 
 **Updates in Personal.** If you've added the app to Personal, you can get newer signed releases from any group you belong to, even as a Reader. Keep the app enabled and use **Updates** in Personal to choose which channels and versions to follow.
 

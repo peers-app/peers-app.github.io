@@ -241,7 +241,9 @@ series.
   They can also name one of the line's own fields: `$level`, `$source`, `$packageId`,
   `$groupId`, `$process`, `$event` or `$traceId`.
 - **`value`** is the path holding the number. A distribution and a gauge need one.
-- **`labels`** are up to 4 paths that split the metric into series.
+- **`labels`** are up to 4 paths that split the metric into series. Changing them starts new
+  series: values already recorded keep the labels they were recorded with, so `where` finds them
+  by their old names.
 
 A metric keeps up to 200 detailed series per UTC day, across restarts. Further values count
 under `(other)`. Call metrics still split those values by `where` and `outcome`. A `contract`

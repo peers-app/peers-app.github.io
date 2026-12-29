@@ -312,8 +312,9 @@ device and user IDs plus the signing keys remain authoritative.
 
 The user hint fills the brief gap before the owner's signed `Users` row reaches a group.
 That signed row remains canonical and owner profile changes are copied from the owner's
-personal context into each group. The device hint is stored as `reportedName` on the
-existing `Devices` row and synchronizes with the group.
+personal context into each group. When a group already has a newer profile from another of
+the owner's devices, a device that hasn't synced that change yet leaves it there. The device
+hint is stored as `reportedName` on the existing `Devices` row and synchronizes with the group.
 
 A device record's `name` is the local user's label, while `reportedName` is the latest
 label advertised by the device owner. Interfaces prefer `name` and fall back to

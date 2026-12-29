@@ -2386,9 +2386,12 @@ A filtered subscription also differs in what it gets:
   when Peers has the row before it. Some updates come without it (some tables never send it, as
   below), so check for it: `change.changedFields?.includes("status")`.
 - A save that changed nothing isn't sent.
-- A delete synced for a row this device never had isn't sent.
+- A delete is sent only if it removed a row on this device. Deleting the same row twice sends
+  just one event.
 
-Subscriptions without a filter work as before.
+On a synced package table, the same delete rule applies without a filter. The event carries
+the row as it was stored on this device. On a local-only table, an unfiltered subscription can
+also get a delete for a row that's already gone.
 
 **Where you subscribe:**
 
@@ -2418,9 +2421,9 @@ Some tables can't give a subscriber the row before a change. They refuse `whereB
   ([Calls Peers serves without the worker](#calls-peers-serves-without-the-worker)). On such a
   table, the provider's worker still handles each change that `on` and `source` let through,
   and `where` is checked on the change as the worker shaped it.
-- Peers' own tables, such as the tables on its system contracts. On these, a save that changed
-  nothing, and a delete synced for a row this device never had (it carries only the row's id),
-  are sent when they match the filter.
+- Peers' own tables, such as the tables on its system contracts. On these, you can also get a
+  save that changed nothing or a delete synced for a row this device never had if the change
+  matches your filter. For a delete synced from another device, rely only on the row's id.
 
 Only the provider knows which kind of table it has, so on a screen these refusals don't throw:
 the refusal is logged, and the subscription's `ready` resolves to `false`.

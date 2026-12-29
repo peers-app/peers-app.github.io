@@ -550,10 +550,10 @@ If the permission is allowed but the phone still connects through Services:
 On desktop and headless hosts WebRTC runs in the `peers-webrtc` sidecar process, which the
 Runtime (`peers-device`) supervises. The **Troubleshoot** row *WebRTC sidecar (Go/Pion)*
 distinguishes three states: not registered (no binary was found at startup), registered but
-not ready (the sidecar is starting, restarting after a crash, or gave up after repeated
-failures), and available. While the sidecar is not ready the host stops advertising `wrtc`
-to peers. Another host can use WebSocket if its listener is reachable; a PWA needs
-WebRTC and must wait for the sidecar to recover. Look for `[Sidecar]` or `[WebRTC]` lines in the logs.
+not ready (the sidecar is starting, restarting after it crashed or stopped responding, or
+gave up after repeated failures), and available. While the sidecar is not ready the host
+stops advertising `wrtc` to peers. Another host can use WebSocket if its listener is
+reachable; a PWA needs WebRTC and must wait for the sidecar to recover. Look for `[Sidecar]` or `[WebRTC]` lines in the logs.
 
 - No known target in the group device list indicates a group-discovery or
   membership problem.

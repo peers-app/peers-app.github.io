@@ -574,8 +574,7 @@ help()                                             // everything else
   apply as they do in its screens. Try writes in a throwaway group.
 - Typed lines are kept in `~/peers/cli/repl-history`. Leave with Ctrl+D or `.exit`.
 
-The code runs in the CLI with your own authority, as any `peers` command does. On a Peers
-app older than the CLI, a contract that has no tools isn't listed.
+The code runs in the CLI with your own authority, as any `peers` command does.
 
 The [Console](Console.md) in the app is the same prompt, with completion and argument hints
 shown as you type.

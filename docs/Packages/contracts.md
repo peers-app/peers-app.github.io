@@ -558,11 +558,19 @@ If a package needs a newer version of Peers, update Peers to use it.
   signed-in member. For example, a Reader's startup subscription to a table whose `list`
   needs Admin is refused. A subscription opened as a Reader can't run a Writer tool from
   its callback. Subscriptions don't replay earlier changes. Set them up again on startup
-  after a consumer worker stops. A table subscription carries on when the providing
-  package is updated, through its new version; changes made during the switch aren't
-  delivered, and one whose table the new version no longer provides, or whose `list` it no
-  longer lets the subscriber call, ends. Provider-side
-  subscriptions to other contracts' observables aren't supported yet; UI clients can
+  after a consumer worker stops. A subscription carries on when the providing package is
+  updated, or turned off and on again while yours keeps running. Table changes made during
+  the switch, and anything sent while the package is off, aren't delivered. When you turn the
+  package back on, it can send events from `pkg.onStart` before your subscription resumes.
+  An update starts the new version's worker when there's a subscriber to an in-memory
+  observable or to an [event that needs the worker](./declaring-a-package#events). That way,
+  values and events from `pkg.onStart` or a timer keep arriving without a call. If startup
+  fails, subscribers miss in-memory values sent during startup and any events sent then
+  that need the worker. Events bound with [`autoEmit`](./declaring-a-package#auto-emit) can
+  still arrive.
+  A subscription ends with a warning in the log when the package comes back without its
+  table or event, or no longer lets the subscriber call the table's `list`. Provider-side
+  subscriptions to other contracts' observables aren't supported yet. UI clients can
   subscribe to them.
 - **Package updates.** Calls can finish on the old version while it's stopping. If the switch
   interrupts a local contract call, Peers can retry it on the new version. That covers table

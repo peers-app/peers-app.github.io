@@ -48,9 +48,15 @@ Every relative path is resolved inside the grant root:
 
 - Paths are NFC-normalized.
 - Absolute paths, `..`, and NUL bytes are rejected.
-- The parent directory is `realpath`'d and must stay under the grant root, so a
-  symlink cannot escape the folder. A symlink whose real path lands inside
-  `.peers` is rejected too.
+- Parent folders must stay inside the grant and outside `.peers`, even when
+  reached through a symlink.
+- In a folder grant, `list` and `stat` identify a link with `kind: "symlink"`.
+  `index` skips links. After moving a link, `getFileBlocks` returns
+  `indexed: false` at both names. `list`, `readRange`, and `open` can follow a
+  link to a destination inside the grant and outside `.peers`.
+- `move`, `trash`, and `restore` move the link itself and leave its target in
+  place. Save the `trashPath` from `trash` to restore a link. `listTrash` omits
+  links. On Peers 0.35.12 and earlier, trashing a link moves its target instead.
 - The directory `.peers` is reserved, at any depth and in any capitals
   (`.Peers` too, on every platform, since Mac and Windows drives treat it as the
   same folder). `list`, `index`, and `changed` skip it, and the other tools
@@ -78,6 +84,7 @@ file picker opens, allowing several files in one folder), or, as the operator, w
 - **It can be indexed,** so its blocks can be served to other devices: `index` of the root
   indexes just the files, and a path given must be one of them. A read-only folder grant still
   can't be indexed.
+- If a symlink replaces a picked file, Peers won't read or share the file through that link.
 - **Nothing that writes,** and no `listTrash`: the trash belongs to the folder.
 - **Never reused.** Each request makes a new grant, and a folder request never returns one.
   `listGrants` and `requestGrant` report its `files`.
@@ -110,7 +117,7 @@ check is the authorization.
 | `trash({ grantId, relPath })` | Move into `.peers/trash/<date>/` and drop the index row. Returns `{ trashed, trashPath }`. |
 | `listTrash({ grantId, limit? })` | Deleted files and kept earlier versions, newest first: `{ entries: [{ trashPath, relPath, kind, at, size, mtimeMs }], truncated }`. `kind` is `deleted` or `version`; `relPath` is the path it had; `at` is about when it was deleted or replaced (epoch ms). At most 2,000 entries. |
 | `restore({ grantId, trashPath, to?, expect? })` | Move a trash entry or an earlier version back to `relPath`, or to `to`. The destination must not exist. `expect: { size, mtimeMs }` restores it only if it still has them (else the error `changed`). Returns `{ relPath }`. The restored file isn't indexed until you `index` it: until then `getFileBlocks` returns `indexed: false`. |
-| `purgeTrash({ grantId, olderThanDays })` | Delete dated trash directories and kept versions older than that many UTC days, and `.peers/tmp` files (including resumable assemble partials) whose mtime is older than the same cutoff. `0` drops partials last written before today UTC. |
+| `purgeTrash({ grantId, olderThanDays })` | Delete dated trash directories and kept versions older than that many UTC days, and `.peers/tmp` files (including resumable assemble partials) whose mtime is older than the same cutoff. `0` drops partials last written before today UTC. Returns `{ removed }`. An item that can't be deleted, such as a file locked in Finder, stays and isn't counted: the host logs a warning, deletes the rest, and tries it again on the next purge. |
 
 Events:
 
@@ -215,8 +222,13 @@ Two device-local tables back the index:
 
 ## Replacing a file
 
-`assemble` replaces whatever is at `relPath` when it finishes. Two inputs make
-that safe for a sync app:
+`assemble` replaces the file at `relPath` when it finishes. Without `expect`,
+it can also replace a broken link or a link to a file inside the grant, leaving
+the target alone, and it refuses a link to a folder. With `expect`, any of
+those links counts as a change. A link that resolves outside the grant or into
+`.peers` is refused either way, with the same error as a path through one.
+
+Sync apps can use two inputs to protect local edits.
 
 - `expect` is what the caller last saw there: `{ size, mtimeMs, inode? }` for a
   file, or `{ absent: true }` for nothing. The job checks it when it starts and
@@ -245,7 +257,8 @@ The bytes move on the verified device connection, not through `system.fs`.
 Control calls are `lf.haveBlocks` and `lf.getBlocks`. Block bytes travel in
 stream mode as `[u16 hash length][hash][data]`. An empty payload means this
 device cannot serve that block (the row is gone, the grant was revoked, the
-file mtime changed, or the bytes no longer match the hash). The server checks
+file can't be read or its mtime changed, or the bytes no longer match the hash)
+from any of its copies. The server checks
 authorization on every request: the caller is the same user, or has at least
 Reader on the grant's group, with the signing key
 [that role belongs to](./Groups.md#who-can-change-what). A group id that does not
@@ -262,7 +275,10 @@ on the folder) take turns: a job stays `running` while it waits, then copies its
 blocks from the file the one before it finished, so they're pulled once. Peers
 0.35.12 and earlier run them together, and one fails with `ENOENT`.
 Blocks already in this device's index are copied locally before anything is
-pulled. When the file is complete the host fsyncs, renames it onto `relPath`,
+pulled. A copy that can't be read (no permission, or locked by another app) is
+passed over for another copy on this device, then for a peer. Peers 0.35.12 and
+earlier end the job with the read's error, such as `EACCES`, instead.
+When the file is complete the host fsyncs, renames it onto `relPath`,
 applies `mtimeMs` and the low 9 mode bits, and writes the index rows from the
 manifest without hashing the file again.
 

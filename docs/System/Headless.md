@@ -37,11 +37,10 @@ npx peers-headless --db ~/peers/headless/alice
 With an on-disk `--db`, `--new-user` writes the credential record to
 `<db>/credentials.json` (mode 0600) and refuses to overwrite an existing file.
 Explicit `--user-id`/`--secret-key`, `--credentials <file>`, or
-`USER_ID`/`SECRET_KEY` override it. `--name` is your display name, and only
-applies on first boot; a rename from another device is kept. Leave it out when
-you start an existing account on an empty `--db`: there it counts as a rename,
-and reaches your other devices. `peers app restart` re-execs as the same
-identity.
+`USER_ID`/`SECRET_KEY` override it. `--name` is a new user's display name, and
+only applies on first boot. It never renames an account that has a name: started
+on an empty `--db`, the host goes by `--name` only until your profile syncs from
+another device. `peers app restart` re-execs as the same identity.
 
 ### The credential record
 
@@ -95,6 +94,19 @@ itself. Run the host under a supervisor that restarts it (systemd
 hand. The log line is
 `Key rotated; exiting so the next start uses the new key`. `peers keys rotate`
 reaches it once every anchor on record lists the new key.
+
+Before rotating, make sure the host can write to both the credentials file
+and its folder. When the host can replace the file, a full disk or a crash
+during a save leaves the last complete record intact. A file mounted into a
+container by itself may have to be written in place, without that protection.
+
+If a save fails, **keep the host running** while you fix the problem. Check
+the host log for `[key-rotation] Stored the new key` from this rotation.
+
+- If the save failed before that message, run the same rotation command again
+  before stopping the host. Only the running process holds the new key.
+- If the message appeared and the file is intact, restart the host to finish
+  the rotation. Running the command again would start another rotation.
 
 ## Pair instead of copying a secret
 
@@ -172,6 +184,11 @@ A machine-readable `READY {json}` line is printed on stdout when the host is
 up (`userId`, `deviceId`, `port`, `token`, `authFile`, `peerPort`, `webrtc`,
 `services`).
 
+The host stops, as on `SIGTERM`, once whatever reads its output is gone: the
+process that started it crashed, or a `| tee` ended. To run one that outlives
+its terminal, send its output to a file or a service manager's log instead of
+a pipe.
+
 ## Registering with peers-services
 
 A device needs an account token from `peers-services` before it can use the
@@ -244,7 +261,8 @@ within a few seconds of spawning counts as a failed start; restarts back off
 (2 s, 4 s, ... 60 s) and after five consecutive failures the host stops
 retrying, logs `[WebRTC] sidecar unavailable; continuing with WebSocket only`,
 and keeps running. A sidecar that ran healthily and then died is restarted
-with the counter reset.
+with the counter reset. So is one that stops responding: the host checks it every
+10 s, and kills it after three missed answers.
 
 Scope on loopback: two headless hosts on one machine exercise the signaling
 path, the datachannel state machine, and sync over `wrtc://`; they do not

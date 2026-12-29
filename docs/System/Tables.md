@@ -48,7 +48,7 @@ Values sent to another device or process aren't escaped yet, in any field, a top
 
 - `"__UNDEFINED"` arrives as `undefined`, and `"__DATE 2026-01-01"` as a `Date`. A `"__DATE …"` or `"__REGEXP …"` string that doesn't hold a valid one stays text.
 - Keys named `__this_ref` or starting with `__DOLLAR_`, and a first array element that starts with `__this_ref:`, don't arrive as written, and `__proto__` keys are dropped.
-- When another device's change to a row is merged, the row's other fields are decoded the same way, on the device that saved them too.
+- Text saved by editing a row that already existed is decoded the same way when another device's change to the row is merged, on the device that saved it too. Text saved when the row was created stays as written there.
 - A [signed table](../Packages/declaring-a-package#signed-tables) signs each row as other devices receive it, so text inside an object or array field is decoded when the row is saved, on the device that saved it too.
 
 So in a table that syncs, don't rely on text that starts with two underscores arriving as written.

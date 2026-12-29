@@ -140,6 +140,12 @@ again later: that list is published at the anchors it names.
 the same from a signed-in host. A contact adopts the new list, an empty one
 included, only after an anchor already on record publishes it.
 
+Your other devices take the new list when they sync. One that hasn't synced yet
+can still save your profile with the old list. A device that has the new list
+then asks the anchors, and if they publish the new one, puts it back on all your
+devices. If the anchors can't be reached, the list saved last stays: check it
+with `peers keys anchors list`.
+
 For a contact with no anchors yet, the first list must be authorized by that contact's
 identity key. Merely sharing an edited contact profile cannot add a recovery provider.
 

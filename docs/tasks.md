@@ -90,7 +90,7 @@ Click anywhere on a task's row to edit its title. Typing works like a document:
 | ⌘Enter or Shift+Enter | Edit the task's details right under its title (Escape or Shift+Enter goes back). On a new task, it saves the title first. |
 | ↑ / ↓ | The task above or below, keeping your place in the line |
 | ← at the start, → at the end | The end of the task above, or the start of the task below |
-| Backspace on an empty line | Remove it (an empty task with no subtasks, details, plan, discussions or comments is deleted) |
+| Backspace on an empty line | Remove it (an empty task with no subtasks, details, plan, discussions or comments is deleted). Held down to clear a title, it stops at the empty line: press it again to remove the line. |
 | ⌘I | Show or hide the side panel with the task's details |
 | ⌘P | Search |
 
@@ -113,8 +113,9 @@ the top level of another group (move it between groups from its details instead)
 Queued, Backlog, Done or Canceled), its due date, snooze, repeat, parent and group (click one to change
 it), its details, its subtasks with a box to add one, and its comments and logged time. The group
 chip, and the group's name at the top of the panel, list the groups you can write in: pick one to
-move the task there with its comments (a task with subtasks asks whether they go too, or stay
-behind as top-level tasks). The tasks it's under are listed at the top; click one to see its
+move the task there with its comments and logged time (a task with subtasks asks whether they go
+too, or stay behind as top-level tasks). Its [discussions](#discussions) can't go with it, so Tasks
+says so and asks before it moves. The tasks it's under are listed at the top; click one to see its
 details instead. The arrows in its corner open the task as the page. Drag the panel's left edge
 to resize it.
 
@@ -156,6 +157,9 @@ task each get their own.
   "via Tasks" (Tasks 0.33.45 and later).
 - **A task's discussions stay out of Threads' channel list,** its Catch up and its unread counts.
   They're in the task's group, and only the task shows them.
+- **They stay in their group.** Each message belongs to the person who wrote it, so Tasks can't copy
+  a discussion to another group. If you move the task to another group, its discussions don't show
+  there. Move it back and they show again.
 - **Comments written before** stay with the task, read-only, folded under **N earlier comments**.
 - **History** follows: the time logged to the task, its status changes, and **Log time**, which
   logs minutes to the task by hand.
