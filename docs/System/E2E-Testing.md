@@ -415,7 +415,8 @@ it("a row written on one device reaches the others", async () => {
   `isolation-smoke`. The owner's package saves a 2.5 MiB file through System Files,
   and the Reader's package reads it once the file's row syncs, downloading the contents
   from the owner. The Reader's save is refused (Writer needed), and the CLI saves and
-  reads bytes directly, as a screen does.
+  reads bytes directly, as a screen does. The owner also sends a file from their personal
+  space, and the Reader's device downloads it from the owner's.
 - `mirror.e2e.test.ts` installs [Mirror](../mirror.md) on two headless devices of one user
   and keeps a folder the same on both: a 6 MB file and nested folders, edits and deletions
   both ways (a deletion lands in `.peers/trash`), an edit on each side of a partition (one

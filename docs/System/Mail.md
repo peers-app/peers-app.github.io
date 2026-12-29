@@ -116,7 +116,8 @@ const { mailId, state } = await SystemMail(ctx).tools.send({
   Usually it's your own package's contract, so the recipient needs your package too. Until they
   have it, the mail waits on their device.
 - **`args`**: the tool's arguments. A mail is at most 64 KB once sealed, so send text and ids,
-  not files.
+  not files. To send a file, send its
+  [description](./Files.md#sending-a-file-to-another-person).
 - **`key`** identifies one mail to this person across your devices. Use a fresh key or include
   a revision for each new send. For ordinary mail, repeating a key while the mail appears in
   `status` returns its current state. After that, Peers can send it again with the same

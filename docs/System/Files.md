@@ -115,12 +115,71 @@ do {
 } while (offset < fileSize);
 ```
 
-On a device that doesn't have the file yet, a read downloads only the parts its range covers.
-So reading the first few bytes of a large file doesn't fetch the rest.
+A read downloads missing contents in 1 MiB chunks. Reading the first few bytes of a large
+file fetches the first chunk. A range that reaches or crosses a chunk boundary can also
+download chunks ahead of the range.
 
 A screen can't yet stream a file over 64 MiB, such as a long video, to a `<video>` or
 `<audio>` element: that needs a URL that serves ranges, which Peers doesn't provide. Up to
 64 MiB, `useFileUrl` works.
+
+## Sending a file to another person
+
+A file reaches the devices of its own context by itself. To send one to someone outside it, such
+as in a direct message, send them the file's description, and their device downloads the contents
+from yours.
+
+Sending, from a tool handler, with [System Mail](./Mail.md):
+
+```ts
+const { fileId } = await SystemFiles(ctx).tools.save({ name, mimeType, bytes });
+const file = await SystemFiles(ctx).tools.describe({ fileId });
+// Send `file` to the other person as an argument of your own tool.
+```
+
+The tool that receives it, in the recipient's personal space, adds the file and keeps its id in a
+[file field](../Packages/declaring-a-package#file-fields), with the sender's user id beside it. For
+a tool that [takes mail](./Mail.md#taking-mail), that's the caller:
+
+```ts
+if (!ctx.callerUserId) throw new Error("Missing sender");
+const { fileId } = await SystemFiles(ctx).tools.receive(file);
+await messages.save({ messageId, fromUserId: ctx.callerUserId, fileId });
+```
+
+In the recipient's personal space, read with the `fromUserId` you saved. A screen uses
+[`hostContract(SystemFiles)`](#from-a-screen). In a handler running for the recipient,
+use `SystemFiles(ctx)` in its place.
+
+```ts
+const video = await readWholeFile(
+  (input) => hostContract(SystemFiles).tools.read({ ...input, fromUserId }),
+  fileId,
+);
+```
+
+- `receive` checks that the description matches the file id and adds the file without its
+  contents. A read asks the recipient's connected devices for missing parts first, then the
+  sender's connected devices if you give `fromUserId`.
+- [`useFileUrl`](#from-a-screen) reads without `fromUserId`. It works when the recipient's own
+  devices can supply the contents. If you need the sender's copy, read as above and make the
+  URL from the bytes.
+- If no connected device can supply a missing part, the read fails as
+  [unavailable](#how-files-reach-other-devices). Try again later. Peers doesn't connect to
+  the sender or retry with them for you, and
+  [`ctx.connectToDevice`](../Packages/contracts#remote-tool-calls-across-devices) can't
+  connect to them either: it reaches only devices that share your package's context.
+- `fromUserId` works in the personal space only. In a group, share the file by saving it there.
+- `describe` needs Reader and refuses [kept files](#what-to-expect). Save a new copy with
+  System Files first.
+- `receive` needs Writer in a group and no role in the personal space. A screen can call it
+  only if its package declares System Files.
+- A tool that takes mail runs as the sender. With no role in the recipient's personal space,
+  it can call `receive` there but can't call `save`, `describe` or `read`.
+- A description takes about 46 bytes for each MiB of the file. A mailed call holds
+  [64 KB](./Mail.md#sending-mail) in all, enough to describe a file of several hundred MiB.
+- The sender must keep the file: once it's [unused](#what-to-expect) on their side, their devices
+  free its contents.
 
 ## What to expect
 
@@ -199,10 +258,11 @@ The list loads when you open the tab. Use **Refresh** to see changes, and **Prev
 A saved file's description syncs to the context's other devices with the rest of its data. Its
 contents download the first time a device reads it, from a connected device that shares the
 context and already has them: another of your own devices, or for a group's file a member's.
-Devices outside the context are never asked for a file's contents. Until the description
-arrives, a read on that device fails with "File not found". If none of the context's connected
-devices has the contents, the read fails with "this device doesn't have all of it, and no
-connected device sent the rest". Try again once a device that has it is online.
+Devices outside the context aren't asked for a file's contents, except the sender's when a read
+[names who sent it](#sending-a-file-to-another-person). Until the description
+arrives, a read on that device fails with "File not found". If a part is missing from every
+device asked, the read fails with "this device doesn't have all of it, and no connected
+device sent the rest". Try again once a device that has it is online.
 
 If a file is referenced again after this device freed its contents, reading it fetches the
 contents from another connected device that still has them. A device returning after months
@@ -232,6 +292,7 @@ the browser's storage. [`peers files`](./CLI.md#files) shows how much is stored.
   a file.
 - **[Using the contract from a UI](../Packages/declaring-a-package#using-the-contract-from-a-ui)**:
   `hostContract`, `useRows` and `useTool`.
+- **[System Mail](./Mail)**: calling a tool on another person's devices, to send them a file.
 - **[System HTTP](./HTTP)**: fetching from the web, to save what you fetch.
 - **[System Local Folders](./Local-Folders)**: access to a folder of the user's own.
 - **[`peers files`](./CLI.md#files)**: storage, collection and file lists from the CLI.
