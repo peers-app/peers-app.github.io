@@ -66,6 +66,10 @@ diagnostics but are not needed in normal lists.
 device, and host-specific sign out. The app version appears in the persistent
 Settings footer.
 
+A new name, there or on a new device's welcome screen, changes only the name. You can
+set it before the device has synced your profile: your anchors and earlier keys stay as
+they are on your other devices.
+
 ### Signing key
 
 The **Signing key** card on Identity → Account shows the current public key,
@@ -110,6 +114,13 @@ A device that still holds the old key shows **This device holds an old key**
 once an anchor has confirmed the new one. Pair that device again; the notice
 clears on its next start, once the device holds the confirmed key.
 
+To pair a desktop again, sign out first. Signing out deletes the signing key and
+keeps the local databases, with their key in the system keychain. Secrets stored
+only on that device, such as a package's device-scoped HTTP credential, are
+re-encrypted under the database key at sign-out, and under your new key when the
+device is paired. Synced secrets come from your other devices, already under the
+new key.
+
 `peers keys show` prints the key and the anchors. `peers keys rotate` does the
 same as the card. See [CLI](./CLI.md#keys) and
 [Key Registry](./Key-Registry.md#user-key-rotation).
@@ -118,7 +129,9 @@ same as the card. See [CLI](./CLI.md#keys) and
 
 The **Recovery email** card binds a mailbox at Peers Services. **Send rotation
 code**, then **Open session**, then **Rotate signing key** publishes the new
-key there. The session lasts about ten minutes. Without a mailbox, Peers
+key there. The session lasts about ten minutes. If the profile also lists an
+`https` anchor, open the session and then rotate from the **Signing key** card,
+which shows the document to place there. Without a mailbox, Peers
 Services refuses the write and the key on this device stays as it is, because
 every anchor on the profile must list the new key. If the signing
 key is lost and no mailbox is bound, there is no way back into the account.
@@ -154,9 +167,22 @@ identity key. Merely sharing an edited contact profile cannot add a recovery pro
 The key on your personal `Users` row is the key on record. The `anchors` on
 that same row are the places peers ask before they believe a different key.
 A new user with Peers Services configured starts with that service as the
-only anchor. With services off, the list is empty and a different key is
-never confirmed. A contact invite carries that list, and the new contact
-stores it with the key. That is the list later checks use.
+only anchor. When you sign in or recover an account on a device with no copy of
+your profile, it takes the anchor list Peers Services publishes for the
+account, so an account that moved to other anchors, or removed them all, stays
+that way. The device asks once it has started, so it doesn't wait on Peers
+Services, and has Peers Services as the only anchor until the answer comes,
+usually in well under a second. If Peers Services doesn't know the account or
+doesn't answer, the new device keeps that anchor until another device's
+profile syncs or you change the list.
+
+If you turn services on for a device whose stored profile never had a list,
+it also asks Peers Services. A list you set or sync while it waits stays in
+place, even if it names only Peers Services. Check the list with
+`peers keys anchors list` and change it with `add` and `remove`. With
+services off, the list is empty and a different key is never confirmed. A
+contact invite carries that list, and the new contact stores it with the key.
+That is the list later checks use.
 
 Your signature on the row covers your name and keys, not the anchor list.
 The list on record is the anchors' decision, not the row author's, so a peer
@@ -168,12 +194,13 @@ A handshake, or a profile row from another device, that presents a new key
 is checked against those anchors. One confirming answer and no veto accepts
 a rotation immediately: the previous key co-signed the new one. Anything
 else — a veto, no answer, or a new key nobody co-signed — leaves the old key
-in place. A row that tries to replace the anchor list at the same time keeps
-the list already on record; the rest of the row (name, picture) still
-applies. The list changes only when an anchor you already trust publishes the
-new list. A contact row that arrives with no anchors on record yet accepts
-the first list it is given with the key already on record; that is a trust
-decision made once, when the contact is added, the same as the key itself.
+in place. A new anchor list on the row has no say in that. Once the row's key
+is accepted, the list is judged by itself: it changes only when an anchor you
+already trust publishes the new list. If those anchors publish another list,
+the row keeps the list on record, and the rest of it (key, name, picture)
+still applies. If none of them answers, the row waits. For a contact with no
+anchors on record yet, Peers accepts the first list signed by the accepted
+key; that is a trust decision made once, the same as the key itself.
 
 A contact whose stored profile lists no anchors (one saved before anchors
 existed, or an account that removed them all) has no anchors to ask. For that
@@ -216,15 +243,35 @@ If nobody has contested the recovery, they adopt the new key.
 
 On a signed-out desktop, `peers keys email session --user <userId>` mails a
 code to the recovery mailbox, and the same command with `--code <code>` opens a
-session. `peers keys recover --user <userId>` then publishes the new key and
-signs this host in. `peers keys recover --user
-<userId> --manual` prints a document for an operator instead. A headless host
-is never signed out; see
+session. `peers keys recover --user <userId>` then publishes the new key at
+Peers Services and signs this host in.
+
+`peers keys recover --user <userId> --manual` prints a document for an operator
+instead, and signs this host in once one of the anchors in it lists the new key.
+Publish it at every anchor it lists. A signed-out host has no record of the
+account's anchors, so it copies the list from the document Peers Services has
+for the account now. If Peers Services is off or has no record of the account,
+add `--url` with the address of one of the account's `https` anchors, and the
+list comes from the document there.
+
+After sign-in, the command names the other anchors in the document that
+confirmed the new key. It leaves out Peers Services for a recovery by email,
+or the anchor that confirmed a manual recovery. If it lists any addresses,
+it also prints the document to publish at each one. Contacts refuse the new
+key and their 72-hour wait can't start while any anchor they check serves a
+document without it.
+
+A headless host is never signed out; see
 [Headless › Recovering a lost key](./Headless.md#recovering-a-lost-key).
+
 Groups do not follow the recovered key; a member invites the device again.
 Values wrapped under the lost key stay unreadable. The account screen shows
 the same notice, with **Contest** on your own account and **Accept the new
 key** for a contact.
+
+A desktop window that was open on the sign-in screen stays there after the
+recovery. Restart Peers to open the recovered account. Until then that screen
+can't sign in to another account, or to this one with another key.
 
 ## Signatures and encryption
 

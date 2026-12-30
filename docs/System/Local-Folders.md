@@ -265,8 +265,10 @@ Reader on the grant's group, with the signing key
 exist does not count as founder. The same-user check is what lets a synthetic
 `--folder` group id work before a `Groups` row exists.
 
-The manifest key is the SHA-256 of the block hashes joined by newlines. The
-partial file is `<root>/.peers/tmp/<key>.part`, preallocated to the total size,
+The manifest key is the SHA-256 of one line per block, in order: its hash, a
+space, its size and a newline. Sizes count because they place each block in the
+file, so a list with the same hashes and other sizes gets a partial file of its
+own. The partial file is `<root>/.peers/tmp/<key>.part`, preallocated to the total size,
 with `<key>.state.json` holding a received-block bitmap. A bit is set only
 after the partial file is `fdatasync`'d, so a crash cannot mark a block that is
 not on disk. A later `assemble` of the same block list resumes from that file.
@@ -283,7 +285,11 @@ applies `mtimeMs` and the low 9 mode bits, and writes the index rows from the
 manifest without hashing the file again.
 
 The job stays `running` while no peer can serve a block. If no block arrives
-for 10 minutes it ends with `error: "stalled"`. `cancelJob` and revoking the
+for 10 minutes it ends with `error: "stalled"`. If this device can't write a
+block (its disk is full, say), the job ends at once with the system's error, such
+as `ENOSPC: no space left on device, write`, and a later `assemble` of the same
+blocks resumes. Peers 0.35.12 and earlier keep asking the peers instead and end
+with `stalled`. `cancelJob` and revoking the
 grant abort the job and leave `.part` in place. `getJob` on a finished assemble
 returns `{ bytesPulled, bytesReused, sources }`: bytes received from peers (each
 block counted once, even if it arrived twice), bytes copied from this

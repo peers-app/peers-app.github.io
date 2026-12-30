@@ -74,7 +74,7 @@ Saving under a previously deleted id restores it with normal priority. `Persiste
 
 When `isSecret: true`, new or changed values are encrypted via `rpcServerCalls.encryptData` on the **server** path (not on a thin multi-process client that only proxies SQL). In single-process bundles (for example the PWA), encryption runs in-process when applicable.
 
-Secret values are stored encrypted at rest and are **never decrypted into the UI**. The detail screen shows a masked field, and decryption only ever happens on the server/main process (see **Copy Value** below).
+Secret values are stored encrypted at rest and are **never decrypted into the UI**. The detail screen leaves a secret's field empty, and decryption only ever happens on the server/main process (see **Copy Value** below).
 
 ## Variables screen (UI)
 
@@ -87,7 +87,7 @@ The **Variables** screen lists pvars, with a filter above the list:
 
 On the detail screen, a text value is edited as plain text and saved exactly as typed. It isn't markdown, so `_`, `*`, backticks and backslashes stay as they are; the description is markdown. A value that isn't text (a number, a boolean, an object) is shown read-only.
 
-To turn a secret into plain text, untick **Is Secret** and replace the encrypted text with the value you want. If you leave the encrypted text unchanged, saving is refused and the secret stays as it is. If the variable has no value, you can untick **Is Secret** and save it as is.
+A secret's value isn't shown, so its field starts empty. Type a value to replace the secret, or leave the field empty to keep it: saving another change, such as the name, keeps the value stored at that moment, even one set elsewhere while the screen was open. To turn a secret into plain text, untick **Is Secret** and type its value again. Until you do, saving is refused and the secret stays as it is. If the variable has no value, you can untick **Is Secret** and save it as is. If **Is Secret** was changed on another device or screen after you opened the variable, a value you typed isn't saved: open the variable again to see the change, then enter the value.
 
 ### Copy Value
 

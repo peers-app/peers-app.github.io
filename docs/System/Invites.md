@@ -122,6 +122,10 @@ kind.
 Each person can ask once through an approval link or profile code. To ask again after a
 denial, they need a fresh link or code.
 
+Peers tells people apart by user ID and key together. Someone who asks under another
+person's user ID doesn't use up that person's request: you see two requests, and denying
+one leaves the other.
+
 The blue count on the tab bar's **Use Invite** shortcut shows how many invites need your
 answer. Select it to open Activity. When none need an answer, it opens the page for pasting
 or scanning an invite. **Use Invite** in the network status popover always opens that page.
@@ -176,6 +180,12 @@ the same pending link again also retries it safely.
 A reply sent directly or through the mesh counts as delivered only when one of
 the recipient's devices signs for it. Otherwise it goes to the mailbox or stays
 `queued`.
+
+If a device can't save an invite or reply, it leaves the message in the mailbox
+so another device can handle it. Once you've freed up space or fixed the problem,
+wait for the next sync or run `peers invites sync`. If a join request is still
+missing after your devices have synced, ask the person to open the link again
+while it's valid.
 
 A join request can't add a group to your list. Your devices ignore requests for
 links someone else issued, even if you're an Admin. If you
@@ -233,12 +243,21 @@ confirm.
   when it is signed with the key the invite names for the other person. Holding a link or
   code lets someone use it for themselves; it doesn't let them answer someone else's
   request, even under that person's user ID. The one exception is a one-off link nobody
-  has used yet, which whoever holds it can turn down.
+  has used yet, which whoever holds it can turn down. A request or invite that waits on
+  your answer is only yours to accept: the person who sent it can't accept it for you.
+- An answer also says which device it came from, and nothing proves that part. If your device
+  knows the ID as someone else's, such as a member of one of your groups, the invite goes
+  through but the device isn't recorded as the sender's.
 - Someone who asks to join under the user ID of a contact, a member, or anyone with a profile
-  in the group is admitted only with that person's key, or with a new key
+  in one of your groups is admitted only with that person's key, or with a new key
   that person's [anchors](./Identity.md#how-peers-decide-which-key-is-yours) confirm. Holding
   a link doesn't let anyone take over another member's place in the group. A person who
   recovered a lost key can join through a link once your device accepts their new key.
+- An invite proves which key its sender holds, not that the user ID in it is theirs. When your
+  device already knows that user ID, as a contact or as a member of one of your groups, accepting
+  the invite is refused unless the key is that person's, or a new one their anchors confirm. The
+  same goes for an answer to your own invite. Nothing is saved, and a request or invite that was
+  waiting in **Activity** stays there.
 - Accepting an invite leaves the new contact at the default trust, New User for
   their first week and then Known, unless you pick a level. Trust is always a
   local decision.

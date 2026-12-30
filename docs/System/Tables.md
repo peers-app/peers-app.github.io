@@ -157,11 +157,13 @@ Verification also accepts the pre-canonical (insertion-order) form, so rows sign
 
 ### Placeholders never overwrite
 
-A device often learns of a user before it has that user's signed row: a connection handshake, an invite identity, or a join approval carries only `userId` and public keys. Those are written as **unsigned placeholders** with `save(user, { weakInsert: true })`, which gives the change a near-zero timestamp so any real write wins last-write-wins.
+A device often learns of a user before it has that user's signed row: a connection handshake, an invite identity, or a join approval carries only `userId` and public keys. Those are written as **unsigned placeholders** with `save(user, { weakInsert: true })`, which gives the change a near-zero timestamp so any real write wins last-write-wins. With `restoreIfDeleted`, a placeholder for a deleted row is timed just after the delete instead: it replaces the delete, and any real write made since still wins.
 
 `weakInsert` alone only protects the *insert* case. `UsersTable` therefore also marks every unsigned weak save `insertOnly` (an `ISaveOptions` flag): if a row for that user already exists, the save returns it untouched instead of updating it. The decision is made inside the data source's serialized write path, not by the caller's earlier `get`, because the owner's signed row can land in between (a sync apply, or the owner's own device copying its identity into a group) and a plain update would replace it with an unsigned snapshot carrying a fresh timestamp that then out-votes the signed row on every device. The visible symptom of that race was remote contract calls failing with `unverified caller identity` even though the caller was a group member.
 
 Each user's own device writes its **signed** row into every group it belongs to with a normal (non-weak) timestamp, so members always end up holding the verifiable record.
+
+In your personal context, `signAndSave` on `Users` saves only the fields that changed, so a name entered on a new device before your profile has synced changes only the name. In a group it saves the whole row.
 
 ## Reactivity and `dataChanged`
 

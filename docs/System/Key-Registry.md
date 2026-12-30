@@ -45,10 +45,10 @@ answer for that long, or for the shortest `max-age` it was given.
 
 A peer resolves a new key against the anchors **already stored** for that
 user (the on-record list, on the personal `Users` row). A list that arrives
-with the new key is ignored. So is a synced `Users` row that tries to change
-`publicKey` or `anchors` for someone else: the row is not written until the
-anchors on record confirm the key, and a replacement anchor list is never
-taken from that row.
+with the new key has no say in whether the key is accepted. A synced `Users`
+row that changes someone else's `publicKey` is not written until the anchors
+on record confirm the key. A new list on that row is then judged by itself, by
+the rule for anchor lists at the end of this section.
 
 Each anchor answers in one of three ways:
 

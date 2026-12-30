@@ -53,7 +53,8 @@ const receiveLetter = defineTool({
   claim. Don't grant access on that id alone.
 - **Write by your own ids, so a repeat does nothing new.** Mail is delivered at least once.
   Two of the recipient's devices can receive the same mail before either learns that the other
-  handled it. If a device restarts during a call, it may run your tool again.
+  handled it, and a person can accept a sender on two devices before those sync. If a device
+  restarts during a call, it may run your tool again.
 - **It runs in the recipient's Personal.** That's where your package's tables are written. A
   package that takes mail is installed in Personal like any other.
 - **`minTrust`** (optional) sets how much the recipient must trust the sender for the mail to
@@ -81,9 +82,14 @@ return {
 
 It takes the same fields as [`notify`](./Notifications.md#sending-notifications-from-a-package),
 without `recipientUserIds` and `once`, and the recipient's settings decide how loud it is,
-including their setting for that person. Declare `notification` in the tool's output schema.
-Withdraw it later with `retractNotifications` and the same `key`, as for any notification your
-package sent.
+including their setting for that person. Peers refuses a notification that names recipients or
+sets `once`: the mail counts as handled, and the recipient isn't notified. Declare `notification`
+in the tool's output schema.
+
+One mail makes one notification, even when two of the recipient's devices take it or your tool
+runs for it again. Each new mail makes its own, also when it has the same `key` as an earlier
+one, such as a key for the whole conversation. Withdraw them later with `retractNotifications`
+and that `key`, as for any notification your package sent.
 
 ## Sending mail
 
@@ -183,7 +189,8 @@ to `TrustLevel.NewUser`, so a new contact's mail runs in their first week rather
 A request runs by itself once the sender's trust reaches the tool's `minTrust`, whether someone
 sets a level or the week runs out, as long as it hasn't expired by then. The device that received
 it checks every few minutes, so a request that arrived on a laptop that then sleeps waits for the
-laptop.
+laptop. Accepting the sender on another of the recipient's devices runs the request there instead,
+if that device has your package and the mail wasn't sent to the laptop alone.
 
 Setting `minTrust` to `TrustLevel.Unknown` lets a stranger's call run immediately. Until
 the recipient knows that person's key, their user ID and name are claims in their

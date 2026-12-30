@@ -217,8 +217,11 @@ The tabs are:
 - **Folders** — the folders on this computer the package may use
   ([Local folders](../System/Local-Folders.md)).
 
-Pinned devices keep their active version even when new stable or beta versions sync in, until that
-version is [deleted](#old-versions-are-deleted).
+Pinned devices keep their active version even when new stable or beta versions sync in, or the
+group selects another version, until that version is [deleted](#old-versions-are-deleted). A device
+that ran the group's version when you pinned it goes back to following the group once you remove
+the pin. It moves to the group's version the next time Peers starts, or when a change to the
+package syncs.
 
 ## Multi-device testing
 

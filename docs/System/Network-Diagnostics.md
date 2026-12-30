@@ -375,10 +375,16 @@ protocol discovery and sync continue.
 In a shared group, current senders also attach signed device info. A receiver can accept an
 unmet device when the group's verified authority counts its owner as a member with the same
 signing key and a role above None. The device ID and signature must verify, and its account
-keys must match any identity the receiver already knows for that user. Replies and follow-up
-signaling use the member's account encryption key.
+keys must match any identity the receiver already knows for that user. The device ID must not be
+another user's, by the receiver's own record of the device or by a row its owner signed in any
+group on the receiver. Replies and follow-up signaling use the member's account encryption key.
 New members and new devices can therefore connect through Peers Services, including over
 WebRTC when a device has no WebSocket listener, without first meeting directly.
+
+A device the receiver already knows is held to its owner's current role: once the owner is
+removed from the group, or has role None, the receiver refuses the device's messages in that
+group and sends it none. In your personal context, only your own devices and those of an account
+you trust as Self are heard.
 
 Same-account devices also start shared-group sync from the personal `Groups` list, even
 when the new install's group database is still empty. That lets the first peer pull
@@ -394,9 +400,10 @@ Two log messages identify older or unsuccessful bootstrap attempts:
   the receiver could not validate a preexisting device row or a fresh signed same-account
   or counted-member identity. In a group this can still happen with an older sender that
   omits device info, or when the sender's owner is not a counted member with the presented
-  key (including a removed member or role None). A public group's default role does not
-  qualify an unknown device. Invalid device signatures and conflicting identity keys are
-  also refused, with source-identity validation errors.
+  key (including a removed member or role None, even if the receiver knows the device). A public
+  group's default role qualifies a known device, but not an unknown one. Invalid device
+  signatures and conflicting identity keys are also refused, with source-identity validation
+  errors.
 
 If either message repeats between same-account devices, confirm both devices run a build
 with fresh-device bootstrap, that both signed in to the same user ID and keys, and that an
@@ -580,6 +587,10 @@ reachable; a PWA needs WebRTC and must wait for the sidecar to recover. Look for
   identifies whether this device was dialing or answering and counts the frames it observed.
   Zero frames received means this device received no frames before the deadline; compare
   both devices' logs to investigate where communication stopped.
+- Desktop and headless hosts also close an incoming WebSocket that hasn't authenticated
+  20 seconds after it opened. The log line
+  `[WebSocket] Handshake with a device at <address> stalled: …` gives the address it came from.
+  With zero frames received, it may not be a Peers device at all.
 - `[WebRTC] Couldn't admit <deviceId> (<connectionId>): …` means the devices authenticated, but
   this device failed while setting the connection up; the error says why. It closes the
   connection, so the devices can connect again.

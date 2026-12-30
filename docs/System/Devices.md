@@ -50,6 +50,8 @@ reconnect directly, even while Peers Services is unavailable. If a device moves 
 changes its address, Peers can find it through another connected device or Peers Services.
 A device answering at an address must still prove it is the device expected. A connection from
 another account that gives the ID of one of your devices, or of a group member's, is refused.
+If Peers doesn't know yet whose ID it is, a connected device keeps its place when another account
+gives the same ID, unless it's your own device that connects.
 The phone app publishes no addresses; connecting to it needs another connected device or Peers
 Services to relay the connection setup.
 

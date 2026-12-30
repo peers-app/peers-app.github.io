@@ -36,6 +36,8 @@ People is a relationship directory, not an address book of raw identifiers.
 Rows show whether someone is a contact or known through shared groups. User IDs
 stay hidden unless duplicate display names need a short discriminator. Peers
 does not create unsigned placeholder contacts from an ID; use a signed invite.
+Open anyone in the list, contact or not, to see their profile. You set how far you
+[trust](#trust) someone once they're a contact.
 
 ## Your profile QR
 
@@ -61,6 +63,12 @@ Links opened on a device where Peers is installed go straight to this screen.
 See [Invites](./Invites.md#opening-an-invite-link) for what happens when a link
 is opened elsewhere.
 
+## A contact's details
+
+Open a contact under **Identity → People** to see their name, user ID and keys, and to set how far
+you [trust](#trust) them. The name and keys come from the profile they signed, so only they can
+change them.
+
 ## Inviting a contact to a group
 
 Once someone is a contact, they can be invited into any of your groups directly
@@ -68,10 +76,9 @@ with no new link: see [Groups](./Groups.md#joining-a-group).
 
 ## Remove a contact
 
-Open the person under **Identity → People** and choose **Delete** from the menu beside
-**Save**. Peers forgets them on all your devices, along with the trust level you gave them. If
-you still share a group, they stay in it and on your people list as a group member: take them out
-of a group from that group's members.
+Open the person under **Identity → People** and choose **Delete**. Peers forgets them on all your
+devices, along with the trust level you gave them. If you still share a group, they stay in it and
+on your people list as a group member: take them out of a group from that group's members.
 
 ## Trust
 

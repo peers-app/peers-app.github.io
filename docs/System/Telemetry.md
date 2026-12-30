@@ -15,6 +15,10 @@ A metric is kept per minute, hour and day, with counts, sums, averages and perce
 the lines it came from: logs are kept for a week, minute rows for two days, hour rows for 90 days
 (30 on the PWA), and day rows indefinitely.
 
+If the device's clock is set to another time, metrics and alerts go on from the new time, adding
+to what the hour and day it moves to already hold. What was measured before the change stays at
+the time the clock gave then. A change of up to a minute and a half is waited out.
+
 If the telemetry database is damaged, Peers replaces it with a new, empty one at startup, and
 logs where the old one went:
 
@@ -123,7 +127,7 @@ See [Contracts at a prompt](CLI.md#repl).
 | --- | --- |
 | `readLogs` | Stored lines, newest first. Filter by level, source, package, group, process, event, trace, words or time. Pass `after` (a `logId`) to follow new lines, oldest first, or `before` to page back. |
 | `clearLogs` | Delete this device's stored lines. Metrics stay. |
-| `ingestLogs` | How Peers' own window on this device stores the lines it logs. Packages and other devices can't call it. |
+| `ingestLogs` | How Peers' own window on this device stores the lines it logs. A line without a level, a time and text is skipped, and `ingested` counts the ones taken. Packages and other devices can't call it. |
 | `listMetrics` | Every metric this device has: kind, unit, labels, series, when it last had a value. |
 | `queryMetric` | A metric over time: per `minute`, `hour` or `day` (chosen from the range unless you say), `count`, `sum`, `avg`, `min`, `max`, `last`, `p50`, `p90`, `p95`, `p99`, kept apart by the labels in `groupBy`, and with `histogram: true` the whole range's histogram. `where` keeps only the series whose labels equal its values; `exclude` leaves out those whose labels equal all of its values, as in `exclude: { contract: "System Telemetry" }` to leave out a monitor's own reads. |
 | `readSpans` | The latest contract calls, or only the slow (a second or more) and failed ones, which are kept a day. Filter by contract, provider, caller or trace. |
@@ -176,6 +180,10 @@ definitions.
 | `mesh.attempt.duration`, `mesh.attempt.failures`, `mesh.lost`, `mesh.episode.duration` | Connection attempts, failures by reason, lost connections, and how long reaching every device took. |
 | `rpc.retries` | Calls retried after a timeout or an error. |
 
+Log lines from a package's provider count in the `logs.*` metrics, by package. They don't count
+in Peers' other metrics, even when they use an event such as `sync.finished`. Your own metric
+definitions can still match those lines.
+
 ## Logging data
 
 In Peers host code or a package provider, pass an object to `console.log` to record
@@ -209,7 +217,8 @@ log the fields a metric needs in a small, JSON-serializable object. Log an error
 message as fields if the metric needs them, since a sandboxed provider logs an `Error` as text.
 Keep each provider `console` message, including its fields, comfortably below 8,192 characters.
 Messages that exceed the output limit arrive as shortened text and lose their structured fields.
-Package screens' console output is unavailable in Monitoring.
+For warnings and errors from a package screen, look for `[Package name screen]` in the host's
+logs. These messages arrive as text without a package ID or structured fields.
 
 ## Metric definitions
 

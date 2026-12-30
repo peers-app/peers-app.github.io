@@ -115,7 +115,8 @@ it), its details, its subtasks with a box to add one, and its comments and logge
 chip, and the group's name at the top of the panel, list the groups you can write in: pick one to
 move the task there with its comments and logged time (a task with subtasks asks whether they go
 too, or stay behind as top-level tasks). Its [discussions](#discussions) can't go with it, so Tasks
-says so and asks before it moves. The tasks it's under are listed at the top; click one to see its
+says so and asks before it moves. Moving a task takes it out of its group, so you can't move one
+from a group where you can only read. The tasks it's under are listed at the top; click one to see its
 details instead. The arrows in its corner open the task as the page. Drag the panel's left edge
 to resize it.
 
@@ -301,6 +302,11 @@ that isn't one of its days (a task completed on a Tuesday), goes to the first of
 week that many weeks on. With no day chosen, a weekly repeat keeps the weekday it counts from. A
 monthly repeat on a weekday of the month (**Monday of week 2**) skips as many months as it says,
 as one on a day of the month does.
+
+A monthly repeat set to **After Due Date** on the 29th, 30th or 31st goes to the last day of a month
+that has no such day, then back to its own: 31 January, 28 February, 31 March. A yearly one on
+29 February does the same until the next leap year. Picking a due date starts it again from that
+day. One set to **After Completed** counts from the day you complete it, whatever day that is.
 
 **Undoing a completion** (its bullet in the outline's **Done** view), or a cancel, puts the task
 back In Progress with the due date it had before, worked out from the schedule. A repeat set to **After

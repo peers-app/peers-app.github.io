@@ -306,7 +306,8 @@ peers keys contest --pending <publicKey>
 peers keys email session --user <userId>  # signed out, key lost: mail the code
 peers keys email session --user <userId> --code <code>
 peers keys recover --user <userId>       # publish a new key and sign in
-peers keys recover --user <userId> --manual
+peers keys recover --user <userId> --manual  # print a document for an operator to publish
+peers keys recover --user <userId> --manual --url https://example.com/.well-known/peers-identity.json
 peers keys anchors list
 peers keys anchors add --url https://example.com/.well-known/peers-identity.json
 peers keys anchors remove --url https://example.com/.well-known/peers-identity.json
@@ -327,11 +328,18 @@ peers-services, which an operator seeds. `peers keys email unbind`
 removes the mailbox. `peers keys contest --pending` objects to a recovery
 with the key this host still holds. `peers keys recover --user` runs on a
 signed-out desktop after a recovery-email session for that user, or with
-`--manual` after an operator has published the document; a headless host is
-never signed out (see
+`--manual`, which prints a document and waits until one of the anchors in it
+lists the new key. The command asks Peers Services which anchors the account
+has. If Peers Services is off or has no record of the account, name one of its
+`https` anchors with `--url`. A headless host is never signed out (see
 [Headless › Recovering a lost key](./Headless.md#recovering-a-lost-key)).
-Groups need a new
-invite, and secrets wrapped under the lost key stay unreadable.
+After sign-in, the command names the other anchors in the document that
+confirmed the key. It skips Peers Services after email recovery or the
+confirming address after `--manual`. Different paths or queries on the same
+site can point to separate `https` documents. If the command names any
+anchors, it also prints the document to publish there. Contacts refuse the
+new key while any anchor they check serves a document without it. Groups
+need a new invite, and secrets wrapped under the lost key stay unreadable.
 `peers keys anchors add` and `remove` publish the full list at the anchors
 already on record. If none are on record, Peers publishes the list at the
 anchors it names. An `https` anchor must already serve that list.
@@ -728,7 +736,7 @@ member, so a group only you were in can't come back.
 
 | Flag | Description |
 | --- | --- |
-| `--role <role>` | `reader`, `writer`, `admin`, `owner`, or a number. Default `writer` for invites |
+| `--role <role>` | `reader`, `writer`, `admin`, `owner`, or a number. Default `reader` for `peers groups invite`; for `peers invites approve`, the role the link offers |
 | `--mode <mode>` | Link mode: `approve` (default) or `open` (auto-admit) |
 | `--uses <n>` | Link uses: `1` or `unlimited` (default) |
 | `--expires <duration>` | Lifetime such as `30m`, `12h`, `7d` |

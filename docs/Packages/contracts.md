@@ -315,7 +315,8 @@ tables, observables, and event subscriptions remain local.
 exists, and through the Peers mesh otherwise, relayed by other devices. A relayed call is
 refused with `Payload Too Large` when its encoded request exceeds 64 KB, so keep the arguments
 of a call that may be relayed small and put bulk data in results. Each call picks its route
-when it starts.
+when it starts. A direct connection from another account than the one your device list or the
+group's names for the target isn't used, even if it gives the target's device ID.
 
 **Asking for a direct connection.** Calls never open connections themselves. Before a run of
 calls that moves a lot of data, ask for one:
@@ -563,8 +564,10 @@ If a package needs a newer version of Peers, update Peers to use it.
   the switch, and anything sent while the package is off, aren't delivered. When you turn the
   package back on, it can send events from `pkg.onStart` before your subscription resumes.
   An update starts the new version's worker when there's a subscriber to an in-memory
-  observable or to an [event that needs the worker](./declaring-a-package#events). That way,
-  values and events from `pkg.onStart` or a timer keep arriving without a call. If startup
+  observable, to a table whose changes Peers doesn't serve without the worker
+  ([Calls Peers serves without the worker](./declaring-a-package#calls-peers-serves-without-the-worker)),
+  or to an [event that needs the worker](./declaring-a-package#events). That way, values,
+  changes and events from `pkg.onStart` or a timer keep arriving without a call. If startup
   fails, subscribers miss in-memory values sent during startup and any events sent then
   that need the worker. Events bound with [`autoEmit`](./declaring-a-package#auto-emit) can
   still arrive.

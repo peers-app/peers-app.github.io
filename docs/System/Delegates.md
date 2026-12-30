@@ -200,7 +200,8 @@ try {
   the globals, and `groups()` lists those groups. Each call there is checked against that
   group's grant and the person's role in it. A table or tool the code saved in a variable before
   the move is closed: get it from its global again. A later run carries on in the group the last one
-  moved to, and `use()` goes back. `session.groups()` and `session.use(group)` do the same from
+  moved to, and `use()` goes back. A move still loading when a run stops or fails is dropped, so
+  the session stays where it was. `session.groups()` and `session.use(group)` do the same from
   the package's own code, and a run's result says which group it ended in (`group`). Consume
   System Delegates too; without it, or on a Peers version before this, the session stays in the
   package's group.

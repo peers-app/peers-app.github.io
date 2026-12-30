@@ -190,8 +190,11 @@ text itself, even one starting with `$`, so a value a user or another member typ
 what a filter reads. To compare with another field of the same row, name it with `$col`:
 `{ readAt: { $lt: { $col: "updatedAt" } } }`. Any other object or a list as a value is refused.
 `null` as the value means the field is unset: `{ readAt: null }` and `{ readAt: { $eq: null } }`
-match rows without a value, `{ readAt: { $ne: null } }` matches rows that have one, and a `null`
-in an `$in` or `$nin` list counts the rows without a value in or out.
+match rows without a value, and `{ readAt: { $ne: null } }` matches rows that have one. `$ne` and
+`$nin` match the rows without a value too, unless what they rule out includes `null`:
+`{ tag: { $nin: ["work"] } }` lists the untagged rows, and `{ tag: { $nin: ["work", null] } }`
+doesn't. `$in` matches them only with a `null` in its list. In an
+[`any` field](#schemas-in-the-manifest), filters and sorts see only values that are text.
 
 `save` parses
 the row with the schema first, so defaults apply and an invalid row is rejected in the package.
@@ -200,7 +203,8 @@ the default, and reads leave unset fields out ([Empty values](#empty-values)). `
 to the row as stored. Its second argument accepts these options, enabled by setting them to `true`:
 
 - `weakInsert`: seed a default row that yields to any real write, even an older edit from another
-  device that hasn't synced yet. It has no effect when updating an existing row.
+  device that hasn't synced yet. It has no effect when updating an existing row. With
+  `restoreIfDeleted`, the row replaces the delete and yields to any real write made after it.
 - `insertOnly`: create the row if missing; otherwise leave it untouched and return the stored row.
   Combine it with `weakInsert` when seeding defaults.
 - `saveAsSnapshot`: reset the whole row to this value, replacing earlier field changes from other
@@ -589,8 +593,9 @@ keep the data, the new version copies it once, on each device:
   simply stops providing that contract. A tool on the package's main contract can't be removed
   once a stable release freezes that contract, only replaced by a stub.
 - **Parse old rows leniently.** Rows read in the UI and sent to a tool come in their stored
-  form: an `any` field (a `z.record`, for one) is JSON text, and an empty field can be `null`.
-  Give the copy tool a schema that drops `null`s, parses JSON text, and coerces dates
+  form: an object in an `any` field (a `z.record`, for one) is JSON text in rows an earlier
+  release of Peers saved and an object in newer ones, and an empty field can be `null`. Give the
+  copy tool a schema that drops `null`s, takes an object or its JSON text, and coerces dates
   (`z.coerce.date()`).
 - **Copy into read-only tables through a tool.** A table whose class refuses consumers' saves
   ([read-only to its consumers](#overriding-table-methods)) takes the copy through a tool of
@@ -917,10 +922,16 @@ you write zod, and models and the Contract Catalog get JSON Schema generated fro
   (`z.object({}).passthrough()`) is opaque: its entry has no `fields`, and any keys pass.
 - Some schemas are described by type only: records (`z.record`), unions of objects, tuples,
   lazy schemas, a value inside a transform or a preprocess, and arrays of arrays.
-- In a table row, a field described by type only is an `any` field. Storage keeps an object in
-  one as its JSON text, and reads hand that text back, not the object. For a map in a row, such
-  as item names to numbers, use `z.object({}).catchall(z.number())`: it's an `object` field,
-  so it reads back as an object.
+- In a table row, a field described by type only is an `any` field, and so is a `z.union`, even of
+  numbers. A read returns its value as it was saved, whether that's an object, a number or text.
+  Filters, sorts and [indexes](#indexes) see only its text values. For example, `{ level: 2 }`
+  can match the text `"2"` but misses the number `2`. In queries, non-text values count as unset
+  for an optional field and as the default text (usually `""`) for a required field. Give fields
+  you query by a type, such as `z.number()`. Rows saved by an earlier release of Peers keep the
+  text they were stored as, such as an object's JSON
+  ([Tables](../System/Tables.md#values-in-object-and-array-fields)). For a map in a row, such as
+  item names to numbers, use `z.object({}).catchall(z.number())`: it's an `object` field, so it
+  reads back as an object in every row.
 - The IR can't say that an array's elements may be empty, and then lists no enum values for
   them. For now, avoid `null` or `undefined` elements and arrays of arrays in table rows and tool
   inputs: the Runtime refuses them even where the schema allows them.
@@ -1168,8 +1179,8 @@ await refreshSchedule.loadingPromise; // wait until the background write settles
   `await readPackageVar(v)` rereads storage and rejects read failures. Both retain the variable's
   value type. These helpers operate on package variables, and apply no observable schema;
   validate the value before writing when needed.
-- `v.delete()` clears the stored value and goes back to the default. A stored `null` also reads
-  as the default.
+- `v.delete()` clears the stored value and goes back to the default. Writing `null` or
+  `undefined` does the same. A screen that declares the variable reads its own default then.
 - The variables are the package's own: the Runtime prefixes each name with the package's id,
   so they never clash with another package's. They aren't part of any contract; to share a value,
   expose an observable instead.
@@ -2540,13 +2551,12 @@ host.dispose();
   or `undefined`. A direct save refuses `null` for these fields. Use the UI's client to test
   how your schema handles empty fields and defaults.
 
-  Filters are equality (`{ feedId }`) and `$in` (`{ status: { $in: ["running", "paused"] } }`);
-  a filter with other operators (`$or`, `$matchWords`) fails rather than guess. Equality to
-  `null` or `undefined` matches omitted optional fields, as in host storage. Paging and `sortBy`
-  work; other query options, including text search, fail explicitly. A method your class hides
-  with `@tableMethod({ private: true })` refuses UI calls, as the host does, and hiding `list`
-  stops `dataChanged`. Method levels aren't checked, and methods you add aren't served yet: test
-  those through the table's class directly.
+  Filters take [the same operators](#tables) and match the rows a stored table would, in an
+  [`any` field](#schemas-in-the-manifest) too. Paging and `sortBy` work; other query options,
+  including `skipPast` and text search, fail explicitly. A method your class hides with
+  `@tableMethod({ private: true })` refuses UI calls, as the host does, and hiding `list` stops
+  `dataChanged`. Method levels aren't checked, and methods you add aren't served yet: test those
+  through the table's class directly.
 - **Filtered `dataChanged` subscriptions** support [all filter keys](#filtered-subscriptions) on
   [tables Peers reads directly](#calls-peers-serves-without-the-worker). Updates include
   `changedFields`. Set `withPrevious: true` to get the previous row too. Saving the same row
@@ -2556,10 +2566,9 @@ host.dispose();
 
   When reads go through the worker, `where` tests the row your class returns from `dataChanged`.
   Updates omit `changedFields`. If you use `whereBefore`, `changed`, `leaving` or `withPrevious`,
-  the subscription's `ready` resolves to `false` and the mock logs why. On these tables the mock
-  can still send an unchanged save. It also checks `on` and `source` against the event your class
-  returns. Test in the running app if you rely on skipping unchanged saves or if your class
-  changes `op` or `source`.
+  the subscription's `ready` resolves to `false` and the mock logs why. As in Peers, `on`,
+  `source` and skipping an unchanged save go by the stored change, before your class sees it, so
+  a class that changes `op` or `source` doesn't change which subscribers get the change.
 - **Tools** answer with the fakes you pass, given the input as the tool's schema parses it. A
   tool without a fake fails when called, and a private tool refuses UI calls, as the host does.
   Access levels aren't checked.

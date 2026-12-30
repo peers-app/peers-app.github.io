@@ -67,6 +67,8 @@ Admin or Owner's device:
 - The joiner receives the group record, Admin+ seed memberships, their own signed membership,
   the approver's identity, and the group encryption secret boxed to the joiner's key. Accepting
   an invite also restores a group you previously [removed](#removing-a-group).
+- The approval introduces up to 20 people with the Admin role or higher, including
+  the approver. You'll see the rest of the group after your first sync.
 - After import, the joiner opens a targeted connection to the approver in that group context.
   Signaling encrypts to the approver's user box key, so the group secret is not required for
   this first hop.
@@ -81,6 +83,15 @@ changes reach it through sync, which checks each signature. An invite that names
 group keys from the group you have is refused with *Group approval does not match the group
 you already have*, and so is one whose secret doesn't match its group. A refused invite
 changes nothing, and your stored group secret is kept.
+
+An approval also carries signed profiles of the group's members, as the approver's device has
+them. They only fill in what your device is missing: a signed profile you already have for
+someone stays, and one under a key your device doesn't accept for that person is left out
+without stopping the join. The approver's own key has to be the one on record for them, or
+one their [anchors](./Identity.md#how-peers-decide-which-key-is-yours) confirm. Otherwise the
+approval is refused, and nothing of the group is added. The key on record is the one on your
+contact for that person. For a fellow member who isn't a contact, it's the one your groups with
+them have.
 
 From the CLI: `peers groups invite <groupId> <userId>`, `peers groups invite <groupId> --link`,
 and `peers groups join <token>`. See [CLI](./CLI#peers-contacts-peers-groups-peers-invites--invites).
@@ -263,6 +274,9 @@ becomes available.
 Conflicting changes signed in the same millisecond also stay parked; saving the intended state
 again resolves that conflict.
 If a save reports that the record changed while signing, review the latest state and save again.
+If Group details reports that a change made on another device hasn't reached this group yet, wait
+for it to sync and save again: saving sooner would sign the group's earlier settings over that
+change.
 
 Readers can view group data and update their own profile and device information.
 When a Reader becomes a Writer, changes already stored on their devices sync to the group too.
