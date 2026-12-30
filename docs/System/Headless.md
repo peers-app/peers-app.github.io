@@ -193,7 +193,7 @@ a pipe.
 
 A device needs an account token from `peers-services` before it can use the
 mailbox (store-and-forward for invites while the other party is offline). On
-the desktop and PWA the welcome screen asks for it; a headless host asks with
+the desktop and PWA that happens after the welcome screen; a headless host asks with
 `--register-services` (or `PEERS_REGISTER_SERVICES=1`):
 
 ```bash
@@ -211,8 +211,8 @@ refuses to run together with `--services-url none`.
 The flag is only the opt-in. Once a token is stored, the runtime keeps it
 alive on every host (headless, desktop, PWA): it re-authenticates a week before
 the 30-day expiry and once more if the mailbox answers `401`, so a long-running
-host does not need `--register-services` on later starts. A host that never
-registered is left alone.
+host does not need `--register-services` on later starts. A headless host that
+never registered is left alone.
 
 ## WebRTC (optional)
 

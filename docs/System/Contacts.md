@@ -69,6 +69,10 @@ Open a contact under **Identity → People** to see their name, user ID and keys
 you [trust](#trust) them. The name and keys come from the profile they signed, so only they can
 change them.
 
+If you connect before someone chooses a name, you may see their user ID or `Unnamed_`
+followed by its last five characters. Peers fills in their name when they share it through
+a connection, invite or reply. A name from their signed profile stays until they change it.
+
 ## Inviting a contact to a group
 
 Once someone is a contact, they can be invited into any of your groups directly

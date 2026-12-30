@@ -88,10 +88,14 @@ screen.
 Only Admin or Owner members can issue group invites, and a link cannot grant a
 role above the issuer's own.
 
-A link join completes through the person who issued that link, so one of their devices
-must become reachable before the link expires. Another member cannot complete or deny that
-request under a different identity. Ask the inviter for a fresh link if their identity keys
-change while your request is pending, or if you want to ask again after a denial.
+Your request must reach one of the inviter's devices before the link expires. If their
+approval arrives later, you still join automatically while your request is in **History**.
+Once the request leaves History (30 days after it expires), look for a direct invite in
+**Identity → Activity** and accept it to join.
+
+Only the person who issued the link can approve or deny your request. Ask them for a
+fresh link if their identity keys change while your request is pending, or if you want
+to ask again after a denial.
 
 ## Pending invites
 
@@ -120,7 +124,9 @@ you; if it doesn't, the invite stays until it expires. These notifications use t
 kind.
 
 Each person can ask once through an approval link or profile code. To ask again after a
-denial, they need a fresh link or code.
+denial, they need a fresh link or code. If someone you've accepted scans your profile code
+again while your answer is in **History**, Peers sends another confirmation without asking
+you twice. After your answer leaves History, use **Add person** to send them a one-off link.
 
 Peers tells people apart by user ID and key together. Someone who asks under another
 person's user ID doesn't use up that person's request: you see two requests, and denying
@@ -170,12 +176,11 @@ one mailbox sync at a time. A trigger during a sync requests another pass before
 the sync finishes, so restored connectivity and newly queued sends are picked up
 without posting a completed invite again.
 
-Both halves are durable: the accepting device retains its request until an
-inviter device handles it, and the inviter retains the resulting confirmation
-until the accepting device receives it. If a different inviter device receives
-the request before the newly issued link has synchronized to it, that device
-asks the sender to retry instead of treating the request as complete. Opening
-the same pending link again also retries it safely.
+Peers retries pending requests and queued answers, including group approvals and
+acceptances of contact requests or direct invites. Keep in mind that requests can
+expire and retries stop when the answer leaves **History**. If the request reaches
+one of the inviter's devices before the link has synced to it, Peers tries again
+later. Opening the same pending group link again also retries the request.
 
 A reply sent directly or through the mesh counts as delivered only when one of
 the recipient's devices signs for it. Otherwise it goes to the mailbox or stays
@@ -200,15 +205,15 @@ days, with per-sender rate limits and per-recipient quotas. An account can opt
 out of receiving mailbox messages (`PUT /api/v1/mailbox/settings`); invites then
 still work whenever both parties share a connection or a mesh route.
 
-Using the mailbox requires the account to be registered with `peers.app` (the
-welcome screen or **Identity → Account** on desktop and PWA, `--register-services`
-on a headless host). Registration issues a 30-day account token that the
-runtime renews on its own: it re-authenticates with the account key a week
-before the token expires, and once more if the service ever rejects the token
-it holds. The service rejects a token as soon as the key that signed in for it
+Using the mailbox requires the account to be registered with `peers.app`. The desktop
+app and the PWA register you once you've finished or skipped the welcome screen. If
+`peers.app` can't be reached then, they try again every five minutes, and invites that
+waited for the mailbox go out as soon as it works. **Identity → Account** shows whether
+you're registered. A headless host registers only with `--register-services`.
+Peers renews your 30-day account token automatically a week before it expires,
+and once more if the service rejects it. The service rejects a token as soon as the key that signed in for it
 is rotated out, replaced by a recovery, or revoked, so the old key's holder
-loses the mailbox at once. A user who never registered is never registered
-automatically.
+loses the mailbox at once.
 
 None of this requires `peers.app`. Two devices on the same network, or any
 chain of connected Peers devices, can complete every flow described here.
