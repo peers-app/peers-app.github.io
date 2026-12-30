@@ -61,7 +61,7 @@ with these fields.
 |---|---|
 | `text` | What was shared as text. **Look for a link here first:** most Android apps, TikTok and YouTube among them, put it in the text, sometimes with words around it. |
 | `url` | The link, from the few apps that send one separately. |
-| `title` | A title, when the other app gives one. |
+| `title` | A title, when the other app gives one: often what the link leads to, and sometimes only the app's name. It makes a good caption for a link shared without words. |
 | `files` | An array of `File` objects in the order shared. Peers skips empty files. A share can include both files and a link. |
 
 - **Read it when your screen opens, once.** Reading it removes it. If Peers reloads before your
@@ -161,6 +161,9 @@ shareChoices({
   group yet, and that it goes out the next time the person opens Peers. In Personal it says **Sent**
   within 3 seconds, whether or not another of their devices has it yet. If `sendShare` throws, Peers
   tries again the next time it starts, for a week.
+- **A link that comes without words starts with the share's `title` as its caption,** which the person
+  can change or clear, and `sendShare` gets it as `text`. A title that only names the site is left
+  out. Versions up to 0.35.17 leave out every title.
 - **Files still open your screen,** and so does **More options** on the list.
 - **When several of your packages offer choices,** Peers lists those of the first one it finds.
 
