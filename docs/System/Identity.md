@@ -248,11 +248,12 @@ Peers Services and signs this host in.
 
 `peers keys recover --user <userId> --manual` prints a document for an operator
 instead, and signs this host in once one of the anchors in it lists the new key.
-Publish it at every anchor it lists. A signed-out host has no record of the
-account's anchors, so it copies the list from the document Peers Services has
-for the account now. If Peers Services is off or has no record of the account,
-add `--url` with the address of one of the account's `https` anchors, and the
-list comes from the document there.
+Check that the document lists all the account's anchors before publishing it
+at each one. A signed-out host copies the list from the document Peers
+Services has for the account. If Peers Services is off, has no record of the
+account, or has an outdated list, run the command with `--url` pointing to an
+`https` anchor that lists them all. If the chosen anchor gives no answer or
+no document for the account, the command stops without printing one.
 
 After sign-in, the command names the other anchors in the document that
 confirmed the new key. It leaves out Peers Services for a recovery by email,
