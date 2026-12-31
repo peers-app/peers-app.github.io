@@ -221,8 +221,8 @@ It drops waiting requests for the same user ID signed with a different key.
   one sender. It keeps at most 100 of one sender's mails waiting, counting message requests and
   mail for a package that isn't installed, and not counting any that have expired. Mail over a
   limit stays `queued` or `sent`. With `live: true`, the send fails.
-- **The mailbox** at Peers Services is used only when both people are registered there (the
-  welcome screen, or **Identity → Account**). Without it, mail still goes whenever both people's
+- **The mailbox** at Peers Services is used only when both people are registered there
+  (creating an account does it, and so does **Identity → Account**). Without it, mail still goes whenever both people's
   devices can reach each other, directly or through the mesh.
 - **A failing tool** can still result in a delivery receipt. Send a reply from your package
   when the sender needs confirmation that an action succeeded.

@@ -193,7 +193,8 @@ a pipe.
 
 A device needs an account token from `peers-services` before it can use the
 mailbox (store-and-forward for invites while the other party is offline). On
-the desktop and PWA that happens after the welcome screen; a headless host asks with
+the desktop and PWA that happens as you create an account, or after the welcome screen when
+you sign in to one you have; a headless host asks with
 `--register-services` (or `PEERS_REGISTER_SERVICES=1`):
 
 ```bash

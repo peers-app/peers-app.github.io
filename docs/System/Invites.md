@@ -206,7 +206,8 @@ out of receiving mailbox messages (`PUT /api/v1/mailbox/settings`); invites then
 still work whenever both parties share a connection or a mesh route.
 
 Using the mailbox requires the account to be registered with `peers.app`. The desktop
-app and the PWA register you once you've finished or skipped the welcome screen. If
+app and the PWA register you as you create an account, or, when you sign in to one you
+have, once you've finished or skipped the welcome screen. If
 `peers.app` can't be reached then, they try again every five minutes, and invites that
 waited for the mailbox go out as soon as it works. **Identity → Account** shows whether
 you're registered. A headless host registers only with `--register-services`.
@@ -229,16 +230,36 @@ two users who share no direct connection. See
 
 ## Opening an invite link
 
-`https://peers.app/i#…` opens a small page that reads the token from the
-fragment on the client and offers:
+`https://peers.app/i#…` opens a small page that says who sent the invite and what
+it's for. It reads the token from the fragment on the client and never sends it
+anywhere.
 
-- **Open in Peers** — a `peers://` deep link for the installed desktop app;
-- **Open in the web app** — for the PWA;
-- the token as a QR code and as copyable text for another device.
+- **On an Android phone:** **Install Peers** opens the browser's own install dialog, or, in a
+  browser that has none, says where to look in its menu. Open Peers from the Home screen
+  afterwards, and the invite is waiting there. **Not now, use the browser** goes on in the
+  browser instead. The installed app and the browser share one account, so you can install
+  later.
+- **On an iPhone or iPad:** **Continue** goes on in the browser. Safari keeps its data apart
+  from an app on the Home Screen, so an account made in one isn't in the other. To use Peers
+  from the Home Screen, add it there first, create your account in it, and paste the invite
+  under **Use invite**.
+- **On a computer:** **Open in Peers** for the installed desktop app, **Open in the web
+  app**, and the token as a QR code and as text for another device.
 
-The page never sends the token anywhere. Inside the app, the token lands on the
-**Accept an invite** screen, which shows the inviter and the grant before you
-confirm.
+An expired invite says so, and you can still create an account.
+
+### If you're new to Peers
+
+One screen asks for your name. Its button creates your account, names the device (Peers
+fills in a name, such as "Pixel 9" or "Mac", and **Change** edits it), accepts the invite and
+adds whoever sent it at the [default trust](./Trust.md#without-a-level-set).
+You're then in the group, or connected to that person. If the inviter has to approve you, the
+screen says so and opens the group by itself once they do. You can use Peers meanwhile.
+
+### If you already have an account
+
+The token lands on the **Accept an invite** screen, which shows the inviter and the grant
+before you confirm, and lets you pick a trust level for them if they're new to you.
 
 ## Security notes
 
