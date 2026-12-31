@@ -239,10 +239,13 @@ anywhere.
   afterwards, and the invite is waiting there. **Not now, use the browser** goes on in the
   browser instead. The installed app and the browser share one account, so you can install
   later.
-- **On an iPhone or iPad:** **Continue** goes on in the browser. Safari keeps its data apart
-  from an app on the Home Screen, so an account made in one isn't in the other. To use Peers
-  from the Home Screen, add it there first, create your account in it, and paste the invite
-  under **Use invite**.
+- **On an iPhone or iPad:** the page shows how to add Peers to the Home Screen: **Share**, then
+  **Add to Home Screen**. Open Peers from there, and the invite is waiting. Create your account in
+  that app, not in Safari: the two keep their data apart. Two Peers icons are apart as well, so
+  add only one.
+- **In another app's own browser** (Instagram's or Messenger's, for example), which can't add
+  Peers: open the page in Safari or Chrome, from that app's menu or with **Copy the link**. An
+  account you make with **Continue here anyway** stays in that app.
 - **On a computer:** **Open in Peers** for the installed desktop app, **Open in the web
   app**, and the token as a QR code and as text for another device.
 
@@ -260,6 +263,11 @@ screen says so and opens the group by itself once they do. You can use Peers mea
 
 The token lands on the **Accept an invite** screen, which shows the inviter and the grant
 before you confirm, and lets you pick a trust level for them if they're new to you.
+
+On an iPhone or iPad, the link opens in your browser. Tap **I already use Peers**.
+If you use Peers in that browser, tap **I use Peers in this browser**. For the Home Screen
+app, tap **Copy the link**, then open Peers. In **Identity**, tap **Invite** (**Use invite**
+on wider screens) and paste the link.
 
 ## Security notes
 
