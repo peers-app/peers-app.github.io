@@ -557,9 +557,10 @@ Raise `SYNC_PROTOCOL` in a release that changes what devices send each other whi
     ones it lacks. Devices take positions only from peers on their own protocol or a later
     one, from protocol 1 on, so a device on the new release doesn't take one from a
     protocol-1 peer.
-    The missing change check can find skipped operations on a connected peer. Use **Repair**
-    for the gaps it reports. An operation beyond the last pull position is still waiting for
-    sync and won't appear in the report. See [Network diagnostics](./Network-Diagnostics.md#missing-change-check).
+    The daily missing change check can find operations skipped from a connected peer, and
+    repairs what it finds. Use **Repair** for any gap it still reports. An operation beyond the
+    last pull position is still waiting for sync and won't appear in the report.
+    See [Network diagnostics](./Network-Diagnostics.md#missing-change-check).
 - **A new `ChangeTrackingV2` column.** The change log gains an optional column in place
   when the existing columns still match. Changing a column's type, nullability or primary key
   can copy the whole log at upgrade. When promoting an attribute to a column, account for

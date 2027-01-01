@@ -297,16 +297,18 @@ match. It does not stop other records or devices from synchronizing.
 ### Missing change check
 
 Once a day, each device checks for changes it is missing from connected devices in its
-personal and group contexts. The check only reports; it does not repair anything automatically.
-Very recent changes may not appear in a check yet.
+personal and group contexts, and repairs what it finds: it retrieves those changes from the
+device that has them and applies them the way sync does. Very recent changes may not appear in a
+check yet.
 
-Findings turn the tabs-strip indicator yellow and appear under **Missing changes** at the top
-of **Sync recovery**, one row per context and device. Expand **Show changes** to see the affected
-tables and records.
+What the daily check finds turns the tabs-strip indicator yellow and appears under **Missing
+changes** at the top of **Sync recovery**, one row per context and device, until its repair
+finishes. What the repair can't fix, and what **Check now** finds, stays there. Expand **Show
+changes** to see the affected tables and records.
 
 | Action | Effect |
 | --- | --- |
-| Check now | Check every context against connected devices. For a large comparison, run it again to continue the check. |
+| Check now | Check every context against connected devices. It only reports; use **Repair** for what it finds. For a large comparison, run it again to continue the check. |
 | Repair | Retrieve the missing changes from the listed device and apply them, then check again. Keep both devices connected. Large repairs may need another Repair. |
 
 After restarting Peers, run **Check now** or wait for the next daily check to see current
