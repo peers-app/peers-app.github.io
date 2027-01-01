@@ -182,7 +182,9 @@ from your screen's code; use the editor's picker.
   that aren't finished, then the closest title matches, then the document's group. Each result
   shows what it is, so `<` is the place to look when you don't know which character finds a
   record.
-- **`@`** finds people only.
+- **`@`** finds people only: the user's contacts and the members of their groups. Someone who left a
+  group is offered only while they're still a contact or in another of those groups; mentions of
+  them keep their name.
 - **A source's own trigger**, such as `#` for labels, finds only the records of the sources that
   declare it ([Choosing a trigger](#choosing-a-trigger)). `#` and a space at the start of a line
   still make a heading.
