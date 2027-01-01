@@ -7,13 +7,47 @@ sidebar_position: 12
 Peers keeps its own notifications. A package asks for one at an attention level, Peers stores it
 for each recipient, and each recipient's devices present it the closest way they can. The desktop
 app shows OS notifications, sets the dock or taskbar badge, and keeps a priority alarm going
-until the user deals with it (up to 30 minutes). Every app shows a bell with the badge and a Notifications screen
-with history and settings. On a phone or a narrow window, notifications are in the menu (☰)
-instead, and the menu button carries the badge.
+until the user deals with it (up to 30 minutes). In Peers, the
+[notifications view](#the-notifications-view) lists them all.
 
 Dealing with a notification on one device clears it on the user's other devices. A notification
 stays in the history for 90 days after it's dealt with; one nobody deals with is removed 90 days
 after it arrives.
+
+## The notifications view
+
+- **On a phone or in a narrow window**, pull the header down, or tap the notifications at its
+  right end. The view fills the screen. Push it up by the bar at its foot, or use Android's Back
+  button, to close it. With a mouse, choose **×**. In the installed app on Android, start the pull
+  on the header itself: one that starts right under the status bar opens Android's notifications.
+- **On a computer**, select the bell. The view opens down the right side and closes on a click
+  outside it or <kbd>Esc</kbd>.
+
+In the Full-screen layout there's a bell instead, which opens the same view.
+
+The phone's header shows the icons of the apps with something waiting, newest first, and how many
+notifications there are. Gray icons without a number mean only quiet ones are new. They take the
+place of the network status, which is then at the top of the view. With nothing new, there's a
+bell and the network status.
+
+The view has one card for each thing that's waiting. Notifications from the same app and group with
+the same title share a card, with their number on it: select it to see each one. A ringing alarm
+is at the top, with its buttons, which act on every alarm that's ringing. Quiet notifications are
+one line each, and what you've already dealt with is listed under them, by day.
+
+| To                                         | On a touch screen               | With a mouse                      |
+| ------------------------------------------ | ------------------------------- | --------------------------------- |
+| Open what it's about                       | Tap it                          | Click it                          |
+| Clear it                                   | Swipe left                      | Point at it and choose **×**      |
+| Snooze it                                  | Swipe right, then pick how long | Point at it and choose the clock  |
+| Choose how loud that kind is, or turn it off | Press and hold                | Right-click it, or choose **⋯**   |
+
+Quiet ones can't be snoozed. After a clear, **Undo** is at the bottom for five seconds, or until you
+clear something else or close the view. **Clear all** clears everything except a ringing alarm. The
+moon at the top turns on Do Not Disturb for an hour or until tomorrow morning, and the gear opens
+the settings.
+
+The same list is in the Notifications app, beside its settings.
 
 ## Attention levels
 
@@ -81,8 +115,7 @@ await SystemNotifications(ctx).tools.notify({
   ([Screens that show any group](../Packages/declaring-a-package#screens-that-show-any-group)).
   The link then opens in place, with `groupId=<the notification's group>` added, when the
   active group has your package too. Without a
-  link, clicking it opens the Notifications screen without switching groups; it stays in the
-  Active list for a few seconds, then moves to History.
+  link, selecting it shows its whole text where it's listed, without switching groups.
 - **`expiresAt`**: epoch milliseconds after which it no longer shows as active.
 
 `notify` returns `{ queued }`, the number of recipients it is on its way to. It returns as soon
@@ -107,7 +140,7 @@ await SystemNotifications(ctx).tools.retractNotifications({
 
 - It withdraws your package's unhandled notifications with that key in the current group: the
   signed-in user's, and, on their own devices, those of each member in `recipientUserIds`.
-  Withdrawn notifications stop asking for attention and move to History.
+  Withdrawn notifications stop asking for attention and move down to the ones dealt with.
 - It doesn't matter which member sent them. Any member can withdraw a key for everyone it went
   to, so whoever dismisses the timer clears the alarm on everyone's devices. Keep the list of
   people you notified (store it with your row), and pass it here.
@@ -134,7 +167,9 @@ The recipient's settings decide what actually reaches them:
 - **When you're away**: how long without input before a computer counts you as away, so loud
   and priority notifications also go to your phone. See [When you're away](#when-youre-away).
 
-Settings are in **Notifications → Settings** and sync across the user's devices.
+Settings are in **Notifications → Settings**, which the gear in the notifications view opens, and
+sync across the user's devices. A notification's own card can set the level of its kind too, for
+everyone, one person or one group.
 
 ## When you're away
 

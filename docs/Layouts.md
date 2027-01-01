@@ -64,7 +64,7 @@ To step through tabs in strip order instead, use **Next Tab** and **Previous Tab
 
 In a browser tab, <kbd>Ctrl</kbd>+<kbd>Tab</kbd> switches the browser's own tabs instead, so use the desktop app, or the command palette, there.
 
-**On a phone**, the ☰ menu's first row holds Apps, then Use Invite and Identity (unless the tab bar is set to Simple), Search and Notifications. Under it, the menu lists your open apps with the one you used most recently at the top.
+**On a phone**, the header shows your group, the app you're in, and, at the right, your [notifications](System/Notifications.md#the-notifications-view) and the ☰ menu. The menu's first row holds Apps, then Use Invite and Identity (unless the tab bar is set to Simple) and Search. Under it, the menu lists your open apps with the one you used most recently at the top.
 
 - **Double-tap ☰** to jump straight back to the app you used before this one. Double-tap again to return.
 - A single tap opens the menu as usual.
