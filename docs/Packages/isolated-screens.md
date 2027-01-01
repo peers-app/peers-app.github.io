@@ -217,6 +217,29 @@ open over a full-screen screen. Any other element, such as a video, goes full sc
 browser's way, over your screen's full screen if it's on; when it ends, your screen is full
 screen again.
 
+On Android, Chrome shows how to leave full screen each time it starts, over the bottom of your
+screen for 10 seconds. To avoid that, keep the phone's own bars (the clock and the home line):
+
+```ts
+document.documentElement.requestFullscreen?.({ navigationUI: "show" }).catch(() => undefined);
+```
+
+Your screen then covers Peers' bars without the browser's full screen, and the phone's bars turn
+black where the browser lets Peers color them. Everything else works as above, with these
+differences:
+
+- It works in Safari too, and where the browser has no full screen for pages. So don't check
+  `document.fullscreenEnabled` first, and ask on `documentElement`, not the body.
+- If the browser already has your screen full screen, it stays that way.
+- It's allowed after a tap or a key press, and for 5 seconds after the phone is turned.
+- Esc and Back don't end it. Give people a way out: a button, and a
+  [`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher) for Back on
+  Android.
+- It's meant for phones. On a computer your screen covers Peers' window at its size, under the
+  window's own buttons.
+- On a Peers before this was added, Android goes full screen with Chrome's message, and a browser
+  without full screen for pages has no `requestFullscreen`, hence the `?.`.
+
 ## Pieces
 
 A [UI contract's piece](./ui-contracts) runs in a frame of its own too, acting as its provider.
