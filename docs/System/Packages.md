@@ -51,10 +51,19 @@ there:
 The search box filters all three. An app matches on its name, its package's name, and its
 package's description; a built-in app matches on its own name only.
 
-**Get apps** lists the apps your other groups use that this one doesn't, by group, and, in a
-group, the apps in Personal too. Its count is how many packages you can add here; a package
-listed under two groups counts once. **Add** copies the version that group runs into this one,
-for every device here; it appears under More. Only admins can add apps. A package that adds no
+**Get apps** adds apps here, for every device in the group. Only admins can add them, and an added
+app appears under More. It has two tabs:
+
+- **Official** lists the apps Peers makes. **Add** downloads the newest version, so it works
+  without knowing anyone who has the app, and needs a connection. An app that's here already says
+  **Installed**.
+- **From your groups** lists the apps your other groups use that this one doesn't, by group, and,
+  in a group, the apps in Personal too. **Add** copies the version that group runs. The count on
+  Get apps is how many packages this tab can add; a package listed under two groups counts once.
+
+Official apps update by themselves, including a copy that came from a group or a folder, unless
+its version is pinned: a device of an admin looks for new versions a minute after Peers starts and
+every six hours after that. A package that adds no
 screen (a widget or a voice skill) says **No screen**, and one this device can't run says so
 instead of offering Add. If an added package then fails to start here, its row says why; it stays
 installed for the group's other devices, and its menu on the Apps screen shows the same reason.
@@ -379,8 +388,10 @@ role in that context. In your personal context you are Self, so every tool is al
 | `createPackage` | Admin (60) | `{ name, location? }`. Returns `created` and an optional `warning`. |
 | `clonePackage` | Admin (60) | `{ url }` |
 | `listPackagesToAdd` | Reader (20) | `{ packages }`: each package in your other contexts that this one doesn't have, as `{ sourceDataContextId, sourceName, packageId, name, description?, appNavs, version?, unsupportedHere }`, listed once per context it's in. Pass `sourceDataContextId` to `installPackage` as `fromDataContextId`. |
+| `listOfficialApps` | Reader (20) | `{ apps }`: Peers' official apps, as `{ packageId, name, description, appNavs, installed, unsupportedHere }`. Reads the signed list from the web, and throws when it can't or the host is kept offline. Pass the `packageId` to `installPackage` with `official: true`. |
 | `getPackageRequirements` | Reader (20) | `{ packageId, fromDataContextId? }` returns `{ requirements: { packageId, name, missing } }`: each required contract no package serves here, with the packages that could provide it, `installed` here but not running (with `status`, and a waiting one's own `missing`) and `toAdd` from your other contexts (shaped like `listPackagesToAdd`'s entries, plus their own `missing`). `cycle: true` marks a provider that needs, further down, a package already in the chain. With `fromDataContextId`, it reports on that context's copy of the package, before adding it here. |
-| `installPackage` | Admin (60) | `{ packageId, fromDataContextId? }`. A package that waits for a contract it requires is still installed. |
+| `installPackage` | Admin (60) | `{ packageId, fromDataContextId?, official? }`. Turns a disabled package back on, or adds one: with `official: true` it downloads the newest release of an official app and drops any version this device had pinned or chosen for it, otherwise it copies the package from `fromDataContextId` or any of your contexts that has it. A package that waits for a contract it requires is still installed. |
+| `exportPackageVersion` | Reader (20) | `{ packageId, packageVersionId? }` returns `{ pointer, archive }`: a stored version's release files, to put at its `updateUrl` (see [Signed publish artifacts](../Packages/package-lifecycle.md#signed-publish-artifacts-local)). The version must be signed by its publisher, so promote a dev version first. Defaults to the version this context selected. |
 | `activatePackageVersion` | Reader (20) | `{ packageId, packageVersionId?, scope? }`. Group scope also needs Admin, enforced when the `Packages` row is signed. |
 | `reloadPackage` | Writer (40) | `{ packageId }`. Writers may update dev versions. |
 | `reloadAllPackages` | Writer (40) | Returns `{ skipped?, results: [{ packageId, name, ok, changed?, error? }] }`. |

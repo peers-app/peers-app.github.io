@@ -154,6 +154,10 @@ in the public shape; the implementation requires either `packageId` or `name`.
 
 **Upload / hosting is a separate step.** `publish-package` does not push to S3 or your `updateUrl`. Point `Packages.updateUrl` at a host only after you have uploaded the tarball and pointer yourself (or via your release tooling).
 
+A version you already promoted doesn't need building again: System Packages `exportPackageVersion` returns the same two files for it, with the signature it got when it was promoted, so what you publish is exactly what you tried.
+
+Peers looks for a newer version at each package's `updateUrl` a minute after it starts and every six hours after that, on the devices of the group's admins.
+
 ### Permissions
 
 | Action | Typical role |

@@ -139,7 +139,7 @@ Personal space (no group context) bypasses role checks entirely — users can do
 
 **New groups:** group creation (both the Group Switcher and the Groups screen) calls System Packages `installDefaultPackages` for the new group, which runs `ensurePeersCore` with `copyFromContexts` set to the personal context plus the user's other groups. peers-core is copied from the first context that already has it, falling back to the remote `updateUrl`. Copying is preferred because the release already exists locally and avoids a network round-trip.
 
-After install, remote updates continue to be checked via the package's `updateUrl` (admin-only, after a 60-second delay). Downloaded versions carry a `packageAuthorSignature` verified against the package's `publishPublicKey` (TOFU). Signed versions propagate automatically across groups via `PackageVersions.dataChanged` watchers.
+After install, remote updates continue to be checked via the package's `updateUrl` (admin-only, a minute after start and every six hours after that). Downloaded versions carry a `packageAuthorSignature` verified against the package's `publishPublicKey` (TOFU). Signed versions propagate automatically across groups via `PackageVersions.dataChanged` watchers.
 
 ### Publishing packages
 

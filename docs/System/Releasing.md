@@ -243,6 +243,59 @@ version of it yet:
 - **A dev Electron build** installs the same S3 release. To run the local build instead,
   use `peers packages reload <peers-core id> -c <context>`, as for any package.
 
+## Official apps
+
+Official apps are the ones in **Get apps → Official**. They ship apart from Peers: adding one or
+publishing a new version needs no Peers release. Each app's releases are in its own folder under
+`packages/` in the S3 bucket, and `packages/official-apps.json` is the signed list of them.
+
+### Publish a version
+
+Promote the version to beta in Personal and try it there, then publish that same version:
+
+```bash
+op run --env-file ~/.config/peers/release.env -- node scripts/publish-app.mjs relay
+```
+
+Nothing is built or signed again. The script takes the version this device runs in Personal from
+the running Peers, checks it as a device would, and uploads the archive and then
+`latest-<tag>.json`. It refuses when the app isn't running here or runs a dev build, and a version
+that isn't signed with the app's key, isn't newer than the published one, or doesn't have the tag
+people follow (`versionTag` in the app's entry). `--check` does everything but the upload, and
+needs no credentials; run it first, since it names the version it would publish.
+
+If it says a dev build runs here, switch to the promoted version with
+`peers packages activate <packageId> <packageVersionId>`, try it, then publish.
+
+An admin's device takes the new version at its next check: a minute after Peers starts there, then
+about every six hours while it stays open (a browser tab left in the background can check later).
+The rest of each group gets it from that device. A group or device that pinned its version stays
+on it.
+
+### Add an app, or change its entry
+
+1. Add it to `scripts/official-apps.json`: its package id, name, description, the public key its
+   versions are signed with (`publishPublicKey` on its package row), where its releases go, and
+   the tag people follow.
+2. Publish a version of it, as above. The list takes its icons, and whether it runs only on
+   desktop, from that release.
+3. Sign and upload the list:
+
+   ```bash
+   op run --env-file ~/.config/peers/release.env --env-file ~/.config/peers/official-apps.env -- \
+     node scripts/publish-app.mjs --list
+   ```
+
+Taking an app out of the list removes it from Get apps. People who have it keep it.
+
+### The list's key
+
+The list has its own Ed25519 key, apart from the keys that sign the apps. Hosts pin its public
+half, `officialAppsPublicKey` in `peers-sdk/src/system-ids.ts`, and refuse a list signed with any
+other key, so replacing it needs a Peers release. The secret half is in its own 1Password item,
+which `~/.config/peers/official-apps.env` names as `OFFICIAL_APPS_SIGNING_KEY`. Make the pair with
+`node scripts/generate-publisher-key.mjs`.
+
 ## Signing key
 
 `peers-core` is signed by an Ed25519 publisher key. The public half is
