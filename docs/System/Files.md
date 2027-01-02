@@ -87,7 +87,8 @@ function Avatar({ fileId }: { fileId?: string }) {
 `useFileUrl` reads the file in the screen's context (the active group, or your personal space),
 and returns `url`, `loading` and `error`. The URL stops working when the component unmounts or
 the file id changes, so use it only for rendering. It reads the whole file into memory, so it
-refuses one over 64 MiB, as `readWholeFile` does.
+refuses one over 64 MiB, as `readWholeFile` does. For a file of another group, pass
+`{ dataContextId: groupId }` after the file id (Peers 0.35.23 or newer).
 
 To let someone open or save a file, offer a download: a link with the file's URL and a
 `download` attribute. The desktop app doesn't open new windows, so `window.open(url)` returns
@@ -161,9 +162,9 @@ const video = await readWholeFile(
 - `receive` checks that the description matches the file id and adds the file without its
   contents. A read asks the recipient's connected devices for missing parts first, then the
   sender's connected devices if you give `fromUserId`.
-- [`useFileUrl`](#from-a-screen) reads without `fromUserId`. It works when the recipient's own
-  devices can supply the contents. If you need the sender's copy, read as above and make the
-  URL from the bytes.
+- [`useFileUrl`](#from-a-screen) takes it too: `useFileUrl(fileId, { fromUserId })`. Peers 0.35.22
+  and older ignore it there, and ask only the recipient's own devices. On those, read as above and
+  make the URL from the bytes.
 - If no connected device can supply a missing part, the read fails as
   [unavailable](#how-files-reach-other-devices). Try again later. Peers doesn't connect to
   the sender or retry with them for you, and

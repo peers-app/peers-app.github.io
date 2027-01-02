@@ -2475,8 +2475,9 @@ export function newsIn(groupId: string) {
   the contract.
 - **Clients with options aren't shared.** Keep one per group, and `dispose()` it when the
   user leaves the group.
-- **Files** in that group: `hostContract(SystemFiles, { dataContextId })`. `useFileUrl` reads
-  the active group's files only.
+- **Files** in that group: `hostContract(SystemFiles, { dataContextId })`, or
+  `useFileUrl(fileId, { dataContextId })` to show one. Peers 0.35.22 and older ignore the second
+  argument, and read the active group's files only.
 - **Notifications.** Declare `opensAnyGroup: true` on the screen's route
   ([Authoring routes](./routes-and-ui#authoring-routes)):
   - Opening a notification from any of the user's groups, the active one included, then goes to

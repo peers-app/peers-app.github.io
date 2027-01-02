@@ -31,9 +31,20 @@ place of the network status, which is then at the top of the view. With nothing 
 bell and the network status.
 
 The view has one card for each thing that's waiting. Notifications from the same app and group with
-the same title share a card, with their number on it: select it to see each one. A ringing alarm
-is at the top, with its buttons, which act on every alarm that's ringing. Quiet notifications are
-one line each, and what you've already dealt with is listed under them, by day.
+the same title share a card, with their number on it. Select it to see each one. Quiet
+notifications are one line each. What you've already dealt with is listed under them, by day.
+
+An app can add a picture and buttons such as **Reply** to a card. A button that asks for words
+opens a field in the card: press <kbd>Enter</kbd> to send, or <kbd>Esc</kbd> to close the field.
+Peers keeps your draft if you close the view or the send fails. Reloading the window discards it.
+
+A button acts on the notification beside it. Once it's dealt with, that notification moves into
+history. A link just opens and leaves the notification waiting. If something goes wrong, the card
+says why. If the app finished but Peers couldn't acknowledge the notification, pressing again
+repeats the action.
+
+Ringing alarms appear at the top. App buttons such as **Stop** act on the first alarm shown.
+**Snooze** and **Acknowledge** act on every alarm that's ringing.
 
 | To                                         | On a touch screen               | With a mouse                      |
 | ------------------------------------------ | ------------------------------- | --------------------------------- |
@@ -126,6 +137,103 @@ write succeeds, and don't let a failure to notify fail your tool: wrap it in `tr
 Like other system contracts, `notify` can only be called inside a tool run, not from `onStart`
 or a table watch.
 
+## Buttons and a picture
+
+Provide the **Notification Actions** contract to add buttons to cards and ringing alarms, and a
+picture to a collapsed card. Keep calling `notify` as usual. Peers asks the user's own copy of
+your package what to show and runs the button the user presses there.
+
+Needs Peers 0.35.23 or newer, and `@peers-app/peers-sdk` 0.35.23 to build. Older versions of Peers show
+your notifications without them.
+
+```ts
+// src/notification-actions.ts
+import { implementContract, NotificationActions } from "@peers-app/peers-sdk/define";
+import { Messages } from "./data/tables";
+import { react, sendReply } from "./messages";
+
+const messageIdOf = (key = "") => /^message:(.+)$/.exec(key)?.[1] ?? "";
+
+export const MyNotificationActions = implementContract(NotificationActions, {
+  tools: {
+    listNotificationActions: async ({ notifications }, ctx) => {
+      const found = await Promise.all(
+        notifications.map(async (notice) => {
+          const message = await Messages(ctx).get(messageIdOf(notice.key));
+          if (!message || message.deleted) return undefined;
+          if (message.authorId !== (notice.fromUserId ?? ctx.callerUserId)) return undefined;
+          return {
+            notificationId: notice.notificationId,
+            pictureFileId: message.photoFileId,
+            actions: [
+              {
+                actionId: "reply",
+                label: "Reply",
+                icon: "bi-reply",
+                asksFor: `Reply to ${message.authorName}`,
+              },
+              { actionId: "heart", label: "❤️" },
+            ],
+          };
+        }),
+      );
+      return { notifications: found.filter((one) => one !== undefined) };
+    },
+    runNotificationAction: async ({ notification, actionId, text }, ctx) => {
+      const message = await Messages(ctx).get(messageIdOf(notification.key));
+      if (!message || message.deleted) throw new Error("That message isn't there any more.");
+      if (message.authorId !== (notification.fromUserId ?? ctx.callerUserId))
+        throw new Error("This notification didn't come from the message's author.");
+      if (actionId === "reply") {
+        if (!text?.trim()) throw new Error("Write a reply first.");
+        await sendReply(ctx, message, text);
+      } else if (actionId === "heart") await react(ctx, message, "❤️");
+      else throw new Error("That button isn't available any more.");
+      return { ok: true };
+    },
+  },
+});
+
+// src/package.ts
+pkg.provides(MyNotificationActions);
+```
+
+Both tools run in the group the notification is from. They get its `notificationId` and the `key`,
+`kind` and `link` you sent it with, so give each notification a `key` that says what it's about.
+When Peers calls these tools, `fromUserId` identifies the sender it verified. Peers leaves it
+out for the user's own notifications. In that case the example checks against `ctx.callerUserId`.
+
+- **Use only the notification ids in the request.** Peers asks about up to 50 of your newest
+  notifications per group at a time. Leave out any that have nothing to add. Peers asks again
+  when its list changes, so an answered question loses its buttons once you leave it out.
+- **Answer quickly.** A card shows at once, and its buttons appear when you answer. Read your own
+  tables, and don't wait for another device.
+- **Each button** has an `actionId` and a short `label`, and can have a Bootstrap `icon`. Set `main`
+  on the likely choice, which is drawn filled. Two or three buttons fit on a phone's card in one row.
+- **`asksFor`** asks for some words first, in a field with that hint, and passes them on as `text`.
+- **`url`** opens an `http(s)` or `peers://` link and runs nothing. A button with any other kind
+  of link isn't shown.
+- **Return `{ ok: true }` once the action succeeds.** Peers then acknowledges the notification
+  across the user's devices. Throw an error to keep it waiting and show the error's message.
+  Check that the button still applies. Another device may have got there first, or the user may
+  be trying again after an acknowledgement failed.
+- **A button that settles other notifications withdraws them itself,** with
+  [`retractNotifications`](#withdrawing-notifications): a reply to the last of three messages, say,
+  answers the two before it.
+- **`pictureFileId`** is a file saved with [System Files](./Files) in the notification's group. Set
+  `isVideo` when it's a still from a video. For one that was
+  [mailed to the user](./Files#sending-a-file-to-another-person), set `pictureFromUserId` to who sent
+  it. Use a small picture, since it's read whole.
+- **For a button only a person may press, check [`ctx.caller`](../Packages/declaring-a-package#ctx-caller).**
+  Peers ignores clicks and keys sent by script, but other packages and the CLI can call the tool
+  directly. Require both `ctx.caller.kind === "screen"` and `ctx.caller.packageId` equal to your
+  package's id.
+- **Check who sent it before a button does something that matters.** A member of the group can
+  notify the others with any `key`, and words of their own. Before you show "Yes, delete it", say,
+  check that `fromUserId` is who wrote the message the `key` names.
+
+The phone's own notifications, which show while Peers is closed, don't have these buttons.
+
 ## Withdrawing notifications
 
 When what a notification was about is over (the timer was dismissed, the message deleted),
@@ -148,6 +256,8 @@ await SystemNotifications(ctx).tools.retractNotifications({
   that are offline now. A copy that arrives shortly after it was withdrawn is withdrawn too.
 - Notifications created more than a few minutes after the withdrawal aren't touched, so a key
   that names one occurrence (`timer:<id>:<when it went off>`) is safest.
+- To replace a notification with a newer one, give the new one a `key` of its own and withdraw the
+  old one's. Sent again under a key you've just withdrawn, it arrives withdrawn, and nobody sees it.
 - It returns `{ retracted }`, how many of the signed-in user's own notifications it withdrew.
 - Withdraw a notification as soon as the user has seen what it's about on screen. Within 3
   seconds of it arriving, it never pops up on that device.
