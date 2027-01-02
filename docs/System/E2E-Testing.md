@@ -273,8 +273,7 @@ their removal is a bench correction, not a product latency improvement.
 
 `full-release.js` runs Tier 0 and Tier 1 (plus the `peers-headless` unit and
 smoke tests) as Step 2b before anything is versioned or published, and aborts
-the release on failure. It builds `peers-core` (Tasks, which headless hosts install from
-its `dist`), `isolation-smoke`, `isolation-consumer`, `timers`, and `mirror` first so the
+the release on failure. It builds `peers-core` (Tasks, which some scenarios import), `isolation-smoke`, `isolation-consumer`, `timers`, and `mirror` first so the
 package, scheduler and Mirror scenarios have bundles, without versioning or publishing those packages. It runs `make local` in `peers-webrtc` so the
 WebRTC scenario cannot silently skip on the release machine, and sets
 `PEERS_E2E_REQUIRE_SERVICES=1` so the pairing and invites scenarios fail instead
@@ -387,8 +386,7 @@ it("a row written on one device reaches the others", async () => {
   `<monorepo>/official-packages`.
 - `fleet.installLocalPeersCore(device, others, dataContextId)` imports the
   monorepo's peers-core (Tasks, a sandbox package; build it with `npm run build`
-  in `peers-core`) as a dev build and activates it on `others`: the group may
-  already run a released peers-core of the same version.
+  in `peers-core`) as a dev build and activates it on `others`.
 - `package-lifecycle.e2e.test.ts` makes a fleet-private copy of the built
   `isolation-smoke` artifact and emits schema-v4/v5/v6 versions without
   modifying the official checkout. Its offline follower receives v4 and v5

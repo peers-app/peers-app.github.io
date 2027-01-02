@@ -127,19 +127,9 @@ Personal space (no group context) bypasses role checks entirely — users can do
 | `"*"` | Yes | Yes | Yes |
 | `deviceVersionTag: "dev"` override | Yes (only dev) | No | No |
 
-### Special case: peers-core
+### Apps a new account or group starts with
 
-`peers-core` (the Tasks app) must always be present, so every host knows its S3 `updateUrl` and installs it into each context that lacks it. No app bundles a copy: only `peers-headless` reads a sibling `peers-core/dist`, for the e2e fleet and offline dev hosts. Install is handled by a single orchestrator, `ensurePeersCore()` (`peers-sdk/src/package-installer/peers-core-installer.ts`), which applies a layered strategy and is a no-op when the context already has a peers-core version:
-
-1. **Copy from another context** that already has peers-core (used for new groups — see below).
-2. **Remote install** from the S3 `updateUrl` (`checkAndInstallPackageRemoteVersion`, after creating the `Packages` record).
-3. **Bundled fallback** — seed a bundle the host passes in via `seedPackageInContext()`. Only `peers-headless` passes one.
-
-**New users (personal context):** at startup `ensurePeersCore` installs the latest stable peers-core from the S3 `updateUrl`. When S3 can't be reached nothing installs, and the next check tries again (the update check a minute after start, a new group's install, or the next start or PWA load); see [Where apps get Tasks](../System/Releasing.md#where-apps-get-tasks).
-
-**New groups:** group creation (both the Group Switcher and the Groups screen) calls System Packages `installDefaultPackages` for the new group, which runs `ensurePeersCore` with `copyFromContexts` set to the personal context plus the user's other groups. peers-core is copied from the first context that already has it, falling back to the remote `updateUrl`. Copying is preferred because the release already exists locally and avoids a network round-trip.
-
-After install, remote updates continue to be checked via the package's `updateUrl` (admin-only, a minute after start and every six hours after that). Downloaded versions carry a `packageAuthorSignature` verified against the package's `publishPublicKey` (TOFU). Signed versions propagate automatically across groups via `PackageVersions.dataChanged` watchers.
+No package is always present. A new account or group gets the starters in the signed list of official apps, and an installed app then updates from its `updateUrl` (see [Official apps](../System/Releasing.md#official-apps)). Downloaded versions carry a `packageAuthorSignature` verified against the package's `publishPublicKey`, and signed versions propagate across the user's groups via `PackageVersions.dataChanged` watchers.
 
 ### Publishing packages
 
@@ -160,20 +150,9 @@ The remote update check is a plain `fetch()` against `<updateUrl>/latest-<tag>.j
 
 If you self-host a package's `updateUrl`, configure CORS on that host to allow `GET`/`HEAD` from the PWA origin (or `*` for public artifacts). Distribution is primarily peer-to-peer, so this only affects browser-based remote update checks against your own host.
 
-#### peers-core: published on its own
+#### Official apps
 
-`peers-core` is not part of `full-release.js`. It is published with `scripts/publish-peers-core.mjs --version-tag <beta|stable>`, with no running Peers app required: the script builds peers-core, signs the bundles in-process using the pure peers-sdk signing functions, verifies the artifact against `peersCorePublishPublicKey`, and uploads the tarball + pointer to S3. A stable release also freezes the contract versions it provides first. See [Releasing Tasks](../System/Releasing.md#releasing-tasks).
-
-Standalone signing reads `PEERS_CORE_SIGNING_KEY` and the AWS credentials only
-from the release process environment. For local releases, use approved secret
-tooling to inject them; do not store release credentials anywhere under the
-project directory. The signing key's public key must match
-`peersCorePublishPublicKey` or the script aborts (devices would otherwise reject
-the tarball under TOFU). If `PEERS_CORE_SIGNING_KEY` is not set, the script
-falls back to invoking the `publish-package` tool over RPC, which does require
-the Peers app to be running.
-
-The publish script also ensures the S3 bucket has a CORS policy (allowing `GET`/`HEAD` from any origin) on every upload so PWA clients can fetch the pointer and tarball. Run `node scripts/publish-peers-core.mjs --setup-cors` to (re)apply the policy without publishing. Applying CORS requires `s3:PutBucketCors`; if the publishing credentials lack it, the script warns (non-fatal) and prints the manual `aws s3api put-bucket-cors` command.
+Peers' own apps, Tasks included, are published with `scripts/publish-app.mjs`, which uploads the version promoted and tried in Personal. See [Official apps](../System/Releasing.md#official-apps). The bucket already has a CORS policy that lets the PWA read it.
 
 #### peers-electron: released automatically as the final full-release step
 

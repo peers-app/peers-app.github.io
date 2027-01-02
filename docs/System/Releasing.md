@@ -5,8 +5,8 @@ sidebar_position: 11
 # Releasing
 
 `full-release.js` at the monorepo root versions, tests, publishes, and deploys
-the packages that ship together. Tasks isn't one of them: it ships on its own
-(see [Tasks (peers-core)](#tasks-peers-core)). Run it from the root. Before any release
+the packages that ship together. Apps ship on their own, Tasks included
+(see [Official apps](#official-apps)). Run it from the root. Before any release
 mutation or external login check, the script runs the current-tree and history
 secret scans, then runs `npm whoami` against the registry `npm publish` will use.
 It aborts if either scan fails or the npm login is missing or rejected. `gh`
@@ -33,8 +33,6 @@ again. A failed release keeps it for a day: fix the problem and run
 `npm run release:rerun` with the same arguments, without another approval.
 The rerun passes on whatever arguments it is given, so after a failure partway
 through Step 3, give it none to keep the version (see below).
-`PEERS_CORE_SIGNING_KEY` is never saved: a stable Tasks release freezes
-contracts with it, so that always waits for an approval.
 
 A release takes most of an hour. On macOS the script keeps the Mac from idle-sleeping
 until it exits (`caffeinate -i`): on battery an idle Mac sleeps, the e2e devices' timers stall,
@@ -52,7 +50,6 @@ safe to leave on disk:
 
 ```bash
 # ~/.config/peers/release.env
-PEERS_CORE_SIGNING_KEY="op://<vault>/<peers-core publisher item>/credential"
 AWS_ACCESS_KEY_ID="op://<vault>/<peers-release-publisher item>/access key id"
 AWS_SECRET_ACCESS_KEY="op://<vault>/<peers-release-publisher item>/secret access key"
 APPLE_ID="<apple id email>"
@@ -62,8 +59,7 @@ APPLE_APP_SPECIFIC_PASSWORD="op://<vault>/<notarization item>/password"
 
 | Variable | Used by |
 |---|---|
-| `PEERS_CORE_SIGNING_KEY` | `scripts/publish-peers-core.mjs`, which releases Tasks; `full-release.js` doesn't use it (dedicated item, see [Signing key](#signing-key)) |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Step 5 electron-builder publish, and the Tasks S3 upload; the IAM user `peers-release-publisher` is limited to the `peers-electron-app` bucket |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Step 5 electron-builder publish, and the official apps' uploads (`scripts/publish-app.mjs`); the IAM user `peers-release-publisher` is limited to the `peers-electron-app` bucket |
 | `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_SPECIFIC_PASSWORD` | Step 5 macOS notarization |
 
 The macOS code-signing certificate comes from the login keychain (`identity`
@@ -100,7 +96,7 @@ gh workflow run build-and-release.yml -R peers-app/peers-electron -f version=0.3
 Create `RELEASES_FROZEN.md` at the monorepo root and in `peers-electron`,
 `peers-sdk`, and `peers-ui`, then disable the `Build and Release` and
 `Publish to npm` workflows in GitHub (`gh workflow disable`). `full-release.js`,
-`publish-peers-core.mjs`, and each repository's `release-guard.js` (run by the
+`publish-app.mjs`, and each repository's `release-guard.js` (run by the
 `release:*` scripts, `prepublishOnly`, and the workflows) fail closed while the
 marker exists. Lift the freeze with one reviewed commit that removes all four
 markers, and re-enable a workflow only after its credentials are confirmed
@@ -155,99 +151,15 @@ Node API and rejects literal `SECRET_KEY`, `rootPrivateKey`,
 `userPrivateKey`, or `devicePrivateKey` values without writing extracted files
 into the repository.
 
-## Tasks (peers-core)
-
-`peers-core` is the Tasks app: a sandbox package (declared with `/define`) that keeps
-peers-core's package id. Its `npm run build` makes the sandbox bundle
-(`dist/package.bundle.js`, which carries the package's manifest), the UI bundle and the
-routes bundle.
-
-Tasks ships on its own, apart from the app. `full-release.js` doesn't version, lint,
-build, test, freeze, commit, tag, push, or publish it, and its version doesn't count
-toward the app's. peers-core's `package.json` version is Tasks' own. Step 2b builds it
-only as an e2e fixture, because `peers-headless` installs Tasks from that build.
-
-**No app bundles a copy.** Electron and the PWA install Tasks from S3, or copy it from
-another of the user's contexts (see [Where apps get Tasks](#where-apps-get-tasks)).
-`peers-headless` still reads the sibling `peers-core/dist`, so the e2e fleet and
-`--services-url none` hosts install it offline.
-
-### Releasing Tasks
-
-`scripts/publish-peers-core.mjs` runs peers-core's lint and tests, builds it, signs the
-three bundles with the peers-core publisher key (see [Signing key](#signing-key)), and
-uploads the tarball and `latest-<tag>.json` to `packages/peers-core/` on S3. The lint and
-tests add about three seconds. `--version-tag` is required, and is `beta` or `stable`:
-
-```bash
-# Beta: what Tasks ships on while it's reworked. Never freezes contracts.
-op run --env-file ~/.config/peers/release.env -- node scripts/publish-peers-core.mjs --version-tag beta
-
-# Stable: only when Mark releases Tasks stable. Check the freeze first. This writes nothing,
-# but rebuilds dist (add --skip-build to keep it):
-node scripts/publish-peers-core.mjs --version-tag stable --dry-run
-op run --env-file ~/.config/peers/release.env -- node scripts/publish-peers-core.mjs --version-tag stable
-```
-
-A beta on S3 reaches only the Tasks package rows that follow beta. Every install follows
-`stable`, so a group gets an S3 beta only once its package's **Updates** tab follows
-**Stable and beta**. During the revamp, Mark's own context gets each beta with
-`peers packages promote <versionId> beta --group` instead (see
-[Package lifecycle](../Packages/package-lifecycle.md)).
-
-A stable release:
-
-1. Proves it can publish before it writes anything: `PEERS_CORE_SIGNING_KEY` must be the
-   current publisher key (not revoked), and the AWS credentials must be there. Both come
-   from `op run`, so a freeze only happens after Mark approves the 1Password request. A
-   stable release never uses the CLI signing fallback, and refuses `--skip-upload` and
-   `--skip-build`.
-2. Checks that it names what it ships: a committed peers-core checkout; a version newer
-   than S3's current stable and not tagged `tasks-v<version>`, here or on `origin`; and
-   `peers-sdk` and `peers-ui` from npm, or linked (`link-deps.js`) to clean checkouts at
-   their `v<version>` release tags. A linked checkout's `dist` isn't tracked, so build it
-   from that tag.
-3. Runs peers-core's lint and tests, builds, then freezes the contract versions the build
-   provides: `npx peers-package contract freeze --bundle dist/package.bundle.js`, then
-   `npx biome format --write frozen-contracts.json`. **A freeze can't be undone** once
-   it's committed and the release is out. If the build changed a contract version an
-   earlier stable release froze, the freeze fails, nothing is written or published, and
-   the contract needs a new version instead.
-4. Signs and uploads `latest-stable.json`. Every new user and every Tasks row that follows
-   `stable` gets it. If signing or the upload fails after the freeze, the script says that
-   `frozen-contracts.json` was written and nothing was published, and how to undo it
-   (`git -C peers-core checkout -- frozen-contracts.json`). Running it again instead
-   finishes the release: an uncommitted `frozen-contracts.json` is allowed, and the freeze
-   has nothing new to add.
-5. Says what's left: commit `frozen-contracts.json`, tag the release `tasks-v<version>`,
-   push both, and stage the `peers-core` submodule pointer at the monorepo root.
-
-peers-core's release tags are `tasks-v<version>`, created by hand after a stable publish.
-Its older `v<version>` tags came from the app releases that used to carry it. Beta
-publishes aren't tagged.
-
-### Where apps get Tasks
-
-Hosts install Tasks with `ensurePeersCore` (`peers-sdk`), into a context that has no
-version of it yet:
-
-- **A new group** copies it from the user's personal context or another of their groups,
-  then falls back to S3.
-- **A new user's personal context** installs the latest stable release from S3 when the app
-  starts.
-- **Without S3** (an account created offline in the desktop app, or a network that blocks
-  the bucket), nothing installs and Tasks is missing from the Apps screen. A failed S3 check
-  isn't remembered, so the next check tries again: the automatic update check about a minute
-  after the app starts, a new group's install, and each start of the desktop app or load of
-  the PWA. A group created meanwhile gets Tasks from the same update check.
-- **A dev Electron build** installs the same S3 release. To run the local build instead,
-  use `peers packages reload <peers-core id> -c <context>`, as for any package.
-
 ## Official apps
 
 Official apps are the ones in **Get apps → Official**. They ship apart from Peers: adding one or
 publishing a new version needs no Peers release. Each app's releases are in its own folder under
 `packages/` in the S3 bucket, and `packages/official-apps.json` is the signed list of them.
+
+Tasks is one of them. `full-release.js` doesn't version, test or publish it; Step 2b builds
+`peers-core`, its repository, only because some e2e scenarios import it from there. Its releases
+are under `packages/peers-core/`.
 
 ### Publish a version
 
@@ -276,7 +188,8 @@ on it.
 
 1. Add it to `scripts/official-apps.json`: its package id, name, description, the public key its
    versions are signed with (`publishPublicKey` on its package row), where its releases go, and
-   the tag people follow.
+   the tag people follow. Add `"starter": true` for an app that new accounts and new groups start
+   with (Relay, Threads and Notes).
 2. Publish a version of it, as above. The list takes its icons, and whether it runs only on
    desktop, from that release.
 3. Sign and upload the list:
@@ -286,7 +199,28 @@ on it.
      node scripts/publish-app.mjs --list
    ```
 
-Taking an app out of the list removes it from Get apps. People who have it keep it.
+Taking an app out of the list removes it from Get apps. People who have it keep it. The list
+can't be signed while an app in it has no published release.
+
+### What new accounts and groups start with
+
+Hosts install the list's starters in each new account and group, in the background. Groups and
+accounts that were there before get nothing, and a starter someone removed stays removed. If the
+list or a release can't be reached, the new account or group keeps waiting: the next check tries
+again (the next start of Peers, a minute after it, then every six hours). So a starter whose
+release is broken or missing holds up the others after it in the list for everyone new.
+
+### Make an app stable
+
+1. In the app's folder, freeze its contracts: `npx peers-package contract freeze`
+   ([Package lifecycle](../Packages/package-lifecycle.md)). **A freeze can't be undone** once the
+   release is out.
+2. Promote the version to stable in Personal, and try it there.
+3. Set `versionTag` to `stable` in its entry in `scripts/official-apps.json`, publish the version,
+   then publish the list.
+
+The new entry is for installs from then on. People who already have the app go on following beta, so
+they get its next beta, not this release.
 
 ### The list's key
 
@@ -296,58 +230,47 @@ other key, so replacing it needs a Peers release. The secret half is in its own 
 which `~/.config/peers/official-apps.env` names as `OFFICIAL_APPS_SIGNING_KEY`. Make the pair with
 `node scripts/generate-publisher-key.mjs`.
 
-## Signing key
+## App signing keys
 
-`peers-core` is signed by an Ed25519 publisher key. The public half is
-`peersCorePublishPublicKey` in `peers-sdk/src/system-ids.ts` and ships in every
-host; the secret half exists only in a dedicated 1Password item, separate from
-the AWS, npm, GitHub, Apple, and Azure release credentials, and is never
-written to a file in any repository.
+Every package has its own Ed25519 publisher key, official or not. The secret half is the secret
+variable `packageSigningKey_<packageId>` in Personal, encrypted to you, and promoting a version
+signs it with that key ([Getting started](../Packages/getting-started.md)). The public half is on
+the package's row, and in the app's entry in `scripts/official-apps.json`. Tasks' secret is also
+in 1Password, as `peers-core publisher`.
 
-**Generate** a key pair with the audited script (requires a built
-`peers-sdk`):
+If an app's key is exposed, replace it:
 
-```bash
-node scripts/generate-publisher-key.mjs            # prints public key and, once, the secret
-node scripts/generate-publisher-key.mjs --public-only
-```
+1. Make a pair with `node scripts/generate-publisher-key.mjs` (it needs a built `peers-sdk`).
+   In Personal, open `packageSigningKey_<packageId>` in **Variables**. Look under **Apps' and
+   Peers'** if Peers created it. Keep **Is Secret** checked, enter the new secret, replace the old
+   public key in **Description** if present, and save.
 
-Paste the secret into the 1Password item and keep only the public key.
+   Update the app's public key in Personal too. On desktop, choose **View → Toggle Developer
+   Tools** and open **Console**. Fill in the app's id and both **public** keys below and run the
+   example. Keep the secret out of the console.
 
-**Publish** with the secret injected into the process environment for the
-duration of the command:
+   ```js
+   const packages = PeersSDK.Packages((await PeersSDK.getUserContext()).userDataContext)
+   const app = await packages.get("<packageId>")
+   if (app?.publishPublicKey !== "<old public key>") throw new Error("Check the app and key")
+   const publishPublicKey = "<new public key>"
+   if (!PeersSDK.derivePublicBoxKey(publishPublicKey)) throw new Error("Check the new public key")
+   await packages.signAndSave({ ...app, publishPublicKey })
+   ```
 
-```bash
-op run --env-file ~/.config/peers/release.env -- node scripts/publish-peers-core.mjs --version-tag beta
-```
+   Import the app's folder again in Personal before promoting a new build. If Peers reports a
+   signing key mismatch, check the variable, its description and the app's public key.
+2. Add the old public key to `revokedPublisherKeys` in `peers-sdk/src/system-ids.ts`. Nothing
+   signed with it verifies any more, once a device runs the next Peers release.
+3. If `peers-services` is deployed, record both in the [key registry](./Key-Registry.md):
+   `npm run seed-subject-key -- --subject <packageId> --type package --public-key <old>
+   --status revoked --reason compromised`, then the same with
+   `--public-key <new> --status active`.
+4. Put the new public key in the app's entry and release Peers. Promote a new version, run
+   [the publish check](#publish-a-version) with `--check`, then publish the version and the list.
 
-`publish-peers-core.mjs` derives the public key from the secret and aborts
-when it does not equal `peersCorePublishPublicKey` or when it appears in
-`peersCoreRevokedPublishPublicKeys`.
-
-The signed payload includes `createdBy`. Set `PEERS_CORE_CREATED_BY` (or
-`USER_ID`) to record a specific peer; otherwise the peers-core package id is
-signed. The installer stores that same value, and a client rejects the version
-when it does not match the signature. `0.25.12` and `0.25.13` omitted
-`createdBy`; do not add a verifier exception for those historical artifacts.
-Publish a newer version with the complete signed payload instead.
-
-**Rotate** when the key is compromised or on schedule:
-
-1. Generate the new pair as above and store the secret in a *new* 1Password
-   item.
-2. Set `peersCorePublishPublicKey` to the new public key and append the old
-   one to `peersCoreRevokedPublishPublicKeys`. Rebuild `peers-sdk` and every
-   consumer.
-3. Seed the [key registry](./Key-Registry.md) once `peers-services` is
-   deployed: `npm run seed-subject-key -- --subject <peersCorePackageId>
-   --type package --public-key <old> --status revoked --reason compromised`,
-   then the same with `--public-key <new> --status active`.
-4. Release the desktop and PWA hosts. Each client re-pins to the new key on
-   startup and on its next remote update check.
-5. Publish `peers-core` with the new key. Hosts that have not updated reject
-   it by design and stay on their current `peers-core`; never dual-sign with
-   the revoked key.
+New installs then use the new key. A group that already has the app keeps the old key on its
+package, so it stays on the version it has until an admin removes the app and adds it again.
 
 ## Gates
 
@@ -815,9 +738,8 @@ checks first that `official-packages` is on main and that those two fixtures'
 
 Step 2b still builds `isolation-smoke`,
 `isolation-consumer`, and `timers` so the Tier 1 package and scheduler scenarios
-can install them; that build does not commit or publish those packages. It first
-builds `peers-core` the same way, before the `peers-headless` tests, since headless
-hosts install Tasks from that build.
+can install them; that build does not commit or publish those packages. It
+builds `peers-core` the same way, for the scenarios that import Tasks.
 The two isolation fixtures build their guest API 3 declarations with
 `peers-package build` through `npm run build`, as do the isolate test-artifact
 builder and Electron's release workflow. Keep their SDK build dependency and

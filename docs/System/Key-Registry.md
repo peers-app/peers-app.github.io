@@ -178,26 +178,23 @@ The anchor document only lists keys that are active. Signing in
 - The legacy per‑user record keeps a copy of the newest active key so older
   readers see a rotation immediately.
 
-## The peers-core publisher key
+## Publisher keys
 
-The system package `peers-core` is signed by a publisher key whose public half
-ships inside every host (`peersCorePublishPublicKey` in `@peers-app/peers-sdk`)
-and is pinned on first install. The SDK also carries
-`peersCoreRevokedPublishPublicKeys`, an append‑only list of publisher keys that
-must never be trusted again:
+Each package has its own publisher key, and a device checks a version against the key on the
+package's row. For an official app that key comes from the signed list of official apps; the key
+that signs the list ships inside every host (`officialAppsPublicKey` in `@peers-app/peers-sdk`).
+The SDK also carries `revokedPublisherKeys`, an append‑only list of keys that must never be
+trusted again: a version signed by one of them never verifies, whether it arrives from the
+update server or from another group on the mesh.
 
-- A version signed by a revoked key never verifies, whether it arrives from the
-  update server or from another group on the mesh.
-- A client whose pinned peers-core key has been revoked re‑pins to the current
-  key on startup and before each remote update check, then accepts releases
-  signed by the new key.
-- Hosts that predate a rotation keep the old pin and reject the new releases
-  until they update; they are never dual‑signed with a revoked key.
+Tasks (`peers-core`) is the one app whose key was ever replaced, in October 2026. A group whose
+Tasks still names the old key keeps the version it has; remove Tasks there and add it again from
+**Get apps** to get updates.
 
-The registry mirrors this: the `peers-core` package ID is a subject whose old
+The registry has the same: the `peers-core` package ID is a subject whose old
 key is `revoked:compromised` and whose current key is `active`. See
-[Releasing](./Releasing.md#signing-key) for how the key is generated, stored,
-and rotated.
+[Releasing](./Releasing.md#app-signing-keys) for where the keys are kept and how
+one is replaced.
 
 ## User key rotation
 

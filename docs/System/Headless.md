@@ -281,8 +281,8 @@ move an existing WebRTC connection to it; see
 - Calls `initializePeerDevice` with `DBLocal` (file or `:memory:`)
 - Encrypts secret persistent variables and decrypts them for the host features that use
   them, such as System HTTP credentials
-- Installs `peers-core` from the local bundle (S3 only
-  when `--services-url` is not `none`)
+- Starts with no packages. Add them with `peers packages import` or `install`. An account or group
+  it creates gets its starting apps from your desktop or browser, once you sign in to Peers there
 - Runs packages in the Node isolated-package runtime
 - Captures console output into its telemetry database (`<db>/telemetry`; see [Telemetry](Telemetry.md))
 - Serves the same socket.io RPC and system contracts the CLI already uses,

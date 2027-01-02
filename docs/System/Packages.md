@@ -61,6 +61,11 @@ app appears under More. It has two tabs:
   in a group, the apps in Personal too. **Add** copies the version that group runs. The count on
   Get apps is how many packages this tab can add; a package listed under two groups counts once.
 
+A new account and a new group start with three of the official apps: Relay, Threads and Notes. They
+download in the background, and the Apps screen says **Adding your first apps…** until they're
+here. Without a connection they come later, once Peers can reach the web. One you remove doesn't
+come back by itself.
+
 Official apps update by themselves, including a copy that came from a group or a folder, unless
 its version is pinned: a device of an admin looks for new versions a minute after Peers starts and
 every six hours after that. A package that adds no
@@ -139,7 +144,7 @@ peers packages promote <packageVersionId> beta           # dev -> beta (or stabl
 peers packages promote <packageVersionId> beta --group   # also select it for the group (Admin)
 peers packages install <packageId> --from personal       # copy a package into a group
 peers packages uninstall <packageId>        # remove it from the context
-peers packages defaults                     # install the default packages
+peers packages defaults                     # add the apps a new group starts with, if missing
 peers packages capabilities                 # what this host supports
 ```
 
@@ -295,7 +300,7 @@ calls until a replacement loads successfully.
 | Reload all | Checks every enabled package folder and reloads changed builds. Unchanged packages keep running. Released-number conflicts fail; the CLI exits `1` if any package fails. Page refresh does this by default and logs failures to the developer console. |
 | Uninstall | Deletes the `Packages` row for the whole context, so every member device unloads the package. Unloads it on this device immediately. Version rows, bundle files, device preferences, and the signing key are kept, so a later import keeps the same identity. |
 | Promote | Moves `dev` to `beta` or `stable`, or `beta` to `stable` (Admin). Signs when the device has the key; otherwise warns. Reports what the group runs and, if unchanged, why and how to select the release. `--group` selects it for the group and follows it here, preserving pin and update policies; Versions offers **… and use for group**. If activation fails, promotion is kept; retry activation. A build duplicating a released number cannot be promoted: bump, rebuild, and reload. See [release selection rules](../Packages/package-lifecycle.md#releasing-to-the-group). |
-| Install defaults | Installs the default packages into the context. The UI and the `create-group` tool call it for every new group. |
+| Install defaults | Adds the official apps a new account or group starts with, where they're missing. A new group gets them by itself. |
 
 ## Who can release a version
 
@@ -323,8 +328,6 @@ choose it:
   install from the publisher's release source to establish it.
 - An unauthorized release or group selection appears in **Sync recovery** as
   *Parked, not authorized*. The device keeps running the version it had.
-- peers-core releases signed by the Peers publisher are accepted from any member: the
-  publisher key every host pins vouches for them.
 
 Removing a package or version does not let an older approval replace a newer decision that
 this device already received. Reinstalling requires a fresh signature from someone allowed
@@ -398,7 +401,7 @@ role in that context. In your personal context you are Self, so every tool is al
 | `linkRemoteRepo` | Admin (60) | With `remoteRepo` (an `https://`, `git@host:` or `peers://` URL), records it as the package's source on any host. Without it, desktop only: creates a private GitHub repository with `gh`. A package that already has a source keeps it. |
 | `uninstallPackage` | Admin (60) | `{ packageId }` returns `{ packageId, removed }`. |
 | `promotePackageVersion` | Admin (60) | `{ packageVersionId, versionTag, activateForGroup? }` returns `{ packageId, packageVersionId, version, versionTag, signed, activated, groupActivePackageVersionId?, groupRunsPromotedVersion?, activationNote?, warning?, package }`. `activateForGroup: true` is the CLI's `--group` option. See Promote above. |
-| `installDefaultPackages` | Admin (60) | `{ installed }` |
+| `installDefaultPackages` | Admin (60) | Returns `{ installed }`: whether any starting app was missing and was added. |
 
 The tools that add or change a package return
 `{ packageId, created?, warning?, package }`, where `package` is the same as `getPackage`.
@@ -418,7 +421,7 @@ reports support up front.
 | Host | `fileSystem` | `linkRemote` | `installDefaults` | `isolatedRuntime` |
 |---|---|---|---|---|
 | Desktop (Electron) | yes | yes | yes | yes |
-| Headless | yes | no | yes | yes |
+| Headless | yes | no | no | yes |
 | PWA | no | no | yes | no |
 
 On the PWA, import, create, clone, and reload from disk are unavailable. Reading,

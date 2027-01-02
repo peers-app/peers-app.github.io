@@ -186,8 +186,8 @@ from Device Operations `queryDatabase`. Neither runs for an installed package, o
 package acting for you: raw SQL reads every table in the data context. `create-group`
 creates for the provider's owning user, gives the group a color (`color`, or the palette
 color the user uses least) and an icon (`iconClassName`: `bi:<name>`, one emoji, or a
-Bootstrap class), and still installs peers-core (Tasks) into the new group. It returns the
-new group's `groupId` and `name`.
+Bootstrap class). It returns the new group's `groupId` and `name`; the apps a new group starts
+with ([Packages](./Packages.md)) download after that, so they aren't there yet when it returns.
 If it also returns a `warning`, the group exists. Use the returned id and show the warning
 to the person who created it. The look may have failed to save, or it may already be visible
 on current devices while older devices still show the previous icon. For example,

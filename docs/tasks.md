@@ -9,6 +9,9 @@ Tasks keeps your to-do list. Each task belongs to a group, or to your personal s
 to every device in that group. A task can have subtasks, a due date, a snooze, a repeat schedule,
 and comments.
 
+Tasks is one of the official apps. A new account or group doesn't start with it: add it from
+**Get apps → Official** on [the Apps screen](./System/Packages#the-apps-screen).
+
 On a desktop, Tasks is an outline you zoom into, like a page in Notes. On a phone, it's a list
 grouped by status. The outline arrives with Tasks 0.33.10 on the beta channel; on stable, every
 screen shows the list until the outline reaches stable.

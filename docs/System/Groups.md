@@ -44,7 +44,8 @@ with the confirmed new key before it can receive targeted group messages again.
 Open **Identity → Groups**. The list summarizes each group's description,
 member count, and your role. **Create group** in the persistent Identity action
 bar asks for a name. **Use invite** opens the same paste-or-scan screen used for
-contact invites.
+contact invites. A new group starts with Relay, Threads and Notes, which download in the background;
+add more from **Get apps** on the Apps screen.
 
 Members join through [invites](./Invites.md). Inbound group invites and join
 requests appear in **Identity → Activity**. The Groups section badge counts only
